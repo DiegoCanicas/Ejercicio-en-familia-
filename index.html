@@ -935,6 +935,17 @@ const tick=setInterval(()=>{
 })();
 }
 </script>
-<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
+<script>
+if('serviceWorker' in navigator){
+ const had=!!navigator.serviceWorker.controller;let reloaded=false;
+ // cuando hay versión nueva, se recarga sola una vez
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!reloaded){reloaded=true;location.reload()}});
+ addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{
+  const up=()=>reg.update().catch(()=>{});
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});
+  setInterval(up,30*60*1000);
+ }).catch(()=>{}));
+}
+</script>
 </body>
 </html>
