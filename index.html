@@ -1207,7 +1207,35 @@ document.addEventListener('submit',async ev=>{
  try{await put('people',p)}catch(e){toast('No se pudo crear el perfil');return}
  local('people',p);render();
 });
-$('back').onclick=()=>go(view==='hub'?'profiles':'hub');
+/* ---------- botón atrás del móvil: cierra capas una a una ---------- */
+/* pantalla a la que vuelve cada una: perfiles < perfil < (detalle | editor) */
+function parentView(){
+ if(view==='hub')return 'profiles';
+ if(view==='edit'&&ed==='wo'){const d=draft();if(d&&d.id&&workouts(cur).some(w=>w.id===d.id)){detailId=d.id;return 'detail'}}
+ return view==='profiles'?null:'hub';
+}
+/* cierra lo de más arriba; false si ya no queda nada (pantalla de perfiles) */
+function backStep(){
+ const sh=[...document.querySelectorAll('.sheet')].pop();
+ if(sh){sh.click();if(sh.isConnected)sh.remove();blur();return true}
+ if(!$('menu').classList.contains('hide')){$('menu').classList.add('hide');return true}
+ if(exMenu!=null||tmMenu){exMenu=null;tmMenu=false;redraw();return true}
+ const how=document.querySelector('#view details.how[open]');if(how){how.open=false;return true}
+ const pv=parentView();
+ if(!pv){if(adding||manage){adding=false;manage=false;redraw();return true}return false}
+ go(pv);return true;
+}
+/* una entrada "de reserva" en el historial: el atrás del móvil la gasta y la app decide qué cerrar */
+let armed=false;
+function arm(){if(armed)return;armed=true;try{history.pushState({entreno:1},'')}catch(e){}}
+document.addEventListener('click',arm,true);
+document.addEventListener('touchend',arm,true);
+window.addEventListener('popstate',()=>{
+ armed=false;
+ if(backStep())arm();
+ else toast('Pulsa atrás otra vez para salir');
+});
+$('back').onclick=()=>go(parentView()||'profiles');
 $('more').onclick=()=>$('menu').classList.toggle('hide');
 const curW=()=>workouts(cur).find(x=>x.id===detailId);
 $('mEdit').onclick=()=>{const w=curW();if(!w)return;ed='wo';DR.wo={id:w.id,dur:w.dur||0,legacy:w.legacy,p:w.p,date:w.date,name:w.name||'',note:w.note||'',ts:w.ts,items:clone(w.items||[])};saveDraft();go('edit')};
