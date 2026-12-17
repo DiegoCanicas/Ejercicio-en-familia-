@@ -13,9 +13,9 @@
 <meta name="apple-mobile-web-app-title" content="Entreno">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <script src="firebase-config.js"></script>
-<script src="firebase.js"></script>
+<script src="firebase.js" defer></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 :root{color-scheme:light;--bg:#8fd3f4;--ink:#000;--mute:#1d3a4d;--card:#ffffff;--alt:#eaf6fd;--line:#c6e6f7;--btn:#000;--btnink:#fff;--gold:#e0a100;--red:#b3261e}
 *{box-sizing:border-box;min-width:0}
@@ -205,6 +205,10 @@ input,select{font-size:17px}
 .dur{display:inline-flex;align-items:center;gap:6px;margin-top:6px;font-size:16px;font-weight:600}
 .hide{display:none!important}
 /* tema granate y crema */
+.splash{min-height:80vh;display:grid;place-content:center;justify-items:center;gap:18px;color:var(--cream);font-weight:700;font-size:20px}
+.splash .mascot{width:160px;height:160px;margin:0}
+.status{color:var(--cream)}
+
 :focus-visible{outline-color:var(--acc)}
 .tile:hover .face,.tile:focus-visible .face{border-color:var(--cream)}
 .face.add{background:rgba(246,237,217,.35);color:var(--onbg);border-color:var(--onbg)}
@@ -240,7 +244,7 @@ input,select{font-size:17px}
   <button class="ib" id="more" aria-label="Más opciones"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
   <div class="menu hide" id="menu"><button id="mEdit">Editar entrenamiento</button><button id="mRt">Guardar como rutina</button><button id="mHevy">Exportar a Hevy (CSV)</button><button id="mDel" class="danger">Borrar entrenamiento</button></div>
  </div>
- <main id="view"><p class="status">Cargando…</p></main>
+ <main id="view"><div class="splash" id="splash"></div></main>
  <div class="status" id="status"></div>
 </div>
 <div class="sync hide" id="sync" role="status"><i></i><span id="syncTxt"></span></div>
@@ -499,11 +503,11 @@ const thumb=e=>SPORT_ICO[e.id]?`<span class="emo">${SPORT_ICO[e.id]}</span>`:PIC
 const howto=e=>`<details class="how"><summary>Ver cómo se hace</summary><div class="howin">${PIC.has(e.id)?`<figure><img src="img/${e.id}-1.png" alt="Posición inicial" loading="lazy"><figcaption>Inicio</figcaption></figure><figure><img src="img/${e.id}-2.png" alt="Posición final" loading="lazy"><figcaption>Final</figcaption></figure>`:''}<figure class="bm">${body(zonesOf(e))}<figcaption>${esc(zonesOf(e).map(z=>ZN[z]).join(', ')||'Zona sin indicar')}</figcaption></figure></div>${PIC.has(e.id)?'<p class="cred">Ilustraciones: <a href="https://github.com/everkinetic/data">Everkinetic</a>, licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es">CC BY-SA 4.0</a>, reducidas de tamaño.</p>':''}</details>`;
 const MASCOT=`<svg class="mascot" aria-hidden="true" viewBox="0 0 200 200">
 <defs><clipPath id="c"><rect width="200" height="200" rx="44"/></clipPath>
-<radialGradient id="bg" cx="50%" cy="35%" r="75%"><stop offset="0" stop-color="#bfe8fb"/><stop offset="1" stop-color="#5fbde9"/></radialGradient>
+<radialGradient id="bg" cx="50%" cy="35%" r="75%"><stop offset="0" stop-color="#9c2a3f"/><stop offset="1" stop-color="#5a0f1d"/></radialGradient>
 <linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd9b8"/><stop offset="1" stop-color="#f2b98e"/></linearGradient></defs>
 <g clip-path="url(#c)">
 <rect width="200" height="200" fill="url(#bg)"/>
-<ellipse cx="100" cy="196" rx="70" ry="12" fill="#3a9fd0" opacity=".5"/>
+<ellipse cx="100" cy="196" rx="70" ry="12" fill="#3d0912" opacity=".5"/>
 <!-- arms -->
 <g stroke="url(#sk)" stroke-linecap="round" fill="none">
  <path d="M72 118 Q50 120 40 116" stroke-width="24"/>
@@ -539,6 +543,7 @@ const MASCOT=`<svg class="mascot" aria-hidden="true" viewBox="0 0 200 200">
 </g></svg>
 `;
 const HEVY={"press-banca": "Bench Press (Barbell)", "press-de-banca-con-mancuernas": "Bench Press (Dumbbell)", "press-inclinado-con-barra": "Incline Bench Press (Barbell)", "press-inclinado-con-mancuernas": "Incline Bench Press (Dumbbell)", "press-declinado-con-barra": "Decline Bench Press (Barbell)", "press-de-pecho-en-maquina": "Chest Press (Machine)", "aperturas-con-mancuernas": "Chest Fly (Dumbbell)", "aperturas-inclinadas-con-mancuernas": "Incline Chest Fly (Dumbbell)", "aperturas-en-maquina-contractor": "Chest Fly (Machine)", "cruce-de-poleas": "Cable Fly Crossovers", "flexiones": "Push Up", "flexiones-con-rodillas-apoyadas": "Kneeling Push Up", "flexiones-inclinadas-manos-elevadas": "Incline Push Up", "flexiones-declinadas-pies-elevados": "Decline Push Up", "fondos-en-paralelas": "Chest Dip", "pullover-con-mancuerna": "Pullover (Dumbbell)", "dominadas": "Pull Up", "dominadas-asistidas": "Pull Up (Assisted)", "dominadas-supinas": "Chin Up", "jalon-al-pecho-en-polea": "Lat Pulldown (Cable)", "jalon-al-pecho-agarre-estrecho": "Lat Pulldown - Close Grip (Cable)", "remo": "Dumbbell Row", "remo-con-barra": "Bent Over Row (Barbell)", "remo-en-polea-baja-sentado": "Seated Cable Row - V Grip (Cable)", "remo-en-maquina": "Seated Row (Machine)", "remo-en-t": "T Bar Row", "remo-invertido": "Inverted Row", "pullover-en-polea-alta": "Straight Arm Lat Pulldown (Cable)", "encogimientos-de-hombros-trapecio": "Shrug (Dumbbell)", "face-pull": "Face Pull", "hiperextensiones": "Back Extension (Hyperextension)", "buenos-dias-con-barra": "Good Morning (Barbell)", "superman": "Superman", "press-militar": "Overhead Press (Barbell)", "press-de-hombros-con-mancuernas": "Shoulder Press (Dumbbell)", "press-arnold": "Arnold Press (Dumbbell)", "press-de-hombros-en-maquina": "Seated Shoulder Press (Machine)", "elevaciones-laterales-con-mancuernas": "Lateral Raise (Dumbbell)", "elevaciones-laterales-en-polea": "Lateral Raise (Cable)", "elevaciones-frontales": "Front Raise (Dumbbell)", "pajaros-deltoides-posterior": "Rear Delt Reverse Fly (Dumbbell)", "remo-al-menton": "Upright Row (Barbell)", "curl-de-biceps-con-barra": "Bicep Curl (Barbell)", "curl-de-biceps-con-mancuernas": "Bicep Curl (Dumbbell)", "curl-martillo": "Hammer Curl (Dumbbell)", "curl-concentrado": "Concentration Curl", "curl-en-banco-scott": "Preacher Curl (Barbell)", "curl-en-polea": "Bicep Curl (Cable)", "press-frances": "Skullcrusher (Barbell)", "extension-de-triceps-en-polea": "Triceps Pushdown", "extension-de-triceps-por-encima-de-la-cabeza": "Overhead Triceps Extension (Cable)", "patada-de-triceps-con-mancuerna": "Triceps Kickback (Dumbbell)", "fondos-en-banco": "Bench Dip", "press-de-banca-agarre-estrecho": "Bench Press - Close Grip (Barbell)", "sentadilla": "Squat (Barbell)", "sentadilla-goblet": "Goblet Squat", "sentadilla-frontal": "Front Squat", "sentadilla-bulgara": "Bulgarian Split Squat", "sentadilla-sumo": "Sumo Squat", "sentadilla-sin-peso": "Squat (Bodyweight)", "prensa-de-piernas": "Leg Press (Machine)", "sentadilla-hack": "Hack Squat", "zancadas": "Lunge (Dumbbell)", "zancadas-caminando": "Walking Lunge (Dumbbell)", "zancadas-inversas": "Reverse Lunge (Dumbbell)", "subidas-al-cajon-step-up": "Step Up", "extension-de-cuadriceps-en-maquina": "Leg Extension (Machine)", "peso-muerto": "Deadlift (Barbell)", "peso-muerto-rumano": "Romanian Deadlift (Barbell)", "peso-muerto-a-una-pierna": "Single Leg Romanian Deadlift (Dumbbell)", "peso-muerto-sumo": "Sumo Deadlift", "curl-femoral-tumbado": "Lying Leg Curl (Machine)", "curl-femoral-sentado": "Seated Leg Curl (Machine)", "curl-nordico": "Nordic Hamstrings Curls", "puente-gluteo": "Glute Bridge", "hip-thrust-con-barra": "Hip Thrust (Barbell)", "patada-de-gluteo-en-polea": "Standing Cable Glute Kickbacks", "abduccion-de-cadera-en-maquina": "Hip Abduction (Machine)", "aduccion-de-cadera-en-maquina": "Hip Adduction (Machine)", "elevacion-de-talones-de-pie": "Standing Calf Raise", "elevacion-de-talones-sentado": "Seated Calf Raise", "sentadilla-isometrica-en-pared": "Wall Sit", "swing-con-kettlebell": "Kettlebell Swing", "plancha": "Plank", "plancha-lateral": "Side Plank", "crunch-abdominal": "Crunch", "crunch-en-polea": "Cable Crunch", "elevacion-de-piernas-tumbado": "Lying Leg Raise", "elevacion-de-piernas-colgado": "Hanging Leg Raise", "giros-rusos": "Russian Twist (Weighted)", "rueda-abdominal": "Ab Wheel", "bicho-muerto-dead-bug": "Dead Bug", "pajaro-perro": "Bird Dog", "escaladores": "Mountain Climber", "paseo-del-granjero": "Farmers Walk", "colgarse-de-la-barra": "Dead Hang", "correr": "Running", "cinta-de-correr": "Treadmill", "caminar": "Walking", "senderismo": "Hiking", "ciclismo": "Cycling", "eliptica": "Elliptical Trainer", "remo-ergometro": "Rowing Machine", "comba": "Jump Rope", "natacion": "Swimming"};
+{const sp=document.getElementById('splash');if(sp)sp.innerHTML=MASCOT+'<span>Cargando…</span>'}
 const isMine=()=>{const p=person();return !!p&&p.name.trim().toLowerCase()==='diego'};
 const hevyName=e=>(e.hevy||'').trim()||HEVY[e.id]||e.name;
 function hevyCsv(w){
@@ -697,7 +702,9 @@ function summary(ws){
 const exList=items=>(items||[]).map(it=>exById(it.ex).name).join(' · ');
 
 /* ---------- vistas ---------- */
+let peopleReady=false;
 function vProfiles(){
+ if(!peopleReady&&!S.people.length&&mode!=='local')return `<div class="splash">${MASCOT}<span>Cargando…</span></div>`;
  const ps=people();
  return `<div class="who">${MASCOT}<h2>¿Quién entrena?</h2><div class="tiles">`+
  ps.map(p=>`<button class="tile" data-p="${esc(p.id)}" aria-label="${manage?'Borrar perfil de ':'Entrar como '}${esc(p.name)}"><span class="face" style="background:${colorOf(p)}">${face(p)}</span>${esc(p.name)}${manage?`<span class="delx">${IC.x}</span>`:''}</button>`).join('')+
@@ -951,17 +958,20 @@ const tick=setInterval(()=>{
 
 (async()=>{
  const timer=setTimeout(()=>{if(mode==='loading')$('status').textContent='Los datos tardan en llegar. Comprueba la conexión.'},10000);
- let d=null;try{if(window.FIREBASE_CONFIG&&window.FIREBASE_CONFIG.apiKey)d=await FB.connect(window.FIREBASE_CONFIG)}catch(e){console.error(e)}
+ // enseñar al momento la última copia guardada en el móvil, sin esperar a Firebase
+ try{const c=JSON.parse(ls.get(CKEY)||'null');if(c&&c.people&&c.people.length){for(const k in COL)S[k]=c[k]||[];for(const k in COL)applyOB(k);peopleReady=true;render()}}catch(e){}
+ if(!window.FB)await new Promise(r=>document.readyState==='loading'?addEventListener('DOMContentLoaded',r,{once:true}):r());
+ let d=null;try{if(window.FIREBASE_CONFIG&&window.FIREBASE_CONFIG.apiKey&&window.FB)d=await FB.connect(window.FIREBASE_CONFIG)}catch(e){console.error(e)}
  if(!d){clearTimeout(timer);mode='local';loadLocal();$('status').textContent='Guardado solo en este navegador.';render();return}
  db=d;mode='db';
  try{const c=JSON.parse(ls.get(CKEY)||'null');if(c){for(const k in COL)S[k]=c[k]||[];for(const k in COL)applyOB(k);render()}}catch(e){}
  showSync();flush();
  for(const key of Object.keys(COL)){
   db.collection(COL[key]).onSnapshot(snap=>{
-   S[key]=snap.docs.map(x=>Object.assign({},x.data(),{id:x.id}));applyOB(key);cacheSave();
+   S[key]=snap.docs.map(x=>Object.assign({},x.data(),{id:x.id}));applyOB(key);cacheSave();if(key==='people'&&(!snap.metadata.fromCache||S.people.length))peopleReady=true;
    if(!snap.metadata.fromCache){clearTimeout(timer);$('status').textContent=''}
    render();
-  },()=>{clearTimeout(timer);$('status').textContent='No se pueden cargar los datos ahora mismo.'});
+  },()=>{clearTimeout(timer);peopleReady=true;render();$('status').textContent='No se pueden cargar los datos ahora mismo.'});
  }
 })();
 }
