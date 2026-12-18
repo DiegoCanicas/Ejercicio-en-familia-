@@ -1389,8 +1389,7 @@ async function hevyExport(list,fn){
  const csv=hevyCsv(list);
  if(csv.split('\r\n').length<3)return toast('No hay series que Hevy pueda importar');
  const f=new File([csv],fn,{type:'text/csv'});
- if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:fn});toast(HEVY_HELP);return}catch(e){if(e&&e.name==='AbortError')return}}
- try{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=fn;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);toast(HEVY_HELP);return}catch(e){}
+ try{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=fn;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},60000);toast(HEVY_HELP);return}catch(e){}
  const el=document.createElement('div');el.className='sheet';
  el.innerHTML=`<div role="dialog" aria-label="Exportar a Hevy"><h4>Exportar a Hevy</h4><p class="hint">No se pudo descargar el archivo aquí. Copia este texto, guárdalo como archivo .csv e impórtalo en Hevy: Perfil > Ajustes > Exportar e importar datos > Importar datos > Strong.</p><p class="hint">Hevy solo admite una importación a la vez: para meter un archivo nuevo, primero deshaz la anterior en esa misma pantalla. Por eso conviene usar “Exportar todo”.</p><div class="field"><textarea id="csvT" readonly rows="8" style="width:100%;font:13px monospace;border:1px solid var(--line);border-radius:10px;padding:8px"></textarea></div><button class="big" id="csvC">Copiar</button><button class="big sec2" id="csvX">Cerrar</button></div>`;
  document.body.appendChild(el);$('csvT').value=csv;
