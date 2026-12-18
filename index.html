@@ -1170,8 +1170,25 @@ function vEdit(){
  <button class="big ghost" id="discard">${d.id?'Cancelar edición':'Descartar'}</button>`;
 }
 
+/* recordar en qué pantalla estaba cada uno: si Android cierra la app o llega una versión nueva, se vuelve al mismo sitio */
+const NKEY='fam-nav';
+let navWant=null;try{const n=JSON.parse(ls.get(NKEY)||'null');if(n&&n.cur&&n.view&&n.view!=='profiles'&&Date.now()-n.t<3*3600e3)navWant=n}catch(e){}
+function restoreNav(){
+ if(!navWant)return;
+ if(view!=='profiles'||cur){navWant=null;return}           // ya ha elegido otra cosa
+ const n=navWant;cur=n.cur;
+ if(!person()){cur=null;if(peopleReady&&S.people.length)navWant=null;return} // aún sin perfiles: se espera
+ navWant=null;useDraft();ed=n.ed==='rt'?'rt':'wo';detailId=n.detailId||null;view=n.view;
+ if(view==='edit'&&!draft())view='hub';
+ if(view==='detail'&&!workouts(cur).some(w=>w.id===detailId))view='hub';
+ if(!DEPTH[view])view='hub';
+}
+window.appView=()=>view;
+function saveNav(){if(!navWant)ls.set(NKEY,JSON.stringify({view,cur,detailId,ed,t:Date.now()}))}
 function render(){
+ restoreNav();
  if(view!=='profiles'&&!person())view='profiles';
+ saveNav();
  const top=view!=='profiles';
  $('top').classList.toggle('hide',!top);
  const d=draft();
@@ -1483,7 +1500,10 @@ const tick=setInterval(()=>{
 if('serviceWorker' in navigator){
  const had=!!navigator.serviceWorker.controller;let reloaded=false;
  // cuando hay versión nueva, se recarga sola una vez
- navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!reloaded){reloaded=true;location.reload()}});
+ // pero no en mitad de lo que estés haciendo: espera a que salgas de la app o vuelvas a perfiles
+ let pend=false;const apply=()=>{if(pend&&!reloaded&&(document.hidden||(window.appView&&appView()==='profiles'))){reloaded=true;location.reload()}};
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had){pend=true;apply()}});
+ document.addEventListener('visibilitychange',apply);setInterval(apply,5000);
  addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{
   const up=()=>reg.update().catch(()=>{});
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});
