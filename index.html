@@ -1129,7 +1129,7 @@ function vHub(){
  </section>
  <section class="sec"><h3>Historial</h3>
   ${ws.length?summary(ws):''}
-  ${ws.length?`<div class="hist">${ws.slice(0,30).map(w=>`<button class="hrow" data-w="${esc(w.id)}"><span><b>${esc(w.name||'Entrenamiento')}</b><small class="when">${esc(whenTxt(w))}</small><small>${esc(setsTxt(w))} · ${w.dur?esc(durTxt(w.dur))+' · ':''}${esc(exList(w.items))}</small></span><span class="chev">${IC.chev}</span></button>`).join('')}</div>`:`<p class="empty">Todavía no hay entrenamientos guardados.</p>`}
+  ${ws.length?`<div class="hist">${ws.slice(0,30).map(w=>`<button class="hrow" data-w="${esc(w.id)}"><span><b>${esc(w.name||'Entrenamiento')}</b><small class="when">${esc(whenTxt(w))}</small><small>${esc(setsTxt(w))}${w.dur?' · '+esc(durTxt(w.dur)):''}</small></span><span class="chev">${IC.chev}</span></button>`).join('')}</div>`:`<p class="empty">Todavía no hay entrenamientos guardados.</p>`}
  </section>`;
 }
 const nSets=w=>(w.items||[]).reduce((a,it)=>a+(it.sets||[]).length,0);
