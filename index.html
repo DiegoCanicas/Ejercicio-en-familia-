@@ -1038,17 +1038,17 @@ function workouts(pid){
 }
 const routines=pid=>S.rts.filter(r=>r.p===pid).sort((a,b)=>(a.ts||0)-(b.ts||0));
 /* récord de cada ejercicio de fuerza: la mejor serie hasta ahora = más peso; con el mismo peso, más repeticiones.
-   Una serie es récord si supera esa marca (y cada récord nuevo sube el listón para las siguientes series). */
-const beats=(k,r,b)=>r>0&&(k>b.kg||(k===b.kg&&r>b.reps));
+   Solo cuentan series con peso (kg > 0) y repeticiones. Cualquier serie de hoy que supere la marca de entrenos anteriores es récord. */
+const beats=(k,r,b)=>k>0&&r>0&&(!b||k>b.kg||(k===b.kg&&r>b.reps));
 function prSets(pid,items,wid){
  const best={},out=new Set();
  for(const o of workouts(pid).reverse()){
   if(wid&&o.id===wid)break;
-  for(const it of o.items||[])if(exById(it.ex).kind==='F')for(const x of it.sets||[]){const k=num(x.kg),r=num(x.reps);if(!best[it.ex]||beats(k,r,best[it.ex]))best[it.ex]={kg:k,reps:r}}
+  for(const it of o.items||[])if(exById(it.ex).kind==='F')for(const x of it.sets||[]){const k=num(x.kg),r=num(x.reps);if(beats(k,r,best[it.ex]))best[it.ex]={kg:k,reps:r}}
  }
- (items||[]).forEach((it,i)=>{if(!best[it.ex]||exById(it.ex).kind!=='F')return;let b={...best[it.ex]};
+ (items||[]).forEach((it,i)=>{const b=best[it.ex];if(!b||exById(it.ex).kind!=='F')return;
   (it.sets||[]).forEach((x,j)=>{const e=v=>v===''||v==null,typed=!e(x.kg)||!e(x.reps);if(!x.ok&&!typed)return; // cuenta si está marcada o has escrito algo; lo que falte se toma de la sugerencia
-  const k=num(e(x.kg)?x.pk:x.kg),r=num(e(x.reps)?x.pr:x.reps);if(beats(k,r,b)){out.add(i+':'+j);b={kg:k,reps:r}}})});
+  const k=num(e(x.kg)?x.pk:x.kg),r=num(e(x.reps)?x.pr:x.reps);if(beats(k,r,b))out.add(i+':'+j)})});
  return out;
 }
 const records=w=>prSets(w.p,w.items,w.id);
