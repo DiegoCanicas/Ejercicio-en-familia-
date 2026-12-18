@@ -1155,24 +1155,24 @@ function render(){
  /* las barras se rehacen al redibujar: se ponen en su valor anterior y luego en el nuevo, y la transición CSS hace el resto */
  const ch=[...document.querySelectorAll('#view [data-pk]')].filter(e=>old[e.dataset.pk]!=null&&old[e.dataset.pk]!==e.getAttribute('style'));
  if(ch.length){const nw=ch.map(e=>e.getAttribute('style'));ch.forEach(e=>e.setAttribute('style',old[e.dataset.pk]));void document.body.offsetWidth;ch.forEach((e,i)=>e.setAttribute('style',nw[i]))}
- countUp();prCheck(false);
+ countUp();prCheck();
  const q=FX;FX=[];q.forEach(f=>{try{f()}catch(e){}});
 }
 function blur(){const a=document.activeElement;if(a&&a.blur)a.blur()}
-/* récords en el editor: la serie se pone dorada al momento; la animación sale cuando dejas de escribir */
-let LPR={d:null,s:new Set()},prT=null;
+/* récords en el editor */
+let LPR={d:null,s:new Set()};
 function prNow(){const d=draft();return view==='edit'&&ed==='wo'&&d?prSets(d.p,d.items,d.id):new Set()}
-function prCheck(typing){
+function prCheck(){
  const d=draft(),now=prNow();
  if(LPR.d!==d){LPR={d,s:now};return}           // otro entreno: solo se apunta, sin fiesta
  document.querySelectorAll('#view .erow[data-r]').forEach(r=>r.classList.toggle('pr',now.has(r.dataset.r)));
  const fresh=[...now].filter(k=>!LPR.s.has(k));LPR.s=now;
  if(!fresh.length)return;
- clearTimeout(prT);
- const go=()=>{const cur=prNow();fresh.filter(k=>cur.has(k)).forEach(k=>prAnim(document.querySelector(`#view .erow[data-r="${k}"]`)))};
- if(typing)prT=setTimeout(go,700);else go();
+ fresh.forEach(k=>prAnim(document.querySelector(`#view .erow[data-r="${k}"]`)));
 }
-const prLive=()=>prCheck(true);
+/* el dorado sale cuando terminas de escribir la cifra (al salir de la casilla o pulsar Intro), no mientras tecleas */
+document.addEventListener('change',ev=>{const f=ev.target.dataset&&ev.target.dataset.f;if(f&&/:(kg|reps)$/.test(f)&&view==='edit')prCheck()});
+document.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.matches&&ev.target.matches('input[data-f]'))ev.target.blur()});
 function prAnim(row){
  if(!row||calm())return;
  fx(row,[{transform:'scale(1)',boxShadow:'0 0 0 0 rgba(255,200,40,0)'},{transform:'scale(1.03)',boxShadow:'0 0 22px 4px rgba(255,200,40,.95)',offset:.4},{transform:'scale(1)',boxShadow:'0 0 0 0 rgba(255,200,40,0)'}],{duration:400,easing:'ease-out'});
@@ -1306,7 +1306,7 @@ document.addEventListener('click',async ev=>{
 document.addEventListener('input',ev=>{
  const el=ev.target,f=el.dataset&&el.dataset.f,d=draft();
  if(!d||view!=='edit')return;
- if(f){const [i,j,k]=f.split(':');d.items[+i].sets[+j][k]=el.value;saveDraft();if(k==='kg'||k==='reps')prLive();return}
+ if(f){const [i,j,k]=f.split(':');d.items[+i].sets[+j][k]=el.value;return saveDraft()}
  if(el.id==='dName')d.name=el.value;
  else if(el.id==='dDate')d.date=el.value;
  else if(el.id==='dNote')d.note=el.value;
