@@ -1035,15 +1035,22 @@ function summary(ws){
  const pid=ws[0]?ws[0].p:'';
  return `<div class="sum"><div><b data-cnt="${ws.length}" data-ck="${esc(pid)}:n">${ws.length}</b><span>entrenamiento${ws.length===1?'':'s'} en total</span></div><div><b data-cnt="${mes}" data-ck="${esc(pid)}:m">${mes}</b><span>este mes</span></div><div><b data-cnt="${t}" data-ck="${esc(pid)}:t" data-dur="1">${t?esc(durTxt(t)):'—'}</b><span>tiempo entrenado</span></div></div>`;
 }
-/* cifras que suben de la anterior a la nueva (desde 0 al entrar en el perfil) */
-let CNT={};
+/* cifras del resumen: suben desde 0 la primera vez que aparecen en pantalla al bajar por el perfil,
+   y luego de la cifra anterior a la nueva si cambian */
+let CNT={},SEEN=new Set();
+const cntFmt=(el,v)=>el.dataset.dur?(v?durTxt(v):'—'):String(Math.round(v));
+function cntRun(el,from,to){
+ if(from===to||calm()){el.textContent=cntFmt(el,to);return}
+ const dur=!!el.dataset.dur,t0=performance.now(),ms=400;
+ const step=now=>{if(!el.isConnected)return;const p=Math.min(1,(now-t0)/ms),e=1-Math.pow(1-p,3),v=from+(to-from)*e;el.textContent=cntFmt(el,dur?Math.round(v/60)*60:v);if(p<1)requestAnimationFrame(step)};
+ el.textContent=cntFmt(el,from);requestAnimationFrame(step);
+}
+const cntObs=window.IntersectionObserver?new IntersectionObserver(es=>{for(const x of es){if(!x.isIntersecting)continue;const el=x.target,k=el.dataset.ck,to=+el.dataset.cnt;cntObs.unobserve(el);if(SEEN.has(k))continue;SEEN.add(k);CNT[k]=to;cntRun(el,0,to)}},{threshold:.6}):null;
 function countUp(){
  document.querySelectorAll('#view [data-cnt]').forEach(el=>{
-  const to=+el.dataset.cnt,k=el.dataset.ck,from=CNT[k]??0,dur=!!el.dataset.dur;CNT[k]=to;
-  if(from===to||calm())return;
-  const f=v=>dur?(v?durTxt(v):'—'):String(Math.round(v)),t0=performance.now(),ms=400;
-  const step=now=>{if(!el.isConnected)return;const p=Math.min(1,(now-t0)/ms),e=1-Math.pow(1-p,3);el.textContent=f(dur?Math.round((from+(to-from)*e)/60)*60:from+(to-from)*e);if(p<1)requestAnimationFrame(step)};
-  el.textContent=f(from);requestAnimationFrame(step);
+  const to=+el.dataset.cnt,k=el.dataset.ck;
+  if(!SEEN.has(k)){if(cntObs&&!calm()){el.textContent=cntFmt(el,0);cntObs.observe(el);return}SEEN.add(k);CNT[k]=to;return}
+  const from=CNT[k]??to;CNT[k]=to;cntRun(el,from,to);
  });
 }
 const exList=items=>(items||[]).map(it=>exById(it.ex).name).join(' · ');
@@ -1214,7 +1221,7 @@ document.addEventListener('click',async ev=>{
  if(exMenu!=null&&D.exm==null&&!D.swap&&!D.rmex&&!D.ren){exMenu=null;redraw()}
  if(D.p){
   if(manage){const p=S.people.find(x=>x.id===D.p);if(!p)return;try{await del('people',p.id)}catch(e){return toast('No se pudo borrar')}toast('Perfil de '+p.name+' borrado',()=>put('people',p));return}
-  cur=D.p;useDraft();CNT={};return go('hub');
+  cur=D.p;useDraft();CNT={};SEEN=new Set();return go('hub');
  }
  if(t.id==='addTile'){adding=true;render();const i=$('pName');if(i)i.focus();return}
  if(t.id==='manage'){manage=!manage;adding=false;return render()}
