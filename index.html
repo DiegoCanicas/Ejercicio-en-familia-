@@ -253,6 +253,15 @@ input,select{font-size:17px}
 .medal b{font-size:20px;font-weight:800}
 .medal small{font-size:15px;color:var(--mute);font-weight:600}
 .cf{position:absolute;left:50%;top:50%;width:9px;height:14px;border-radius:2px;margin:-7px 0 0 -4px}
+/* calendario de la semana en el perfil */
+.week{background:rgba(246,237,217,.1);border-radius:16px;padding:10px 8px 8px;margin-bottom:10px}
+.week ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.wd{display:grid;justify-items:center;gap:3px;color:var(--cream)}
+.wd small{font-size:12px;font-weight:700;opacity:.8}
+.wd b{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-size:15px;font-weight:800;background:#9a8f88;color:#fff;font-variant-numeric:tabular-nums}
+.wd.on b{background:#1e9e3a}
+.wd.today b{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--cream)}
+.wn{display:block;text-align:center;font-size:13px;font-weight:600;color:var(--cream);opacity:.85;margin-top:8px}
 /* serie récord: dorada, esté marcada o no */
 .erow.pr,.erow.pr:nth-child(even),.erow.ok.pr{background:linear-gradient(100deg,#d9a21b 0%,#f7cf4a 28%,#fff0a8 48%,#f4c133 68%,#c98f10 100%);position:relative;overflow:hidden}
 .erow.pr .inp input{background:#fff8dc;border-color:#a8740a;color:#3a2600}
@@ -1083,11 +1092,22 @@ function vProfiles(){
  (adding&&!manage?`<form class="newp" id="addP"><input id="pName" maxlength="24" placeholder="Nombre del perfil" aria-label="Nombre del perfil"><button>Crear</button></form>`:'')+
  (ps.length?`<button class="manage" id="manage">${manage?'Listo':'Administrar perfiles'}</button>`:'')+`<p class="cred">Ilustraciones de ejercicios: <a href="https://github.com/everkinetic/data">Everkinetic</a> (CC BY-SA 4.0)</p></div>`;
 }
+/* semana actual (lunes a domingo): verde si ese día hay entreno; cambia sola cada lunes */
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+function weekStrip(ws){
+ const t=new Date();t.setHours(12,0,0,0);const mon=new Date(t);mon.setDate(t.getDate()-((t.getDay()+6)%7));
+ const done=new Set(ws.map(w=>w.date)),tk=ymd(t);
+ let n=0;
+ const cells=['L','M','X','J','V','S','D'].map((l,i)=>{const d=new Date(mon);d.setDate(mon.getDate()+i);const k=ymd(d),on=done.has(k);if(on)n++;
+  return `<li class="wd${on?' on':''}${k===tk?' today':''}" aria-label="${esc(d.toLocaleDateString('es-ES',{weekday:'long',day:'numeric'}))}${on?': entrenado':k===tk?': hoy':''}"><small>${l}</small><b>${d.getDate()}</b></li>`}).join('');
+ return `<div class="week"><ol>${cells}</ol><span class="wn">${n?`${n} ${n===1?'día':'días'} esta semana`:'Esta semana aún no has entrenado'}</span></div>`;
+}
 function vHub(){
  const p=person();if(!p)return vProfiles();
  const rs=routines(p.id),ws=workouts(p.id);
  return `<div class="me"><span class="av" style="background:${colorOf(p)}">${face(p)}</span><h2>${esc(p.name)}</h2></div>
  <section class="sec"><h3>Entrenar</h3>
+  ${weekStrip(ws)}
   ${(()=>{const w=DR.wo&&DR.wo.p===p.id?DR.wo:null;
    if(!w)return `<button class="plus" id="newWo"><span class="pc">${IC.plus}</span><span><b>Nuevo entrenamiento</b><span>Empieza desde cero</span></span></button>`;
    return `<button class="plus live" id="newWo"><span class="pc"><span class="spin"></span>${IC.F}</span><span class="lt"><b>${w.id?'Editando entrenamiento':'Entrenamiento en curso'}</b><span>${esc(w.name||'Sin nombre')}</span></span>${w.id?'':onlyC(w)?`<b class="lclock">${esc(cDurTxt(w))}</b>`:`<b class="lclock" id="hubClock">${clock((Date.now()-(w.start||Date.now()))/1000)}</b>`}</button>`})()}
