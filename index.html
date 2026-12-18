@@ -227,6 +227,8 @@ input,select{font-size:17px}
 @keyframes rg{to{background:var(--acc)}}
 .toast button{background:var(--cream);color:var(--acc)}
 .ico,.howin figure,.zones button,.field input,.sheet input,.sheet select,.inp input,.ck i,.newp input,.pop,.menu{background:#fffaf0}
+.top .menu button{color:var(--ink)} /* menú de 3 puntos: texto oscuro sobre crema */
+.top .menu .danger{color:var(--red)}
 :root{--bg:#6b1424;--onbg:#f6edd9;--cream:#f6edd9;--ink:#3a0b14;--mute:#6b4a3f;--card:#f6edd9;--alt:#ecdcc0;--line:#dcc7a3;--acc:#3d0912}
 .top,.top h1,.top .ib,.who h2,.tile,.sec>h3,.me h2,body>.app>p,.empty,.hint{color:var(--onbg)}
 .top{border-bottom-color:rgba(246,237,217,.2)}
@@ -283,7 +285,7 @@ input,select{font-size:17px}
   <button class="ib" id="back" aria-label="Volver"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M20 12H4M10 6l-6 6 6 6"/></svg></button>
   <h1 id="title"></h1>
   <button class="ib" id="more" aria-label="Más opciones"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
-  <div class="menu hide" id="menu"><button id="mEdit">Editar entrenamiento</button><button id="mRt">Guardar como rutina</button><button id="mHevy">Exportar a Hevy (CSV)</button><button id="mDel" class="danger">Borrar entrenamiento</button></div>
+  <div class="menu hide" id="menu"><button id="mEdit">Editar entrenamiento</button><button id="mRt">Guardar como rutina</button><button id="mHevy">Exportar este entreno a Hevy (CSV)</button><button id="mHevyAll">Exportar todo a Hevy (CSV)</button><button id="mDel" class="danger">Borrar entrenamiento</button></div>
  </div>
  <main id="view"><div class="splash" id="splash"></div></main>
  <div class="status" id="status"></div>
@@ -896,18 +898,27 @@ const HEVY={"press-banca": "Bench Press (Barbell)", "press-de-banca-con-mancuern
 {const sp=document.getElementById('splash');if(sp)sp.innerHTML=MASCOT+'<span>Cargando…</span>'}
 const isMine=()=>{const p=person();return !!p&&p.name.trim().toLowerCase()==='diego'};
 const hevyName=e=>(e.hevy||'').trim()||HEVY[e.id]||e.name;
-function hevyCsv(w){
- const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+/* CSV con el formato actual de Strong, que es el único que importa Hevy:
+   separado por punto y coma, columnas de unidades, fecha "AAAA-MM-DD HH:MM:SS", kg con punto decimal */
+function hevyRows(w){
  const s=startOf(w)||pd(w.date).getTime(),d=new Date(s),pad=n=>String(n).padStart(2,'0');
- const date=`${w.date||today()} ${pad(d.getHours())}:${pad(d.getMinutes())}:00`;
+ const date=`${w.date||today()} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
  const m=Math.max(1,Math.round((w.dur||0)/60)),dur=m>=60?Math.floor(m/60)+'h '+(m%60)+'m':m+'m';
- const rows=[['Date','Workout Name','Duration','Exercise Name','Set Order','Weight','Reps','Distance','Seconds','Notes','Workout Notes','RPE']];
+ const wn=w.name||'Entrenamiento',note=w.note||'',rows=[];
+ const row=(e,n,kg,reps,km,sec,nt)=>rows.push([date,wn,hevyName(e),n,kg,'kg',reps,'',km?Math.round(km*1000):'',km?'m':'',sec,nt,note,dur]);
  for(const it of w.items||[]){const e=exById(it.ex);let n=0;if(e.kind!=='F'&&!(e.hevy||'').trim()&&!HEVY[e.id])continue;
   for(const s2 of it.sets||[]){n++;
-   if(e.kind==='C')rows.push([date,w.name||'Entrenamiento',dur,hevyName(e),n,0,0,num(s2.km),Math.round(num(s2.val)*60),'',w.note||'','']);
-   else if(e.kind==='M'){const sec=e.unit==='seg'?num(s2.val):0,rep=e.unit==='rep'?num(s2.val):0;rows.push([date,w.name||'Entrenamiento',dur,hevyName(e),n,0,rep,0,sec,(e.unit==='cm'||e.unit==='°')?s2.val+' '+UNIT[e.unit]:'',w.note||'',''])}
-   else rows.push([date,w.name||'Entrenamiento',dur,hevyName(e),n,num(s2.kg),num(s2.reps),0,0,s2.d?'Serie descendente':'',w.note||'',''])}}
- return rows.map(r=>r.map(q).join(',')).join('\n')+'\n';
+   if(e.kind==='C')row(e,n,0,0,num(s2.km),Math.round(num(s2.val)*60),'');
+   else if(e.kind==='M')row(e,n,0,e.unit==='rep'?num(s2.val):0,0,e.unit==='seg'?num(s2.val):0,(e.unit==='cm'||e.unit==='°')?s2.val+' '+UNIT[e.unit]:'');
+   else row(e,n,num(s2.kg),num(s2.reps),0,0,s2.d?'Serie descendente':'')}}
+ return rows;
+}
+function hevyCsv(list){
+ const q=(v,t)=>{v=String(v??'');return t||/[;"\r\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+ const TXT=new Set([1,2,11,12]);
+ const head=['Date','Workout Name','Exercise Name','Set Order','Weight','Weight Unit','Reps','RPE','Distance','Distance Unit','Seconds','Notes','Workout Notes','Workout Duration'];
+ const rows=[...list].sort((a,b)=>(startOf(a)||0)-(startOf(b)||0)).flatMap(hevyRows);
+ return [head.join(';'),...rows.map(r=>r.map((v,i)=>q(v,TXT.has(i))).join(';'))].join('\r\n')+'\r\n';
 }
 const UNIT={seg:'s',cm:'cm','°':'°',rep:'reps'};
 const IC={
@@ -1373,17 +1384,23 @@ $('back').onclick=()=>go(parentView()||'profiles');
 $('more').onclick=()=>$('menu').classList.toggle('hide');
 const curW=()=>workouts(cur).find(x=>x.id===detailId);
 $('mEdit').onclick=()=>{const w=curW();if(!w)return;ed='wo';DR.wo={id:w.id,dur:w.dur||0,legacy:w.legacy,p:w.p,date:w.date,name:w.name||'',note:w.note||'',ts:w.ts,items:clone(w.items||[])};saveDraft();go('edit')};
-$('mHevy').onclick=async()=>{
- const w=curW();if(!w)return;$('menu').classList.add('hide');
- const csv=hevyCsv(w),fn='hevy-'+(w.date||today())+'-'+((w.name||'entreno').normalize('NFD').replace(/[^\w]+/g,'-').toLowerCase())+'.csv';
- const dl={save:async({filename,data})=>{const f=new File([data],filename,{type:'text/csv'});if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:filename});return}catch(e){if(e&&e.name==='AbortError')throw{code:'declined'}}}const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=filename;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}};
- if(dl){try{await dl.save({filename:fn,data:csv});toast('Archivo listo. En Hevy: Perfil > Ajustes > Exportar e importar datos > Importar CSV de Strong');return}catch(e){if(e&&e.code==='declined')return}}
+async function hevyExport(list,fn){
+ $('menu').classList.add('hide');
+ const csv=hevyCsv(list);
+ if(csv.split('\r\n').length<3)return toast('No hay series que Hevy pueda importar');
+ const f=new File([csv],fn,{type:'text/csv'});
+ if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:fn});toast(HEVY_HELP);return}catch(e){if(e&&e.name==='AbortError')return}}
+ try{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=fn;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);toast(HEVY_HELP);return}catch(e){}
  const el=document.createElement('div');el.className='sheet';
- el.innerHTML=`<div role="dialog" aria-label="Exportar a Hevy"><h4>Exportar a Hevy</h4><p class="hint">No se pudo descargar el archivo aquí. Copia este texto, guárdalo como archivo .csv e impórtalo en Hevy (Perfil > Ajustes > Exportar e importar datos > Importar CSV de Strong).</p><div class="field"><textarea id="csvT" readonly rows="8" style="width:100%;font:13px monospace;border:1px solid var(--line);border-radius:10px;padding:8px"></textarea></div><button class="big" id="csvC">Copiar</button><button class="big sec2" id="csvX">Cerrar</button></div>`;
+ el.innerHTML=`<div role="dialog" aria-label="Exportar a Hevy"><h4>Exportar a Hevy</h4><p class="hint">No se pudo descargar el archivo aquí. Copia este texto, guárdalo como archivo .csv e impórtalo en Hevy: Perfil > Ajustes > Exportar e importar datos > Importar datos > Strong.</p><p class="hint">Hevy solo admite una importación a la vez: para meter un archivo nuevo, primero deshaz la anterior en esa misma pantalla. Por eso conviene usar “Exportar todo”.</p><div class="field"><textarea id="csvT" readonly rows="8" style="width:100%;font:13px monospace;border:1px solid var(--line);border-radius:10px;padding:8px"></textarea></div><button class="big" id="csvC">Copiar</button><button class="big sec2" id="csvX">Cerrar</button></div>`;
  document.body.appendChild(el);$('csvT').value=csv;
  $('csvC').onclick=async()=>{try{await navigator.clipboard.writeText(csv);toast('Copiado')}catch(e){$('csvT').select();toast('Selecciona el texto y cópialo')}};
  $('csvX').onclick=()=>el.remove();
-};
+}
+const HEVY_HELP='Archivo listo. En Hevy: Perfil > Ajustes > Exportar e importar datos > Importar datos > Strong';
+const slug=t=>String(t||'').normalize('NFD').replace(/[^\w]+/g,'-').replace(/^-|-$/g,'').toLowerCase();
+$('mHevy').onclick=()=>{const w=curW();if(!w)return;hevyExport([w],'hevy-'+(w.date||today())+'-'+(slug(w.name)||'entreno')+'.csv')};
+$('mHevyAll').onclick=()=>{const w=curW(),p=person();if(!w)return;hevyExport(workouts(w.p),'hevy-todo-'+(slug(p&&p.name)||'entrenos')+'-'+today()+'.csv')};
 $('mRt').onclick=async()=>{const w=curW();if(!w)return;const r={id:uid(),p:w.p,name:w.name||('Rutina del '+longD(w.date).toLowerCase()),items:clone(w.items||[]),ts:Date.now()};
  try{await put('rts',r)}catch(e){return toast('No se pudo guardar la rutina')}local('rts',r);toast('Guardada como rutina “'+r.name+'”');go('hub')};
 $('mDel').onclick=async()=>{
