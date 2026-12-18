@@ -254,13 +254,16 @@ input,select{font-size:17px}
 .medal small{font-size:15px;color:var(--mute);font-weight:600}
 .cf{position:absolute;left:50%;top:50%;width:9px;height:14px;border-radius:2px;margin:-7px 0 0 -4px}
 /* serie récord: dorada, esté marcada o no */
-.erow.pr,.erow.pr:nth-child(even),.erow.ok.pr{background:#f6d77a}
-.erow.pr .inp input{background:#fff4cf;border-color:#e0a100}
-.erow.pr .tg{color:#7a4f00;position:relative}
+.erow.pr,.erow.pr:nth-child(even),.erow.ok.pr{background:linear-gradient(100deg,#d9a21b 0%,#f7cf4a 28%,#fff0a8 48%,#f4c133 68%,#c98f10 100%);position:relative;overflow:hidden}
+.erow.pr .inp input{background:#fff8dc;border-color:#a8740a;color:#3a2600}
+.erow.pr .inp span{color:#4a3000}
+.erow.pr .tg{color:#5a3a00;position:relative}
+.shine{position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,transparent 30%,rgba(255,255,255,.85) 50%,transparent 70%)}
+.spk{position:absolute;z-index:41;pointer-events:none;width:10px;height:10px;margin:-5px 0 0 -5px;background:#ffd84a;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);filter:drop-shadow(0 0 3px #ffbf00)}
 .tg .prc{display:none}
 .erow.pr .tg .prc{display:block;position:absolute;right:-4px;top:0;width:16px;height:16px;color:#b07c00}
 .tg .prc svg{width:16px;height:16px;display:block}
-.prpop{position:absolute;z-index:41;pointer-events:none;display:flex;align-items:center;gap:6px;background:#e0a100;color:#3a0b14;font-weight:800;font-size:15px;padding:6px 12px;border-radius:999px;box-shadow:0 6px 18px rgba(0,0,0,.3);white-space:nowrap;transform:translate(-50%,0)}
+.prpop{position:absolute;z-index:41;pointer-events:none;display:flex;align-items:center;gap:6px;background:linear-gradient(180deg,#fff3a6 0%,#ffd23f 38%,#e6a512 70%,#b8780a 100%);border:1.5px solid #fff4b8;text-shadow:0 1px 0 rgba(255,255,255,.5);color:#3a2000;font-weight:800;font-size:15px;padding:6px 12px;border-radius:999px;box-shadow:0 0 18px rgba(255,196,30,.85),0 6px 18px rgba(0,0,0,.3);white-space:nowrap;transform:translate(-50%,0)}
 .prpop svg{width:18px;height:18px}
 @media(prefers-reduced-motion:reduce){.rbar i,.pring .fg{transition:none}}
 </style>
@@ -1172,7 +1175,15 @@ function prCheck(typing){
 const prLive=()=>prCheck(true);
 function prAnim(row){
  if(!row||calm())return;
- fx(row,[{transform:'scale(1)',boxShadow:'inset 0 0 0 0 rgba(224,161,0,0)'},{transform:'scale(1.03)',boxShadow:'inset 0 0 0 3px #e0a100',offset:.4},{transform:'scale(1)',boxShadow:'inset 0 0 0 0 rgba(224,161,0,0)'}],{duration:400,easing:'ease-out'});
+ fx(row,[{transform:'scale(1)',boxShadow:'0 0 0 0 rgba(255,200,40,0)'},{transform:'scale(1.03)',boxShadow:'0 0 22px 4px rgba(255,200,40,.95)',offset:.4},{transform:'scale(1)',boxShadow:'0 0 0 0 rgba(255,200,40,0)'}],{duration:400,easing:'ease-out'});
+ /* destello dorado que cruza la serie */
+ const sh=document.createElement('span');sh.className='shine';row.appendChild(sh);
+ const sa=fx(sh,[{transform:'translateX(-100%)'},{transform:'translateX(100%)'}],{duration:550,easing:'ease-in-out',fill:'forwards'});if(sa)sa.onfinish=()=>sh.remove();else sh.remove();
+ /* chispas doradas */
+ const rr=row.getBoundingClientRect();
+ for(let n=0;n<10;n++){const k=document.createElement('i');k.className='spk';k.style.left=(rr.left+rr.width*(.15+.7*Math.random()))+'px';k.style.top=(rr.top+scrollY+rr.height/2)+'px';document.body.appendChild(k);
+  const dx=(Math.random()*2-1)*60,dy=-20-Math.random()*45;
+  const ka=fx(k,[{opacity:0,transform:'translate(0,0) scale(.3) rotate(0)'},{opacity:1,transform:`translate(${dx*.6}px,${dy*.6}px) scale(1.2) rotate(60deg)`,offset:.4},{opacity:0,transform:`translate(${dx}px,${dy}px) scale(.6) rotate(120deg)`}],{duration:700+Math.random()*200,easing:'ease-out',fill:'forwards'});if(ka)ka.onfinish=()=>k.remove();else k.remove()}
  const r=row.getBoundingClientRect(),el=document.createElement('div');el.className='prpop';el.setAttribute('aria-hidden','true');
  el.innerHTML=`${IC.cup}¡Nuevo récord!`;el.style.left=(r.left+r.width/2)+'px';el.style.top=(r.top+scrollY)+'px';document.body.appendChild(el);
  const a=fx(el,[{opacity:0,transform:'translate(-50%,0) scale(.6)'},{opacity:1,transform:'translate(-50%,-34px) scale(1.05)',offset:.3},{opacity:1,transform:'translate(-50%,-40px) scale(1)',offset:.75},{opacity:0,transform:'translate(-50%,-52px) scale(1)'}],{duration:1100,easing:'ease-out',fill:'forwards'});
