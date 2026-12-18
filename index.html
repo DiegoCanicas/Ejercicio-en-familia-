@@ -234,6 +234,24 @@ input,select{font-size:17px}
 .plus.live span{color:#f2d9b0}
 .plus.live .pc{background:#1e9e3a}
 .top{background:var(--bg)}
+/* microanimaciones (cortas; con "reducir movimiento" se quedan quietas) */
+.rbar{display:block;width:100%;height:5px;border-radius:3px;background:rgba(246,237,217,.22);overflow:hidden;margin-top:-4px}
+.rbar i{display:block;height:100%;background:#f2c46d;transform-origin:left;transition:transform .5s linear}
+.timer.ring .rbar i{background:var(--cream)}
+.pring{flex:none;width:38px;height:38px;position:relative;display:grid;place-items:center;font-size:11px;font-weight:800;color:var(--mute);font-variant-numeric:tabular-nums}
+.pring svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.pring circle{fill:none;stroke-width:4}
+.pring .bg{stroke:var(--line)}
+.pring .fg{stroke:#1e9e3a;stroke-linecap:round;stroke-dasharray:100;transition:stroke-dashoffset .35s cubic-bezier(.3,.7,.4,1)}
+.pring.full{color:#1e9e3a}
+.ex.done .exh h3{color:var(--mute)}
+.cele{position:fixed;inset:0;z-index:40;pointer-events:none;display:grid;place-items:center}
+.medal{display:grid;justify-items:center;gap:4px;background:var(--cream);color:var(--ink);border-radius:22px;padding:18px 26px;box-shadow:0 12px 40px rgba(0,0,0,.35);text-align:center}
+.medal .m{font-size:64px;line-height:1;font-family:'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif}
+.medal b{font-size:20px;font-weight:800}
+.medal small{font-size:15px;color:var(--mute);font-weight:600}
+.cf{position:absolute;left:50%;top:50%;width:9px;height:14px;border-radius:2px;margin:-7px 0 0 -4px}
+@media(prefers-reduced-motion:reduce){.rbar i,.pring .fg{transition:none}}
 </style>
 </head>
 <body>
@@ -879,6 +897,11 @@ const IC={
  cup:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 3h10v2h3v3a4 4 0 0 1-4 4h-.3A5 5 0 0 1 13 14.9V18h3v3H8v-3h3v-3.1A5 5 0 0 1 8.3 12H8a4 4 0 0 1-4-4V5h3zm0 4H6v1a2 2 0 0 0 1 1.7zm10 0v2.7A2 2 0 0 0 18 8V7z"/></svg>'
 };
 const $=id=>document.getElementById(id);
+/* ---------- microanimaciones ---------- */
+const RM=window.matchMedia?matchMedia('(prefers-reduced-motion: reduce)'):{matches:false};
+const calm=()=>RM.matches||!Element.prototype.animate;
+function fx(el,k,o){if(!el||calm())return null;try{return el.animate(k,o)}catch(e){return null}}
+let FX=[];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const pd=s=>{const [y,m,d]=String(s).split('-').map(Number);return new Date(y,(m||1)-1,d||1)};
@@ -893,6 +916,7 @@ let rest={t0:0,acc:0,run:false};try{rest=JSON.parse(ls.get('fam-rest')||'null')|
 const restElapsed=()=>(rest.acc+(rest.run?Date.now()-rest.t0:0))/1000;
 const restSecs=restElapsed;
 const restShown=()=>rest.target?Math.max(0,rest.target-restElapsed()):restElapsed();
+const restBarStyle=()=>'transform:scaleX('+(rest.target?Math.max(0,Math.min(1,restShown()/rest.target)):0).toFixed(3)+')';
 let tmMenu=false,actx=null;
 function audioOn(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume()}catch(e){}}
 function beep(){try{if(!actx)return;const t0=actx.currentTime;for(let i=0;i<3;i++){const o=actx.createOscillator(),g=actx.createGain();o.type='sine';o.frequency.value=880;g.gain.setValueAtTime(0.0001,t0+i*0.35);g.gain.exponentialRampToValueAtTime(0.5,t0+i*0.35+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t0+i*0.35+0.25);o.connect(g).connect(actx.destination);o.start(t0+i*0.35);o.stop(t0+i*0.35+0.3)}}catch(e){}}
@@ -1006,7 +1030,19 @@ const hhmm=ms=>{const d=new Date(ms);return String(d.getHours()).padStart(2,'0')
 const whenTxt=w=>{const s=startOf(w);return longD(w.date)+(s?' · '+hhmm(s)+' h':'')};
 function summary(ws){
  const m=today().slice(0,7),mes=ws.filter(w=>String(w.date).slice(0,7)===m).length,t=ws.reduce((a,w)=>a+(w.dur||0),0);
- return `<div class="sum"><div><b>${ws.length}</b><span>entrenamiento${ws.length===1?'':'s'} en total</span></div><div><b>${mes}</b><span>este mes</span></div><div><b>${t?esc(durTxt(t)):'—'}</b><span>tiempo entrenado</span></div></div>`;
+ const pid=ws[0]?ws[0].p:'';
+ return `<div class="sum"><div><b data-cnt="${ws.length}" data-ck="${esc(pid)}:n">${ws.length}</b><span>entrenamiento${ws.length===1?'':'s'} en total</span></div><div><b data-cnt="${mes}" data-ck="${esc(pid)}:m">${mes}</b><span>este mes</span></div><div><b data-cnt="${t}" data-ck="${esc(pid)}:t" data-dur="1">${t?esc(durTxt(t)):'—'}</b><span>tiempo entrenado</span></div></div>`;
+}
+/* cifras que suben de la anterior a la nueva (desde 0 al entrar en el perfil) */
+let CNT={};
+function countUp(){
+ document.querySelectorAll('#view [data-cnt]').forEach(el=>{
+  const to=+el.dataset.cnt,k=el.dataset.ck,from=CNT[k]??0,dur=!!el.dataset.dur;CNT[k]=to;
+  if(from===to||calm())return;
+  const f=v=>dur?(v?durTxt(v):'—'):String(Math.round(v)),t0=performance.now(),ms=400;
+  const step=now=>{if(!el.isConnected)return;const p=Math.min(1,(now-t0)/ms),e=1-Math.pow(1-p,3);el.textContent=f(dur?Math.round((from+(to-from)*e)/60)*60:from+(to-from)*e);if(p<1)requestAnimationFrame(step)};
+  el.textContent=f(from);requestAnimationFrame(step);
+ });
 }
 const exList=items=>(items||[]).map(it=>exById(it.ex).name).join(' · ');
 
@@ -1050,16 +1086,18 @@ function vDetail(){
  <div class="cols"><span>SERIE</span><span>${e.kind==='C'?'TIEMPO Y DISTANCIA':e.kind==='M'?'RESULTADO':'PESO Y REPS'}</span></div>
  <div>${(it.sets||[]).map((s,j)=>`<div class="set"><span class="n">${s.d?'D':++n}</span><span>${esc(setText(e,s))}${rec.has(i+':'+j)?`<br><span class="badge">${IC.cup}Récord de peso</span>`:''}</span></div>`).join('')}</div></section>`}).join('')+`</div>`;
 }
+/* anillo de progreso: series hechas de cada ejercicio */
+const ring=(dn,tot,k)=>`<span class="pring${tot&&dn===tot?' full':''}" role="img" aria-label="${dn} de ${tot} series hechas"><svg viewBox="0 0 36 36" aria-hidden="true"><circle class="bg" cx="18" cy="18" r="15" pathLength="100"/><circle class="fg" cx="18" cy="18" r="15" pathLength="100" data-pk="${esc(k)}" style="stroke-dashoffset:${tot?Math.round(100-100*dn/tot):100}"/></svg>${dn}/${tot}</span>`;
 const onlyC=d=>!!(d&&d.items&&d.items.length&&d.items.every(it=>exById(it.ex).kind==='C'));
 const minSum=items=>Math.round((items||[]).reduce((a,it)=>a+(it.sets||[]).reduce((b,x)=>b+num(x.val),0),0)*60);
 const cDurTxt=d=>{const t=minSum(d.items);return t?durTxt(t):'0 min'};
 function vEdit(){
  const d=draft(),rt=ed==='rt';
  if(!d)return vHub();
- return (rt||onlyC(d)?'':`<div class="timer${rest.ring?' ring':''}" id="timer"><span class="rest"><span class="tt"><small>${rest.target?'Descanso · '+clock(rest.target):'Descanso'}</small><b id="tRest" class="${rest.run?'on':''}">${clock(restShown())}</b></span><button id="rGo">${rest.run?'Pausar':(restElapsed()>0?'Seguir':'Iniciar')}</button><button class="g" id="rReset">${rest.run?'Reiniciar':'A cero'}</button><span class="exm"><button class="g tm" id="tmBtn" aria-label="Elegir tiempo de descanso" aria-expanded="${tmMenu}"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>${tmMenu?`<span class="pop tpop"><b class="ph">Tiempo de descanso</b><span class="tgrid">${[30,45,60,90,120,150,180,240,300].map(s=>`<button data-rt="${s}" aria-pressed="${rest.target===s}">${clock(s)}</button>`).join('')}</span><span class="tcus"><input id="rtMin" inputmode="numeric" placeholder="min" aria-label="Minutos" value="${rest.target?Math.floor(rest.target/60):''}"><span>:</span><input id="rtSec" inputmode="numeric" placeholder="seg" aria-label="Segundos" value="${rest.target?String(rest.target%60).padStart(2,'0'):''}"><button id="rtSet">Poner</button></span><button data-rt="0" class="free" aria-pressed="${!rest.target}">Sin límite (cronómetro)</button></span>`:''}</span></span></div>`)+`<div class="paper">`+(rt
+ return (rt||onlyC(d)?'':`<div class="timer${rest.ring?' ring':''}" id="timer"><span class="rest"><span class="tt"><small>${rest.target?'Descanso · '+clock(rest.target):'Descanso'}</small><b id="tRest" class="${rest.run?'on':''}">${clock(restShown())}</b></span><button id="rGo">${rest.run?'Pausar':(restElapsed()>0?'Seguir':'Iniciar')}</button><button class="g" id="rReset">${rest.run?'Reiniciar':'A cero'}</button><span class="exm"><button class="g tm" id="tmBtn" aria-label="Elegir tiempo de descanso" aria-expanded="${tmMenu}"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>${tmMenu?`<span class="pop tpop"><b class="ph">Tiempo de descanso</b><span class="tgrid">${[30,45,60,90,120,150,180,240,300].map(s=>`<button data-rt="${s}" aria-pressed="${rest.target===s}">${clock(s)}</button>`).join('')}</span><span class="tcus"><input id="rtMin" inputmode="numeric" placeholder="min" aria-label="Minutos" value="${rest.target?Math.floor(rest.target/60):''}"><span>:</span><input id="rtSec" inputmode="numeric" placeholder="seg" aria-label="Segundos" value="${rest.target?String(rest.target%60).padStart(2,'0'):''}"><button id="rtSet">Poner</button></span><button data-rt="0" class="free" aria-pressed="${!rest.target}">Sin límite (cronómetro)</button></span>`:''}</span></span>${rest.target?`<span class="rbar" aria-hidden="true"><i id="rBar" data-pk="rb" style="${restBarStyle()}"></i></span>`:''}</div>`)+`<div class="paper">`+(rt
   ?`<div class="field" style="padding-top:16px"><label for="dName">Nombre de la rutina</label><input id="dName" maxlength="40" placeholder="Ej.: Pierna, Espalda, Movilidad de mañana" value="${esc(d.name||'')}"></div><p class="hint">Pon las series y pesos que sueles hacer. Al empezar la rutina se copian y solo tienes que cambiar lo que varíe.</p>`
   :`<div class="field" style="padding-top:16px"><label for="dName">Nombre</label><input id="dName" maxlength="40" placeholder="Ej.: Pierna, Espalda…" value="${esc(d.name||'')}"></div><div class="field"><label for="dDate">Fecha</label><input id="dDate" type="date" value="${esc(d.date)}"></div><div class="durbox"><span>${onlyC(d)?'Duración (suma de minutos)':d.id?'Duración guardada':'Duración'}</span><b id="tDur">${onlyC(d)?esc(cDurTxt(d)):d.id?esc(durTxt(d.dur||0)):clock((Date.now()-d.start)/1000)}</b></div>`)+
- d.items.map((it,i)=>{const e=exById(it.ex);let n=0;return `<section class="ex"><div class="exh"><span class="ico">${thumb(e)}</span><h3>${esc(e.name)}</h3><span class="exm"><button class="rm" data-exm="${i}" aria-label="Opciones del ejercicio" aria-expanded="${exMenu===i}"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>${exMenu===i?`<span class="pop"><button data-swap="${i}">Cambiar ejercicio</button><button data-ren="${i}">Cambiar nombre</button><button class="danger" data-rmex="${i}">Eliminar ejercicio</button></span>`:''}</span></div>${howto(e)}
+ d.items.map((it,i)=>{const e=exById(it.ex);let n=0;const tot=it.sets.length,dn=it.sets.filter(x=>x.ok).length;return `<section class="ex${!rt&&tot&&dn===tot?' done':''}" data-ei="${i}"><div class="exh"><span class="ico">${thumb(e)}</span><h3>${esc(e.name)}</h3>${rt?'':ring(dn,tot,'r'+i+it.ex)}<span class="exm"><button class="rm" data-exm="${i}" aria-label="Opciones del ejercicio" aria-expanded="${exMenu===i}"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>${exMenu===i?`<span class="pop"><button data-swap="${i}">Cambiar ejercicio</button><button data-ren="${i}">Cambiar nombre</button><button class="danger" data-rmex="${i}">Eliminar ejercicio</button></span>`:''}</span></div>${howto(e)}
  <div class="cols ecol"><span></span><span>SERIE</span><span>${e.kind==='C'?'TIEMPO Y DISTANCIA':e.kind==='M'?'RESULTADO':'PESO Y REPS'}</span></div>
  <div>${it.sets.map((s,j)=>`<div class="erow${s.ok?' ok':''}"><button class="ck" data-ok="${i}:${j}" aria-pressed="${!!s.ok}" aria-label="Marcar serie como hecha"><i>${IC.ok}</i></button><button class="tg" data-tg="${i}:${j}" aria-label="Cambiar entre serie normal y descendente">${s.d?'D':++n}</button>`+
   (e.kind==='C'?`<div class="inp"><input inputmode="decimal" data-f="${i}:${j}:val" value="${esc(s.val??'')}" placeholder="${esc(s.pv??'')}" aria-label="Minutos"><span>min</span><input inputmode="decimal" data-f="${i}:${j}:km" value="${esc(s.km??'')}" placeholder="${esc(s.pkm??'')}" aria-label="Kilómetros (opcional)"><span>km</span></div>`
@@ -1084,11 +1122,28 @@ function render(){
  $('more').style.visibility=view==='detail'?'visible':'hidden';
  $('menu').classList.add('hide');
  const a=document.activeElement;
- if(a&&a.tagName==='INPUT'&&a.closest('#view'))return; // no rehacer mientras alguien escribe
+ if(a&&a.tagName==='INPUT'&&a.closest('#view')){FX=[];return} // no rehacer mientras alguien escribe
+ const old={};document.querySelectorAll('#view [data-pk]').forEach(e=>old[e.dataset.pk]=e.getAttribute('style'));
  $('view').innerHTML={profiles:vProfiles,hub:vHub,detail:vDetail,edit:vEdit}[view]();
+ /* las barras se rehacen al redibujar: se ponen en su valor anterior y luego en el nuevo, y la transición CSS hace el resto */
+ const ch=[...document.querySelectorAll('#view [data-pk]')].filter(e=>old[e.dataset.pk]!=null&&old[e.dataset.pk]!==e.getAttribute('style'));
+ if(ch.length){const nw=ch.map(e=>e.getAttribute('style'));ch.forEach(e=>e.setAttribute('style',old[e.dataset.pk]));void document.body.offsetWidth;ch.forEach((e,i)=>e.setAttribute('style',nw[i]))}
+ countUp();
+ const q=FX;FX=[];q.forEach(f=>{try{f()}catch(e){}});
 }
 function blur(){const a=document.activeElement;if(a&&a.blur)a.blur()}
-function go(v){blur();view=v;render();window.scrollTo(0,0)}
+/* paso suave entre pantallas: hacia dentro entra desde la derecha, al volver desde la izquierda */
+const DEPTH={profiles:0,hub:1,detail:2,edit:2};
+function go(v){blur();const dir=Math.sign((DEPTH[v]??1)-(DEPTH[view]??1));view=v;render();window.scrollTo(0,0);
+ fx($('view'),[{opacity:0,transform:`translateX(${dir*14}px)`},{opacity:1,transform:'none'}],{duration:220,easing:'cubic-bezier(.2,.7,.3,1)'})}
+/* ejercicio terminado: su anillo da un pequeño salto y el siguiente pendiente se ilumina un momento */
+function exDone(i,d){
+ const r=document.querySelector(`.ex[data-ei="${i}"] .pring`);fx(r,[{transform:'scale(1)'},{transform:'scale(1.2)'},{transform:'scale(1)'}],{duration:320,easing:'ease-out'});
+ const k=d.items.findIndex((it,x)=>x>i&&it.sets.some(s=>!s.ok));if(k<0)return;
+ const nx=document.querySelector(`.ex[data-ei="${k}"]`);
+ fx(nx,[{background:'rgba(30,158,58,0)'},{background:'rgba(30,158,58,.16)',offset:.35},{background:'rgba(30,158,58,0)'}],{duration:400,easing:'ease-in-out'});
+ fx(nx&&nx.querySelector('.ico'),[{transform:'none'},{transform:'translateX(6px)',offset:.4},{transform:'none'}],{duration:320,easing:'ease-out'});
+}
 function redraw(){blur();render()}
 
 function openSheet(onPick){onPick=onPick||addItem;
@@ -1157,7 +1212,7 @@ document.addEventListener('click',async ev=>{
  if(exMenu!=null&&D.exm==null&&!D.swap&&!D.rmex&&!D.ren){exMenu=null;redraw()}
  if(D.p){
   if(manage){const p=S.people.find(x=>x.id===D.p);if(!p)return;try{await del('people',p.id)}catch(e){return toast('No se pudo borrar')}toast('Perfil de '+p.name+' borrado',()=>put('people',p));return}
-  cur=D.p;useDraft();return go('hub');
+  cur=D.p;useDraft();CNT={};return go('hub');
  }
  if(t.id==='addTile'){adding=true;render();const i=$('pName');if(i)i.focus();return}
  if(t.id==='manage'){manage=!manage;adding=false;return render()}
@@ -1183,6 +1238,8 @@ document.addEventListener('click',async ev=>{
  if(D.swap){const i=+D.swap;exMenu=null;redraw();return openSheet(id=>{const it=d.items[i];if(!it)return;const a=exById(it.ex).kind,b=exById(id).kind;const fresh=ed==='wo'&&!d.id;
   it.ex=id;if(a!==b||fresh)it.sets=fresh?guided(id):(lastSetsFor(id)||(b!=='F'?[{val:''}]:[{kg:'',reps:''}]));saveDraft();redraw()})}
  if(D.ok){const [i,j]=D.ok.split(':').map(Number);const s=d.items[i].sets[j];s.ok=!s.ok;
+  if(s.ok){FX.push(()=>{const b=document.querySelector(`[data-ok="${i}:${j}"] i`);fx(b,[{transform:'scale(1)'},{transform:'scale(1.3)',offset:.45},{transform:'scale(.92)',offset:.75},{transform:'scale(1)'}],{duration:300,easing:'ease-out'})});
+   if(d.items[i].sets.every(x=>x.ok))FX.push(()=>exDone(i,d));}
   if(s.ok){if(s.pv!=null&&(s.val===''||s.val==null))s.val=s.pv;if(s.pkm!=null&&(s.km===''||s.km==null))s.km=s.pkm;if(s.pk!=null){if(s.kg===''||s.kg==null)s.kg=s.pk;if(s.reps===''||s.reps==null)s.reps=s.pr}}
   saveDraft();return redraw()}
  if(D.tg){const [i,j]=D.tg.split(':').map(Number);const s=d.items[i].sets[j];s.d=!s.d;saveDraft();return redraw()}
@@ -1272,6 +1329,22 @@ async function saveWorkout(){
  try{await put('wos',w);if(d.legacy)for(const id of d.legacy)await del('logs',id)}
  catch(e){return toast(e&&e.code==='quota_exceeded'?'El almacenamiento está lleno':'No se pudo guardar. Inténtalo otra vez.')}
  local('wos',w);DR.wo=null;saveDraft();rest={t0:0,acc:0,run:false};saveRest();detailId=w.id;go('detail');
+ if(isNew&&!d.id)celebrate(records(w).size);
+}
+/* medalla y confeti al terminar: no tapa nada (se puede seguir tocando) y se va sola */
+function celebrate(recs){
+ const sub=recs?recs+(recs===1?' récord de peso':' récords de peso'):'';
+ if(calm())return toast('🏅 ¡Entrenamiento completado!'+(sub?' · '+sub:''));
+ document.querySelectorAll('.cele').forEach(x=>x.remove());
+ const el=document.createElement('div');el.className='cele';el.setAttribute('aria-hidden','true');
+ el.innerHTML=`<div class="medal"><span class="m">🏅</span><b>¡Entrenamiento completado!</b>${sub?`<small>${sub}</small>`:''}</div>`;
+ document.body.appendChild(el);
+ const m=el.firstChild,cols=['#f2c46d','#1e9e3a','#e4572e','#f6edd9','#4fa3ff','#c2185b'];
+ fx(m,[{opacity:0,transform:'scale(.6)'},{opacity:1,transform:'scale(1.08)',offset:.7},{opacity:1,transform:'scale(1)'}],{duration:380,easing:'ease-out'});
+ for(let n=0;n<26;n++){const c=document.createElement('i');c.className='cf';c.style.background=cols[n%cols.length];el.appendChild(c);
+  const a=Math.random()*Math.PI*2,r=110+Math.random()*120,x=Math.cos(a)*r,y=Math.sin(a)*r*.8-40,rot=(Math.random()*2-1)*540;
+  fx(c,[{transform:'translate(0,0) rotate(0) scale(.4)',opacity:1},{transform:`translate(${x}px,${y}px) rotate(${rot/2}deg) scale(1)`,opacity:1,offset:.45},{transform:`translate(${x}px,${y+90}px) rotate(${rot}deg) scale(.8)`,opacity:0}],{duration:900+Math.random()*250,easing:'cubic-bezier(.15,.7,.35,1)',fill:'forwards'})}
+ setTimeout(()=>{const o=fx(m,[{opacity:1,transform:'scale(1)'},{opacity:0,transform:'scale(.92)'}],{duration:250,fill:'forwards'});if(o)o.onfinish=()=>el.remove();else el.remove()},1500);
 }
 async function saveRoutine(){
  blur();const d=DR.rt;
@@ -1289,7 +1362,7 @@ $('undo').onclick=()=>{if(pending)pending();pending=null;$('toast').classList.ad
 render();
 const tick=setInterval(()=>{
  if(rest.run&&rest.target&&restElapsed()>=rest.target)alarm();
- const a=$('tRest');if(a)a.textContent=clock(restShown());
+ const a=$('tRest');if(a)a.textContent=clock(restShown());const rb=$('rBar');if(rb)rb.setAttribute('style',restBarStyle());
  const d=DR.wo,b=$('tDur'),hc=$('hubClock'),oc=onlyC(d);if(hc&&d&&d.start&&!oc)hc.textContent=clock((Date.now()-d.start)/1000);if(b&&d&&oc)b.textContent=cDurTxt(d);else if(b&&d&&!d.id&&d.start)b.textContent=clock((Date.now()-d.start)/1000);
 },500);
 
