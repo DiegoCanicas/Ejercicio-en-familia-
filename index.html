@@ -1101,9 +1101,10 @@ function alarm(){rest={...rest,run:false,acc:0,ring:true};saveRest();try{navigat
 const saveRest=()=>{ls.set('fam-rest',JSON.stringify(rest));restNotif()};
 /* descanso en la pantalla de bloqueo: el ayudante (sw.js) enseña una notificación con el tiempo que queda */
 let rnKey='off',rnEnd=0;
-function notifAsk(){try{if('Notification' in window&&Notification.permission==='default')Notification.requestPermission().then(()=>{rnKey='';restNotif()})}catch(e){}}
+const IOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1); // en iPhone no hay avisos del descanso (Diego)
+function notifAsk(){try{if(!IOS&&'Notification' in window&&Notification.permission==='default')Notification.requestPermission().then(()=>{rnKey='';restNotif()})}catch(e){}}
 function restNotif(){try{
- if(!('serviceWorker' in navigator)||!('Notification' in window)||Notification.permission!=='granted')return;
+ if(IOS||!('serviceWorker' in navigator)||!('Notification' in window)||Notification.permission!=='granted')return;
  const on=!!rest.run,end=on&&rest.target?Date.now()+(rest.target-restElapsed())*1000:0,start=on&&!rest.target?Date.now()-restElapsed()*1000:0;
  const key=on?(end?'e'+Math.round(end/1000):'s'+Math.round(start/1000)):'off';
  if(key===rnKey)return;
