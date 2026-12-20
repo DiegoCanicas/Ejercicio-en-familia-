@@ -1,0 +1,7 @@
+{
+  "error": "sin-video",
+  "msg": "No se ha podido sacar el vídeo ni la descripción de ese post. ¿Es público?",
+  "detalle": "enlace: https://www.instagram.com/share/E1F3gpyFR · saltos: 200 · apify: {\"status\":\"error\",\"success\":false,\"error\":{\"code\":\"UNSUPPORTED_INSTAGRAM_URL\",\"message\":\"Enter a public Instagram Post or Reel URL (/p/.../ or /reel/.../). Profile URLs, usernames, and @usernames are detected automatically; use profiles for a dedicated Profile input and music for Music/Audio URLs. For active Stories, use https://www.apify.com/lance_api/instagram-stories-scraper-api with the profil",
+  "enlace": "https://www.instagram.com/share/E1F3gpyFR",
+  "segundos": 5
+}
