@@ -1193,9 +1193,14 @@ function prSets(pid,items,wid,onlyOk){
   if(wid&&o.id===wid)break;
   for(const it of o.items||[])if(exById(it.ex).kind==='F')for(const x of it.sets||[]){const k=num(x.kg),r=num(x.reps);if(beats(k,r,best[it.ex]))best[it.ex]={kg:k,reps:r}}
  }
- (items||[]).forEach((it,i)=>{const b=best[it.ex];if(!b||exById(it.ex).kind!=='F')return;
-  (it.sets||[]).forEach((x,j)=>{const e=v=>v===''||v==null,typed=!e(x.kg)||!e(x.reps);if(onlyOk?!x.ok:!x.ok&&!typed)return; // en el editor solo cuentan las series confirmadas; lo que falte se toma de la sugerencia
-  const k=num(e(x.kg)?x.pk:x.kg),r=num(e(x.reps)?x.pr:x.reps);if(beats(k,r,b))out.add(i+':'+j)})});
+ /* el listón sube con cada récord, también dentro del mismo entreno: las series se repasan en el orden en que se confirmaron
+    (okAt; si no hay, en orden de la lista). Un ejercicio que nunca se había hecho no marca récords. */
+ const e=v=>v===''||v==null,list=[];
+ (items||[]).forEach((it,i)=>{if(!best[it.ex]||exById(it.ex).kind!=='F')return;
+  (it.sets||[]).forEach((x,j)=>{const typed=!e(x.kg)||!e(x.reps);if(onlyOk?!x.ok:!x.ok&&!typed)return; // en el editor solo cuentan las series confirmadas; lo que falte se toma de la sugerencia
+   list.push({ex:it.ex,key:i+':'+j,t:x.okAt||0,n:list.length,k:num(e(x.kg)?x.pk:x.kg),r:num(e(x.reps)?x.pr:x.reps)})})});
+ list.sort((a,b)=>(a.t-b.t)||(a.n-b.n));
+ for(const o of list)if(beats(o.k,o.r,best[o.ex])){out.add(o.key);best[o.ex]={kg:o.k,reps:o.r}}
  return out;
 }
 const records=w=>prSets(w.p,w.items,w.id);
@@ -1364,7 +1369,7 @@ function prCheck(){
    (y pierde el dorado) hasta que la vuelvas a confirmar: entonces se comprueba otra vez contra el récord anterior */
 document.addEventListener('change',ev=>{const f=ev.target.dataset&&ev.target.dataset.f;if(!f||!/:(kg|reps)$/.test(f)||view!=='edit')return;
  const d=draft(),[i,j]=f.split(':').map(Number),st=d&&d.items[i]&&d.items[i].sets[j];
- if(st&&st.ok){st.ok=false;saveDraft();const row=document.querySelector(`#view .erow[data-r="${i}:${j}"]`);if(row){row.classList.remove('ok');const c=row.querySelector('.ck');if(c)c.setAttribute('aria-pressed','false')}
+ if(st&&st.ok){st.ok=false;delete st.okAt;saveDraft();const row=document.querySelector(`#view .erow[data-r="${i}:${j}"]`);if(row){row.classList.remove('ok');const c=row.querySelector('.ck');if(c)c.setAttribute('aria-pressed','false')}
   setTimeout(()=>{const a=document.activeElement;if(!(a&&a.tagName==='INPUT'))render()},0)}
  prCheck()});
 document.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.matches&&ev.target.matches('input[data-f]'))ev.target.blur()});
@@ -1439,9 +1444,9 @@ function addItem(exId){
 function routineItems(items){
  return items.map(it=>{const e=exById(it.ex);return{ex:it.ex,sets:(it.sets||[]).map(s=>{let o;if(e.kind!=='F'){const v=num(s.val);o=v>0?{val:v}:{val:''};if(e.kind==='C'){const k=num(s.km);if(k>0)o.km=k}}else{const k=num(s.kg),r=Math.round(num(s.reps));o={kg:k>0?k:'',reps:r>0?r:''}}if(s.d)o.d=true;return o})}});
 }
-function askYesNo(q,sub){return new Promise(res=>{
+function askYesNo(q,sub,yes,no){return new Promise(res=>{
  const el=document.createElement('div');el.className='sheet';
- el.innerHTML=`<div role="dialog" aria-label="Pregunta"><h4>${esc(q)}</h4>${sub?`<p class="hint">${esc(sub)}</p>`:''}<button class="big" id="ynY">Sí, actualizar rutina</button><button class="big sec2" id="ynN">No, dejarla como está</button></div>`;
+ el.innerHTML=`<div role="dialog" aria-label="Pregunta"><h4>${esc(q)}</h4>${sub?`<p class="hint">${esc(sub)}</p>`:''}<button class="big" id="ynY">${esc(yes||'Sí, actualizar rutina')}</button><button class="big sec2" id="ynN">${esc(no||'No, dejarla como está')}</button></div>`;
  $('toast').classList.add('hide');document.body.appendChild(el);
  const end=v=>{el.remove();res(v)};
  el.onclick=ev=>{if(ev.target===el)end(null)};
@@ -1484,13 +1489,13 @@ document.addEventListener('click',async ev=>{
  if(t.id==='rGo'){audioOn();rest.ring=false;if(rest.run){rest.acc+=Date.now()-rest.t0;rest.run=false}else{rest.t0=Date.now();rest.run=true}saveRest();return redraw()}
  if(t.id==='rReset'){audioOn();rest={t0:Date.now(),acc:0,run:rest.run,target:rest.target};saveRest();return redraw()}
  if(D.addset){const it=d.items[+D.addset];const l=it.sets[it.sets.length-1];it.sets.push(l?(exById(it.ex).kind==='C'?{val:l.val??'',km:l.km??''}:exById(it.ex).kind==='M'?{val:l.val??''}:{kg:l.kg??'',reps:l.reps??''}):{});saveDraft();return redraw()}
- if(D.rmset){const [i,j]=D.rmset.split(':').map(Number);d.items[i].sets.splice(j,1);if(!d.items[i].sets.length)d.items.splice(i,1);saveDraft();return redraw()}
+ if(D.rmset){const [i,j]=D.rmset.split(':').map(Number);d.items[i].sets.splice(j,1);saveDraft();return redraw()}
  if(D.exm!=null){exMenu=exMenu===+D.exm?null:+D.exm;return redraw()}
  if(D.ren){const it=d.items[+D.ren];exMenu=null;redraw();if(it)openRename(it.ex);return}
  if(D.rmex){exMenu=null;d.items.splice(+D.rmex,1);saveDraft();return redraw()}
  if(D.swap){const i=+D.swap;exMenu=null;redraw();return openSheet(id=>{const it=d.items[i];if(!it)return;const a=exById(it.ex).kind,b=exById(id).kind;const fresh=ed==='wo'&&!d.id;
   it.ex=id;if(a!==b||fresh)it.sets=fresh?guided(id):(lastSetsFor(id)||(b!=='F'?[{val:''}]:[{kg:'',reps:''}]));saveDraft();redraw()})}
- if(D.ok){const [i,j]=D.ok.split(':').map(Number);const s=d.items[i].sets[j];s.ok=!s.ok;
+ if(D.ok){const [i,j]=D.ok.split(':').map(Number);const s=d.items[i].sets[j];s.ok=!s.ok;if(s.ok)s.okAt=Date.now();else delete s.okAt;
   if(s.ok){FX.push(()=>{const b=document.querySelector(`[data-ok="${i}:${j}"] i`);fx(b,[{transform:'scale(1)'},{transform:'scale(1.3)',offset:.45},{transform:'scale(.92)',offset:.75},{transform:'scale(1)'}],{duration:300,easing:'ease-out'})});
    if(d.items[i].sets.every(x=>x.ok))FX.push(()=>exDone(i,d));}
   if(s.ok){if(s.pv!=null&&(s.val===''||s.val==null))s.val=s.pv;if(s.pkm!=null&&(s.km===''||s.km==null))s.km=s.pkm;if(s.pk!=null){if(s.kg===''||s.kg==null)s.kg=s.pk;if(s.reps===''||s.reps==null)s.reps=s.pr}}
@@ -1578,6 +1583,9 @@ async function saveWorkout(){
  blur();const d=DR.wo;
  const items=cleanItems(d.items);
  if(!items.length)return toast('Escribe al menos una serie con repeticiones o resultado');
+ /* ejercicios que se quedarían fuera por no tener series: se avisa antes de guardar */
+ const empty=d.items.filter(it=>!cleanItems([it]).length).map(it=>exById(it.ex).name);
+ if(empty.length){const ok=await askYesNo(empty.length===1?'“'+empty[0]+'” no tiene series':empty.length+' ejercicios no tienen series',(empty.length===1?'No se guardará en el entrenamiento.':empty.join(', ')+'. No se guardarán en el entrenamiento.')+(empty.length===1?' Puedes volver y añadirle series.':' Puedes volver y añadirles series.'),'Guardar igual','Volver al entreno');if(!ok)return}
  const src=d.from&&!d.id&&S.rts.find(x=>x.id===d.from);
  if(src){const upd=await askYesNo('¿Actualizar la rutina “'+src.name+'”?','Guarda en la rutina los ejercicios y series de hoy. El entrenamiento se guarda igual en los dos casos.');if(upd===null)return;
   if(upd){const r={...src,items:routineItems(d.items.map(it=>({...it,sets:it.sets.map(x=>({...x,kg:x.kg===''||x.kg==null?x.pk:x.kg,reps:x.reps===''||x.reps==null?x.pr:x.reps,val:x.val===''||x.val==null?x.pv:x.val}))})))};try{await put('rts',r);local('rts',r)}catch(e){toast('No se pudo actualizar la rutina')}}}
