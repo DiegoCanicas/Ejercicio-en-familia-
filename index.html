@@ -1095,15 +1095,27 @@ const saveRest=()=>{ls.set('fam-rest',JSON.stringify(rest));restNotif()};
 /* descanso en la pantalla de bloqueo: el ayudante (sw.js) enseña una notificación con el tiempo que queda */
 let rnKey='off',rnEnd=0;
 function notifAsk(){try{if('Notification' in window&&Notification.permission==='default')Notification.requestPermission().then(()=>{rnKey='';restNotif()})}catch(e){}}
+/* iPhone: Apple congela la app al bloquear, así que no hay contador en vivo: un aviso fijo con la hora a la que acaba */
+const IOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+function restNotifIOS(on,end,start,who){
+ const hm=t=>new Date(t).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'}),w=who?' · '+who:'';
+ navigator.serviceWorker.ready.then(async r=>{
+  (await r.getNotifications()).forEach(n=>{if(n.tag==='descanso')n.close()});
+  if(!on)return;
+  await r.showNotification('Descanso',{tag:'descanso',icon:'icon-192.png',badge:'badge.png',silent:true,data:{url:'./'},
+   body:end?'Termina a las '+hm(end)+' ('+clock(rest.target)+')'+w:'Cronómetro desde las '+hm(start)+w});
+ }).catch(()=>{});
+}
 function restNotif(){try{
  if(!('serviceWorker' in navigator)||!('Notification' in window)||Notification.permission!=='granted')return;
  const on=!!rest.run,end=on&&rest.target?Date.now()+(rest.target-restElapsed())*1000:0,start=on&&!rest.target?Date.now()-restElapsed()*1000:0;
  const key=on?(end?'e'+Math.round(end/1000):'s'+Math.round(start/1000)):'off';
  if(key===rnKey)return;
  const fin=key==='off'&&rnEnd&&Date.now()>=rnEnd-1000;rnKey=key;rnEnd=end;
- if(fin)return; // acabó solo: el ayudante ya avisa de que ha terminado
- const p=person();
- navigator.serviceWorker.ready.then(r=>r.active&&r.active.postMessage({type:'rest',on,end,start,target:rest.target||0,who:p?p.name:''}));
+ if(fin){if(IOS)restNotifIOS(false);return} // acabó solo: en Android el ayudante ya avisa de que ha terminado
+ const p=person(),who=p?p.name:'';
+ if(IOS)return restNotifIOS(on,end,start,who);
+ navigator.serviceWorker.ready.then(r=>r.active&&r.active.postMessage({type:'rest',on,end,start,target:rest.target||0,who}));
 }catch(e){}}
 
 let S={people:[],exs:[],wos:[],logs:[],rts:[]};
@@ -1652,7 +1664,7 @@ $('undo').onclick=()=>{if(pending)pending();pending=null;$('toast').classList.ad
 
 render();
 restNotif();
-document.addEventListener('visibilitychange',()=>{if(document.hidden){rnKey='';restNotif()}}); // al bloquear el móvil se refresca la notificación
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&!IOS){rnKey='';restNotif()}}); // al bloquear el móvil se refresca la notificación
 const tick=setInterval(()=>{
  if(rest.run&&rest.target&&restElapsed()>=rest.target)alarm();
  const a=$('tRest');if(a)a.textContent=clock(restShown());const rb=$('rBar');if(rb)rb.setAttribute('style',restBarStyle());
