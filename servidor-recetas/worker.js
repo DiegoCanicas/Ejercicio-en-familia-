@@ -22,7 +22,7 @@ const out = (o, status = 200) =>
   new Response(JSON.stringify(o), { status, headers: { ...CORS, 'Content-Type': 'application/json; charset=utf-8' } });
 
 class Fallo extends Error {
-  constructor(code, msg, status = 422) { super(msg); this.code = code; this.status = status; }
+  constructor(code, msg, status = 422, detalle = '') { super(msg); this.code = code; this.status = status; this.detalle = detalle; }
 }
 
 export default {
@@ -41,7 +41,7 @@ export default {
       const r = await receta(String(b.url || '').trim(), env);
       return out({ ok: true, ...r });
     } catch (e) {
-      if (e instanceof Fallo) return out({ error: e.code, msg: e.message }, e.status);
+      if (e instanceof Fallo) return out({ error: e.code, msg: e.message, ...(e.detalle ? { detalle: e.detalle } : {}) }, e.status);
       console.log('error', e && e.stack || e);
       return out({ error: 'interno', msg: 'Algo ha fallado en el servidor. Inténtalo otra vez.' }, 500);
     }
@@ -120,7 +120,11 @@ async function apify(plat, url, env) {
     body: JSON.stringify(input),
   });
   if (r.status === 402) throw new Fallo('apify-cupo', 'Se ha gastado el saldo gratis de Apify de este mes.', 503);
-  if (!r.ok) { console.log('apify', r.status, (await r.text()).slice(0, 500)); throw new Fallo('apify', 'El servicio que saca el vídeo no ha respondido. Inténtalo en un rato.', 502); }
+  if (!r.ok) {
+    const det = r.status + ' ' + (await r.text()).slice(0, 300);
+    console.log('apify', det);
+    throw new Fallo('apify', 'El servicio que saca el vídeo no ha respondido. Inténtalo en un rato.', 502, det);
+  }
   const post = leerApify(plat, await r.json());
   if (!post) throw new Fallo('sin-video', 'No se ha podido abrir ese post. ¿Es público?');
   return post;
@@ -225,7 +229,11 @@ async function pedirReceta(env, media, caption) {
     await new Promise(res => setTimeout(res, 3000));
   }
   if (r.status === 429) throw new Fallo('gemini-cupo', 'Se ha gastado el cupo gratis de Gemini de hoy. Prueba mañana.', 503);
-  if (!r.ok) { console.log('gemini', r.status, JSON.stringify(j).slice(0, 500)); throw new Fallo('gemini', 'Gemini no ha podido leer el vídeo.', 502); }
+  if (!r.ok) {
+    const det = r.status + ' ' + String((j.error && (j.error.status + ': ' + j.error.message)) || '').slice(0, 300);
+    console.log('gemini', det);
+    throw new Fallo('gemini', 'Gemini no ha podido leer el vídeo.', 502, det);
+  }
   const txt = (((j.candidates || [])[0] || {}).content || {}).parts?.map(p => p.text || '').join('') || '';
   let rec;
   try { rec = JSON.parse(txt); } catch (e) { throw new Fallo('gemini', 'Gemini ha devuelto algo raro. Inténtalo otra vez.', 502); }

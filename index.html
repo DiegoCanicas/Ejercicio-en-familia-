@@ -421,6 +421,12 @@ html.cy .sh .sn.live{color:#fff;background:var(--ok);border-color:var(--ok);text
 html.cy .sec.fold>h3::after{display:none}
 @media(prefers-reduced-motion:reduce){.sh .sch{transition:none}}
 /* ===== recetas ===== */
+.tabs{display:flex;gap:6px;margin:14px 16px 0;padding:4px;background:rgba(0,0,0,.18);border-radius:14px}
+.tabs button{flex:1;min-height:46px;border-radius:10px;font-weight:700;font-size:15px;letter-spacing:.06em;text-transform:uppercase;color:var(--onbg,#fff);opacity:.75}
+.tabs button.on{background:var(--card);color:var(--ink);opacity:1;box-shadow:0 2px 0 rgba(0,0,0,.12)}
+html.cy .tabs{border-radius:0;background:rgba(0,0,0,.25);border:1px solid rgba(242,196,109,.35);clip-path:var(--cut)}
+html.cy .tabs button{border-radius:0;font-family:'Chakra Petch',sans-serif;letter-spacing:.18em;color:var(--mute)}
+html.cy .tabs button.on{background:var(--cream);color:var(--deep);clip-path:var(--cut);box-shadow:none}
 .recgo{display:block;width:calc(100% - 0px);max-width:420px;margin:22px auto 0}
 .recgo .pc{font-size:26px}
 .rbox{background:var(--card);border-radius:18px;padding:16px;margin-bottom:14px}
@@ -1308,7 +1314,7 @@ function vProfiles(){
  ps.map(p=>`<button class="tile" data-p="${esc(p.id)}" aria-label="${manage?'Borrar perfil de ':'Entrar como '}${esc(p.name)}"><span class="face" style="background:${colorOf(p)}">${face(p)}</span>${esc(p.name)}${manage?`<span class="delx">${IC.x}</span>`:''}</button>`).join('')+
  (manage?'':`<button class="tile" id="addTile"><span class="face add">${IC.plus}</span>Añadir perfil</button>`)+`</div>`+
  (adding&&!manage?`<form class="newp" id="addP"><input id="pName" maxlength="24" placeholder="Nombre del perfil" aria-label="Nombre del perfil"><button>Crear</button></form>`:'')+
- (ps.length?`<button class="manage" id="manage">${manage?'Listo':'Administrar perfiles'}</button>`:'')+(manage?'':`<button class="plus recgo" id="goRecs"><span class="pc" aria-hidden="true">🍳</span><span><b>Recetas de la familia</b><span>${S.recs.length?S.recs.length+(S.recs.length===1?' receta':' recetas'):'Saca la receta de un vídeo'}</span></span></button>`)+`<p class="cred">Ilustraciones de ejercicios: <a href="https://github.com/everkinetic/data">Everkinetic</a> (CC BY-SA 4.0)</p></div>`;
+ (ps.length?`<button class="manage" id="manage">${manage?'Listo':'Administrar perfiles'}</button>`:'')+`<p class="cred">Ilustraciones de ejercicios: <a href="https://github.com/everkinetic/data">Everkinetic</a> (CC BY-SA 4.0)</p></div>`;
 }
 /* semana actual (lunes a domingo): verde si ese día hay entreno; cambia sola cada lunes */
 const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
@@ -1327,7 +1333,9 @@ const secCls=k=>'sec fold'+(OPEN.has(k)?'':' shut');
 function vHub(){
  const p=person();if(!p)return vProfiles();
  const rs=routines(p.id),ws=workouts(p.id);
- return `<div class="me"><span class="av" style="background:${colorOf(p)}">${face(p)}</span><h2>${esc(p.name)}</h2></div>
+ const tabs=`<div class="tabs" role="tablist" aria-label="Apartados">${[['ej','Ejercicio'],['rec','Recetas']].map(([k,l])=>`<button role="tab" data-tab="${k}" aria-selected="${hubTab===k}" class="${hubTab===k?'on':''}">${l}</button>`).join('')}</div>`;
+ if(hubTab==='rec')return `<div class="me"><span class="av" style="background:${colorOf(p)}">${face(p)}</span><h2>${esc(p.name)}</h2></div>${tabs}${recPanel()}`;
+ return `<div class="me"><span class="av" style="background:${colorOf(p)}">${face(p)}</span><h2>${esc(p.name)}</h2></div>${tabs}
  <div class="sec wk">${weekStrip(ws)}</div>
  <section class="${secCls('ent')}">${secHead('ent','Entrenar',DR.wo&&DR.wo.p===p.id?`<em class="sn live">${DR.wo.id?'Editando':'En curso'}</em>`:'')}<div class="sb" id="sb-ent">
   ${(()=>{const w=DR.wo&&DR.wo.p===p.id?DR.wo:null;
@@ -1391,28 +1399,29 @@ function restoreNav(){
  if(view!=='profiles'||cur){navWant=null;return}           // ya ha elegido otra cosa
  const n=navWant;cur=n.cur;
  if(!person()){cur=null;if(peopleReady&&S.people.length)navWant=null;return} // aún sin perfiles: se espera
- navWant=null;useDraft();ed=n.ed==='rt'?'rt':'wo';detailId=n.detailId||null;view=n.view;
+ navWant=null;useDraft();ed=n.ed==='rt'?'rt':'wo';detailId=n.detailId||null;view=n.view;hubTab=n.tab==='rec'?'rec':'ej';recId=n.rec||null;
+ if(view==='rec'&&!S.recs.some(r=>r.id===recId&&r.p===cur))view='hub';
  if(view==='edit'&&!draft())view='hub';
  if(view==='detail'&&!workouts(cur).some(w=>w.id===detailId))view='hub';
  if(!DEPTH[view])view='hub';
 }
 window.appView=()=>view;
-function saveNav(){if(!navWant)ls.set(NKEY,JSON.stringify({view,cur,detailId,ed,t:Date.now()}))}
+function saveNav(){if(!navWant)ls.set(NKEY,JSON.stringify({view,cur,detailId,ed,tab:hubTab,rec:recId,t:Date.now()}))}
 function render(){
  restoreNav();
- if(view!=='profiles'&&!REC_V[view]&&!person())view='profiles';
+ if(view!=='profiles'&&!person())view='profiles';
  saveNav();
  const top=view!=='profiles';
  $('top').classList.toggle('hide',!top);
  const d=draft();
- $('title').textContent={recs:'Recetas',rec:recEd?'Editar receta':'Receta',hub:'',detail:'Detalle de entrenamiento',edit:ed==='rt'?(d&&d.id?'Editar rutina':'Nueva rutina'):(d&&d.id?'Editar entrenamiento':'Entrenamiento')}[view]??'';
+ $('title').textContent={rec:recEd?'Editar receta':'Receta',hub:'',detail:'Detalle de entrenamiento',edit:ed==='rt'?(d&&d.id?'Editar rutina':'Nueva rutina'):(d&&d.id?'Editar entrenamiento':'Entrenamiento')}[view]??'';
  if(view==='hub')$('title').textContent='Mi perfil';
  $('more').style.visibility=view==='detail'?'visible':'hidden';
  $('menu').classList.add('hide');
  const a=document.activeElement;
  if(a&&a.tagName==='INPUT'&&a.closest('#view')&&a.id!=='recFind'){FX=[];return} // no rehacer mientras alguien escribe
  const old={};document.querySelectorAll('#view [data-pk]').forEach(e=>old[e.dataset.pk]=e.getAttribute('style'));
- $('view').innerHTML={profiles:vProfiles,hub:vHub,detail:vDetail,edit:vEdit,recs:vRecs,rec:vRec}[view]();
+ $('view').innerHTML={profiles:vProfiles,hub:vHub,detail:vDetail,edit:vEdit,rec:vRec}[view]();
  /* las barras se rehacen al redibujar: se ponen en su valor anterior y luego en el nuevo, y la transición CSS hace el resto */
  const ch=[...document.querySelectorAll('#view [data-pk]')].filter(e=>old[e.dataset.pk]!=null&&old[e.dataset.pk]!==e.getAttribute('style'));
  if(ch.length){const nw=ch.map(e=>e.getAttribute('style'));ch.forEach(e=>e.setAttribute('style',old[e.dataset.pk]));void document.body.offsetWidth;ch.forEach((e,i)=>e.setAttribute('style',nw[i]))}
@@ -1458,7 +1467,7 @@ function prAnim(row){
  if(a)a.onfinish=()=>el.remove();else el.remove();
 }
 /* paso suave entre pantallas: hacia dentro entra desde la derecha, al volver desde la izquierda */
-const DEPTH={profiles:0,hub:1,detail:2,edit:2,recs:1,rec:2};
+const DEPTH={profiles:0,hub:1,detail:2,edit:2,rec:2};
 function go(v){blur();const dir=Math.sign((DEPTH[v]??1)-(DEPTH[view]??1));view=v;render();window.scrollTo(0,0);
  fx($('view'),[{opacity:0,transform:`translateX(${dir*14}px)`},{opacity:1,transform:'none'}],{duration:220,easing:'cubic-bezier(.2,.7,.3,1)'})}
 /* ejercicio terminado: su anillo da un pequeño salto y el siguiente pendiente se ilumina un momento */
@@ -1539,11 +1548,13 @@ document.addEventListener('click',async ev=>{
  if(exMenu!=null&&D.exm==null&&!D.swap&&!D.rmex&&!D.ren){exMenu=null;redraw()}
  if(D.p){
   if(manage){const p=S.people.find(x=>x.id===D.p);if(!p)return;try{await del('people',p.id)}catch(e){return toast('No se pudo borrar')}toast('Perfil de '+p.name+' borrado',()=>put('people',p));return}
-  cur=D.p;useDraft();CNT={};SEEN=new Set();OPEN=new Set();return go('hub');
+  cur=D.p;useDraft();CNT={};SEEN=new Set();OPEN=new Set();hubTab='ej';recFind='';
+  if(shareUrl){hubTab='rec';const u=shareUrl;shareUrl='';go('hub');return recStart(u)}
+  return go('hub');
  }
+ if(D.tab){if(hubTab!==D.tab){hubTab=D.tab;redraw();fx($('view'),[{opacity:.4},{opacity:1}],180)}return}
  if(D.sec){const k=D.sec,sec=t.closest('section'),o=!OPEN.has(k);o?OPEN.add(k):OPEN.delete(k);t.setAttribute('aria-expanded',o);if(sec){sec.classList.toggle('shut',!o);if(o){const b=sec.querySelector('.sb');fx(b,[{opacity:0,transform:'translateY(-6px)'},{opacity:1,transform:'none'}],220)}}return}
  if(t.id==='addTile'){adding=true;render();const i=$('pName');if(i)i.focus();return}
- if(t.id==='goRecs'||t.id==='goRecs2'){recFind='';return go('recs')}
  if(await recClick(t,D))return;
  if(t.id==='manage'){manage=!manage;adding=false;return render()}
  if(t.id==='newWo'){ed='wo';if(!DR.wo||DR.wo.p!==cur){DR.wo={p:cur,date:today(),start:Date.now(),items:[]};saveDraft()}if(!DR.wo.id&&!DR.wo.start){DR.wo.start=Date.now();saveDraft()}return go('edit')}
@@ -1610,8 +1621,8 @@ document.addEventListener('submit',async ev=>{
 /* ---------- botón atrás del móvil: cierra capas una a una ---------- */
 /* pantalla a la que vuelve cada una: perfiles < perfil < (detalle | editor) */
 function parentView(){
- if(view==='hub'||view==='recs')return 'profiles';
- if(view==='rec')return 'recs';
+ if(view==='hub')return 'profiles';
+ if(view==='rec'){hubTab='rec';return 'hub'}
  if(view==='edit'&&ed==='wo'){const d=draft();if(d&&d.id&&workouts(cur).some(w=>w.id===d.id)){detailId=d.id;return 'detail'}}
  return view==='profiles'?null:'hub';
 }
@@ -1713,23 +1724,23 @@ async function saveRoutine(){
    Recetario de toda la familia (colección «recetas»). Se pega el enlace de un vídeo de
    Instagram, Facebook o YouTube y el servidor de recetas (ver servidor-recetas/) devuelve
    la receta escrita, que se guarda al momento y se puede corregir. */
-const REC_V={recs:1,rec:1};
-let recId=null,recEd=null,recFind='',recUrl='';
-let RJ=null; // trabajo en curso: {url,t0} o {url,err}
+let hubTab='ej'; // apartado del perfil: 'ej' (ejercicio) o 'rec' (recetas)
+let recId=null,recEd=null,recFind='',recUrl='',shareUrl='';
+let RJ={}; // por perfil: {url,t0} mientras trabaja o {url,err} si ha fallado
 const recTick=new Set(); // ingredientes tachados mientras se cocina (solo en este móvil)
-const recs=()=>S.recs.slice().sort((a,b)=>(b.ts||0)-(a.ts||0));
+const recs=()=>S.recs.filter(r=>r.p===cur).sort((a,b)=>(b.ts||0)-(a.ts||0));
 const PLAT={instagram:'Instagram',facebook:'Facebook',youtube:'YouTube'};
 const firstUrl=t=>{const m=String(t||'').match(/https?:\/\/[^\s<>"']+/);return m?m[0].replace(/[),.;!?]+$/,''):''};
 const platOf=u=>{try{const h=new URL(u).hostname.replace(/^(www|m|mobile|web)\./,'');return /instagram\.com$|^instagr\.am$/.test(h)?'instagram':/facebook\.com$|^fb\.watch$|^fb\.com$/.test(h)?'facebook':/youtube\.com$|^youtu\.be$/.test(h)?'youtube':''}catch(e){return ''}};
 function ingTxt(i){if(typeof i==='string')return i;const q=[i.cantidad,i.unidad].filter(Boolean).join(' ');return (q?q+' ':'')+(i.nombre||'')+(i.nota?' ('+i.nota+')':'')}
-function vRecs(){
- const job=RJ&&!RJ.err;
+function recPanel(){
+ const J=RJ[cur],job=J&&!J.err;
  const q=recFind.trim().toLowerCase(),all=recs(),list=q?all.filter(r=>(r.t+' '+(r.ing||[]).join(' ')).toLowerCase().includes(q)):all;
  return `<div class="sec"><div class="rbox">
-  ${job?`<div class="rjob" role="status"><span class="spin" aria-hidden="true"></span><span><b>Sacando la receta…</b><small>${esc(PLAT[platOf(RJ.url)]||'Vídeo')} · suele tardar entre 30 segundos y 2 minutos. Puedes salir de esta pantalla.</small></span></div>`:
+  ${job?`<div class="rjob" role="status"><span class="spin" aria-hidden="true"></span><span><b>Sacando la receta…</b><small>${esc(PLAT[platOf(J.url)]||'Vídeo')} · suele tardar entre 30 segundos y 2 minutos. Puedes salir de esta pantalla.</small></span></div>`:
   `<p>Pega el enlace de un vídeo de Instagram, Facebook o YouTube y la app escribirá la receta.</p>
   <div class="row"><input id="recUrl" type="url" inputmode="url" autocomplete="off" placeholder="https://www.instagram.com/reel/…" aria-label="Enlace del vídeo" value="${esc(recUrl)}"><button class="b l" id="recPaste">Pegar</button></div>
-  ${RJ&&RJ.err?`<p class="rerr" role="alert" style="margin:10px 0 0">${esc(RJ.err)}</p>`:''}
+  ${J&&J.err?`<p class="rerr" role="alert" style="margin:10px 0 0">${esc(J.err)}</p>`:''}
   <button class="b go" id="recGo">Sacar receta</button>`}
  </div></div>
  <div class="sec">${all.length>5?`<input class="rfind" id="recFind" type="search" placeholder="Buscar receta o ingrediente" aria-label="Buscar receta" value="${esc(recFind)}">`:''}
@@ -1737,7 +1748,7 @@ function vRecs(){
  :`<p class="empty">${all.length?'No hay recetas con ese nombre.':'Todavía no hay recetas guardadas.'}</p>`}</div>`;
 }
 function vRec(){
- const r=S.recs.find(x=>x.id===recId);if(!r){view='recs';return vRecs()}
+ const r=S.recs.find(x=>x.id===recId&&x.p===cur);if(!r){view='hub';hubTab='rec';return vHub()}
  if(recEd)return `<div class="sec redit"><div class="rbox">
   <label for="reT">Título</label><input id="reT" maxlength="80" value="${esc(recEd.t)}">
   <label for="reR">Raciones</label><input id="reR" maxlength="40" value="${esc(recEd.rac)}">
@@ -1757,13 +1768,15 @@ function vRec(){
  <div class="sec"><div class="racts"><button class="b" id="recEdit">Editar</button><button class="b danger" id="recDel">Borrar</button></div></div>`;
 }
 async function recStart(url){
+ const p0=cur,fail=m=>{RJ[p0]={url,err:m};recUrl=url;if(view==='hub'&&cur===p0)redraw();else toast(m)};
+ if(!p0)return;
  url=firstUrl(url);
- if(!url||!platOf(url)){RJ={url,err:'Pega un enlace de Instagram, Facebook o YouTube.'};return redraw()}
+ if(!url||!platOf(url))return fail('Pega un enlace de Instagram, Facebook o YouTube.');
  const srv=window.RECETAS_URL;
- if(!srv){RJ={url,err:'El servidor de recetas aún no está preparado.'};return redraw()}
- if(navigator.onLine===false){RJ={url,err:'Sin conexión. Inténtalo cuando tengas cobertura.'};return redraw()}
- if(RJ&&!RJ.err)return;
- const job={url,t0:Date.now()};RJ=job;recUrl='';redraw();
+ if(!srv)return fail('El servidor de recetas aún no está preparado.');
+ if(navigator.onLine===false)return fail('Sin conexión. Inténtalo cuando tengas cobertura.');
+ if(RJ[p0]&&!RJ[p0].err)return;
+ const job={url,t0:Date.now()};RJ[p0]=job;if(cur===p0)recUrl='';redraw();
  let res,j={};
  try{
   for(let k=0;k<40&&!db&&mode!=='local';k++)await new Promise(r=>setTimeout(r,250)); // la app aún se está conectando
@@ -1772,19 +1785,18 @@ async function recStart(url){
   res=await fetch(srv,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url,idToken}),signal:ctl.signal});
   clearTimeout(tm);j=await res.json().catch(()=>({}));
  }catch(e){j={msg:'No se ha podido conectar con el servidor de recetas. Inténtalo otra vez.'}}
- if(RJ!==job)return;
- if(!res||!res.ok||!j.ok||!j.receta){RJ={url,err:j.msg||'No se ha podido sacar la receta.'};recUrl=url;if(view==='recs')redraw();else toast('No se ha podido sacar la receta');return}
- const x=j.receta,p=person();
- const r={id:uid(),t:(x.titulo||'Receta').slice(0,80),rac:x.raciones||'',tiempo:x.tiempo||'',ing:(x.ingredientes||[]).map(ingTxt).filter(Boolean),pasos:x.pasos||[],notas:x.notas||'',url,plat:j.plat||platOf(url),autor:j.autor||'',ai:1,ts:Date.now()};
- if(p)r.by=p.id;
- RJ=null;
- try{await put('recs',r)}catch(e){RJ={url,err:'Receta sacada, pero no se ha podido guardar. Inténtalo otra vez.'};recUrl=url;return redraw()}
+ if(RJ[p0]!==job)return;
+ if(!res||!res.ok||!j.ok||!j.receta)return fail(j.msg||'No se ha podido sacar la receta.');
+ const x=j.receta;
+ const r={id:uid(),p:p0,t:(x.titulo||'Receta').slice(0,80),rac:x.raciones||'',tiempo:x.tiempo||'',ing:(x.ingredientes||[]).map(ingTxt).filter(Boolean),pasos:x.pasos||[],notas:x.notas||'',url,plat:j.plat||platOf(url),autor:j.autor||'',ai:1,ts:Date.now()};
+ delete RJ[p0];
+ try{await put('recs',r)}catch(e){return fail('Receta sacada, pero no se ha podido guardar. Inténtalo otra vez.')}
  local('recs',r);
- if(view==='recs'){recId=r.id;recEd=null;go('rec')}else{toast('Receta lista: '+r.t);if(view==='profiles')render()}
+ if(view==='hub'&&hubTab==='rec'&&cur===p0){recId=r.id;recEd=null;go('rec')}else{toast('Receta lista: '+r.t);if(view==='hub')render()}
 }
 async function recClick(t,D){
  if(t.id==='recGo'){const i=$('recUrl');recStart(i?i.value:'');return true}
- if(t.id==='recPaste'){try{const v=await navigator.clipboard.readText();recUrl=firstUrl(v)||v.trim();if(RJ&&RJ.err)RJ=null;redraw()}catch(e){const i=$('recUrl');if(i)i.focus();toast('Mantén pulsado el recuadro y elige Pegar')}return true}
+ if(t.id==='recPaste'){try{const v=await navigator.clipboard.readText();recUrl=firstUrl(v)||v.trim();if(RJ[cur]&&RJ[cur].err)delete RJ[cur];redraw()}catch(e){const i=$('recUrl');if(i)i.focus();toast('Mantén pulsado el recuadro y elige Pegar')}return true}
  if(D.rec){recId=D.rec;recEd=null;go('rec');return true}
  if(D.rtick!=null){const k=recId+':'+D.rtick;recTick.has(k)?recTick.delete(k):recTick.add(k);t.classList.toggle('on');t.setAttribute('aria-pressed',recTick.has(k));return true}
  if(t.id==='recEdit'){const r=S.recs.find(x=>x.id===recId);if(!r)return true;recEd={t:r.t||'',rac:r.rac||'',tiempo:r.tiempo||'',ing:(r.ing||[]).join('\n'),pasos:(r.pasos||[]).join('\n'),notas:r.notas||''};redraw();window.scrollTo(0,0);return true}
@@ -1797,17 +1809,17 @@ async function recClick(t,D){
  if(t.id==='recDel'){const r=S.recs.find(x=>x.id===recId);if(!r)return true;
   const yes=await askYesNo('¿Borrar la receta?','Se borrará «'+(r.t||'Receta')+'» del recetario de la familia.','Sí, borrar receta','No');if(!yes)return true;
   try{await del('recs',r.id)}catch(e){toast('No se pudo borrar');return true}
-  toast('Receta borrada',()=>put('recs',r));go('recs');return true}
+  toast('Receta borrada',()=>put('recs',r));hubTab='rec';go('hub');return true}
  return false;
 }
 document.addEventListener('input',ev=>{const el=ev.target;
  if(el.id==='recFind'){recFind=el.value;const a=el.selectionStart;render();const i=$('recFind');if(i){i.focus();try{i.setSelectionRange(a,a)}catch(e){}}}
- else if(el.id==='recUrl'){recUrl=el.value;if(RJ&&RJ.err)RJ=null}
+ else if(el.id==='recUrl'){recUrl=el.value}
 });
 document.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.id==='recUrl'){ev.preventDefault();recStart(ev.target.value)}});
 /* Android: «Compartir → Entreno» desde Instagram, Facebook o YouTube abre la app con el enlace */
 (()=>{try{const q=new URLSearchParams(location.search);const u=firstUrl([q.get('url'),q.get('text'),q.get('title')].join(' '));
- if(q.has('url')||q.has('text')){history.replaceState(null,'',location.pathname);if(u){navWant=null;view='recs';recUrl=u;setTimeout(()=>recStart(u),0)}}}catch(e){}})();
+ if(q.has('url')||q.has('text')){history.replaceState(null,'',location.pathname);if(u){navWant=null;view='profiles';cur=null;shareUrl=u;setTimeout(()=>toast('Elige tu perfil para guardar la receta'),300)}}}catch(e){}})();
 
 let toastT;
 function toast(t,undo){$('toastTxt').textContent=t;$('undo').classList.toggle('hide',!undo);$('toast').classList.remove('hide');pending=undo||null;clearTimeout(toastT);toastT=setTimeout(()=>{$('toast').classList.add('hide');pending=null},6000)}
