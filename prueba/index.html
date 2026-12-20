@@ -422,7 +422,7 @@ html.cy .sec.fold>h3::after{display:none}
 @media(prefers-reduced-motion:reduce){.sh .sch{transition:none}}
 </style>
 </head>
-<body><div style="position:fixed;left:0;right:0;bottom:0;z-index:9999;background:#f2c46d;color:#3d0912;font:700 12px/1.6 sans-serif;text-align:center;pointer-events:none">VERSIÓN DE PRUEBA · avisos del descanso en iPhone</div>
+<body><div style="position:fixed;left:0;right:0;bottom:0;z-index:9999;background:#f2c46d;color:#3d0912;font:700 12px/1.6 sans-serif;text-align:center;pointer-events:none">VERSIÓN DE PRUEBA · sin avisos del descanso en iPhone</div>
 <div class="app">
  <div class="top hide" id="top">
   <button class="ib" id="back" aria-label="Volver"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M20 12H4M10 6l-6 6 6 6"/></svg></button>
@@ -1101,17 +1101,17 @@ function alarm(){rest={...rest,run:false,acc:0,ring:true};saveRest();try{navigat
 const saveRest=()=>{ls.set('fam-rest',JSON.stringify(rest));restNotif()};
 /* descanso en la pantalla de bloqueo: el ayudante (sw.js) enseña una notificación con el tiempo que queda */
 let rnKey='off',rnEnd=0;
-function notifAsk(){try{if('Notification' in window&&Notification.permission==='default')Notification.requestPermission().then(()=>{rnKey='';restNotif()})}catch(e){}}
-const IOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const IOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1); // en iPhone no hay avisos del descanso (Diego)
+function notifAsk(){try{if(!IOS&&'Notification' in window&&Notification.permission==='default')Notification.requestPermission().then(()=>{rnKey='';restNotif()})}catch(e){}}
 function restNotif(){try{
- if(!('serviceWorker' in navigator)||!('Notification' in window)||Notification.permission!=='granted')return;
+ if(IOS||!('serviceWorker' in navigator)||!('Notification' in window)||Notification.permission!=='granted')return;
  const on=!!rest.run,end=on&&rest.target?Date.now()+(rest.target-restElapsed())*1000:0,start=on&&!rest.target?Date.now()-restElapsed()*1000:0;
  const key=on?(end?'e'+Math.round(end/1000):'s'+Math.round(start/1000)):'off';
  if(key===rnKey)return;
  const fin=key==='off'&&rnEnd&&Date.now()>=rnEnd-1000;rnKey=key;rnEnd=end;
  if(fin)return; // acabó solo: el ayudante ya avisa de que ha terminado
  const p=person();
- navigator.serviceWorker.ready.then(r=>r.active&&r.active.postMessage({type:'rest',on,end,start,target:rest.target||0,who:p?p.name:'',ios:IOS}));
+ navigator.serviceWorker.ready.then(r=>r.active&&r.active.postMessage({type:'rest',on,end,start,target:rest.target||0,who:p?p.name:''}));
 }catch(e){}}
 
 let S={people:[],exs:[],wos:[],logs:[],rts:[]};
@@ -1666,7 +1666,7 @@ $('undo').onclick=()=>{if(pending)pending();pending=null;$('toast').classList.ad
 
 render();
 restNotif();
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&!IOS){rnKey='';restNotif()}}); // al bloquear el móvil se refresca la notificación
+document.addEventListener('visibilitychange',()=>{if(document.hidden){rnKey='';restNotif()}}); // al bloquear el móvil se refresca la notificación
 const tick=setInterval(()=>{
  if(rest.run&&rest.target&&restElapsed()>=rest.target)alarm();
  const a=$('tRest');if(a)a.textContent=clock(restShown());const rb=$('rBar');if(rb)rb.setAttribute('style',restBarStyle());
