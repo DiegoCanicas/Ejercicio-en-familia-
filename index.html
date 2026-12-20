@@ -1185,8 +1185,8 @@ function workouts(pid){
 }
 const routines=pid=>S.rts.filter(r=>r.p===pid).sort((a,b)=>(a.ts||0)-(b.ts||0));
 /* récord de cada ejercicio de fuerza: la mejor serie hasta ahora = más peso; con el mismo peso, más repeticiones.
-   Solo cuentan series con peso (kg > 0) y repeticiones. Cualquier serie de hoy que supere la marca de entrenos anteriores es récord. */
-const beats=(k,r,b)=>k>0&&r>0&&(!b||k>b.kg||(k===b.kg&&r>b.reps));
+   Cuentan todas las series con repeticiones, también sin peso (0 kg, p. ej. dominadas o flexiones): ahí manda quien hace más reps. */
+const beats=(k,r,b)=>k>=0&&r>0&&(!b||k>b.kg||(k===b.kg&&r>b.reps));
 function prSets(pid,items,wid,onlyOk){
  const best={},out=new Set();
  for(const o of workouts(pid).reverse()){
