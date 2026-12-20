@@ -1,0 +1,62 @@
+{
+  "ok": true,
+  "plat": "youtube",
+  "receta": {
+    "titulo": "Tortilla de patatas a mi manera",
+    "raciones": "",
+    "tiempo": "",
+    "ingredientes": [
+      {
+        "cantidad": "",
+        "unidad": "",
+        "nombre": "patatas",
+        "nota": "peladas"
+      },
+      {
+        "cantidad": "1 o 2",
+        "unidad": "",
+        "nombre": "cebollas",
+        "nota": "grandes o pequeñas"
+      },
+      {
+        "cantidad": "5",
+        "unidad": "",
+        "nombre": "huevos",
+        "nota": ""
+      },
+      {
+        "cantidad": "",
+        "unidad": "",
+        "nombre": "aceite de oliva virgen extra",
+        "nota": ""
+      },
+      {
+        "cantidad": "",
+        "unidad": "",
+        "nombre": "sal",
+        "nota": ""
+      }
+    ],
+    "pasos": [
+      "Lavar las patatas en abundante agua.",
+      "Secar las patatas con un paño limpio.",
+      "Cortar las patatas de manera irregular en láminas o trozos.",
+      "Pelar la cebolla.",
+      "Cortar la cebolla en juliana en tiras finas.",
+      "Poner la cebolla en un recipiente apto para microondas.",
+      "Añadir un poco de aceite de oliva y un poquito de agua.",
+      "Meter en el microondas 10 minutos a máxima potencia.",
+      "Añadir las patatas al recipiente y mezclarlas con la cebolla.",
+      "Añadir sal y un chorro de aceite de oliva, y mezclar todo.",
+      "Volver a meter en el microondas 10 minutos a potencia máxima, removiendo y repitiendo el proceso si es necesario hasta que estén doradas y hechas.",
+      "Cascar los huevos en un bol y batirlos bien.",
+      "Añadir las patatas calientes al bol con los huevos y mezclar muy bien.",
+      "Poner un poco de aceite de oliva en una sartén caliente y echar toda la mezcla.",
+      "Freír la tortilla poco a poco.",
+      "Dar la vuelta a la tortilla ayudándose de un vuelve tortillas o un plato, y cocinar por el otro lado hasta que esté lista."
+    ],
+    "notas": "Las patatas se cocinan en el microondas para evitar freírlas en abundante aceite, ahorrando tiempo y calorías."
+  },
+  "enlace": "https://www.youtube.com/watch?v=yIgG7oO_cM8",
+  "segundos": 9
+}
