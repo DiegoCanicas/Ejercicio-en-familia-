@@ -184,6 +184,12 @@ input,select{font-size:17px}
 .timer .rest .tt{margin-right:auto}
 .durbox{display:flex;align-items:baseline;justify-content:space-between;margin:10px 16px 0;padding:12px 16px;border-radius:12px;background:var(--alt);font-weight:600}
 .durbox b{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums}
+.lcw{display:flex;flex-direction:column;align-items:flex-end;flex:none!important}
+.lcw .lsets{font-size:12px;font-weight:700;opacity:.85;margin-top:2px;white-space:nowrap}
+.durbox{align-items:center}
+.plus.live{flex-wrap:wrap;row-gap:6px}
+.plus.live .lt{flex:1 1 0;min-width:min-content}
+.plus.live .lcw{align-self:flex-end;margin-left:auto}
 .timer .rest b{min-width:4.2ch;text-align:right}
 .timer .rest b.on{color:#8fd3f4}
 .timer button.tm{padding:0 8px;min-width:44px;display:grid;place-items:center}
@@ -1280,7 +1286,7 @@ function vHub(){
  <section class="${secCls('ent')}">${secHead('ent','Entrenar',DR.wo&&DR.wo.p===p.id?`<em class="sn live">${DR.wo.id?'Editando':'En curso'}</em>`:'')}<div class="sb" id="sb-ent">
   ${(()=>{const w=DR.wo&&DR.wo.p===p.id?DR.wo:null;
    if(!w)return `<button class="plus" id="newWo"><span class="pc">${IC.plus}</span><span><b>Nuevo entrenamiento</b><span>Empieza desde cero</span></span></button>`;
-   return `<button class="plus live" id="newWo"><span class="pc"><span class="spin"></span>${IC.F}</span><span class="lt"><b>${w.id?'Editando entrenamiento':'Entrenamiento en curso'}</b><span>${esc(w.name||'Sin nombre')}</span></span>${w.id?'':onlyC(w)?`<b class="lclock">${esc(cDurTxt(w))}</b>`:`<b class="lclock" id="hubClock">${clock((Date.now()-(w.start||Date.now()))/1000)}</b>`}</button>`})()}
+   return `<button class="plus live" id="newWo"><span class="pc"><span class="spin"></span>${IC.F}</span><span class="lt"><b>${w.id?'Editando entrenamiento':'Entrenamiento en curso'}</b><span>${esc(w.name||'Sin nombre')}</span></span>${w.id?'':`<span class="lcw">${onlyC(w)?`<b class="lclock">${esc(cDurTxt(w))}</b>`:`<b class="lclock" id="hubClock">${clock((Date.now()-(w.start||Date.now()))/1000)}</b>`}<small class="lsets" id="hubSets">${esc(doneTxt(w))}</small></span>`}</button>`})()}
  </div></section>
  <section class="${secCls('rut')}">${secHead('rut','Rutinas guardadas')}<div class="sb" id="sb-rut">
   ${rs.map(r=>`<div class="rt"><h4>${esc(r.name)}</h4><p>${esc(exList(r.items))||'Sin ejercicios'}</p><div class="acts"><button class="b" data-run="${esc(r.id)}">Empezar</button><button class="b l" data-ert="${esc(r.id)}">Editar</button></div></div>`).join('')||`<p class="empty">Aún no tienes rutinas. Crea una con los ejercicios que repites a menudo.</p>`}
@@ -1293,6 +1299,8 @@ function vHub(){
 }
 const nSets=w=>(w.items||[]).reduce((a,it)=>a+(it.sets||[]).length,0);
 const setsTxt=w=>{const n=nSets(w);return n+(n===1?' serie':' series')};
+/* series anotadas de un entreno activo: las mismas que se guardarían al terminar */
+const doneTxt=d=>{const n=nSets({items:cleanItems(d.items||[])});return n+(n===1?' serie anotada':' series anotadas')};
 function vDetail(){
  const w=workouts(cur).find(x=>x.id===detailId);
  if(!w)return `<p class="empty" style="padding:24px 16px">Este entrenamiento ya no existe.</p>`;
@@ -1311,9 +1319,9 @@ function vEdit(){
  const d=draft(),rt=ed==='rt';
  if(!d)return vHub();
  const PR=rt?new Set():prSets(d.p,d.items,d.id,true);
- return (rt||onlyC(d)?'':`<div class="timer${rest.ring?' ring':''}" id="timer"><span class="rest"><span class="tt"><small>${rest.target?'Descanso · '+clock(rest.target):'Descanso'}</small><b id="tRest" class="${rest.run?'on':''}">${clock(restShown())}</b></span><button id="rGo">${rest.run?'Pausar':(restElapsed()>0?'Seguir':'Iniciar')}</button><button class="g" id="rReset">${rest.run?'Reiniciar':'A cero'}</button><span class="exm"><button class="g tm" id="tmBtn" aria-label="Elegir tiempo de descanso" aria-expanded="${tmMenu}"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>${tmMenu?`<span class="pop tpop"><b class="ph">Tiempo de descanso</b><span class="tgrid">${[30,45,60,90,120,150,180,240,300].map(s=>`<button data-rt="${s}" aria-pressed="${rest.target===s}">${clock(s)}</button>`).join('')}</span><span class="tcus"><input id="rtMin" inputmode="numeric" placeholder="min" aria-label="Minutos" value="${rest.target?Math.floor(rest.target/60):''}"><span>:</span><input id="rtSec" inputmode="numeric" placeholder="seg" aria-label="Segundos" value="${rest.target?String(rest.target%60).padStart(2,'0'):''}"><button id="rtSet">Poner</button></span><button data-rt="0" class="free" aria-pressed="${!rest.target}">Sin límite (cronómetro)</button></span>`:''}</span></span>${rest.target?`<span class="rbar" aria-hidden="true"><i id="rBar" data-pk="rb" style="${restBarStyle()}"></i></span>`:''}</div>`)+`<div class="paper">`+(rt
+ return (rt||onlyC(d)?'':`<div class="timer${rest.ring?' ring':''}" id="timer"><span class="rest"><span class="tt"><small>${rest.target?'Descanso · '+clock(rest.target):'Descanso'}</small><b id="tRest" class="${rest.run?'on':''}">${clock(restShown())}</b></span><button id="rGo">${rest.run?'Pausar':(restElapsed()>0?'Seguir':'Iniciar')}</button><button class="g" id="rReset">Reiniciar</button><span class="exm"><button class="g tm" id="tmBtn" aria-label="Elegir tiempo de descanso" aria-expanded="${tmMenu}"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>${tmMenu?`<span class="pop tpop"><b class="ph">Tiempo de descanso</b><span class="tgrid">${[30,45,60,90,120,150,180,240,300].map(s=>`<button data-rt="${s}" aria-pressed="${rest.target===s}">${clock(s)}</button>`).join('')}</span><span class="tcus"><input id="rtMin" inputmode="numeric" placeholder="min" aria-label="Minutos" value="${rest.target?Math.floor(rest.target/60):''}"><span>:</span><input id="rtSec" inputmode="numeric" placeholder="seg" aria-label="Segundos" value="${rest.target?String(rest.target%60).padStart(2,'0'):''}"><button id="rtSet">Poner</button></span><button data-rt="0" class="free" aria-pressed="${!rest.target}">Sin límite (cronómetro)</button></span>`:''}</span></span>${rest.target?`<span class="rbar" aria-hidden="true"><i id="rBar" data-pk="rb" style="${restBarStyle()}"></i></span>`:''}</div>`)+`<div class="paper">`+(rt
   ?`<div class="field" style="padding-top:16px"><label for="dName">Nombre de la rutina</label><input id="dName" maxlength="40" placeholder="Ej.: Pierna, Espalda, Movilidad de mañana" value="${esc(d.name||'')}"></div><p class="hint">Pon las series y pesos que sueles hacer. Al empezar la rutina se copian y solo tienes que cambiar lo que varíe.</p>`
-  :`<div class="field" style="padding-top:16px"><label for="dName">Nombre</label><input id="dName" maxlength="40" placeholder="Ej.: Pierna, Espalda…" value="${esc(d.name||'')}"></div><div class="field"><label for="dDate">Fecha</label><input id="dDate" type="date" value="${esc(d.date)}"></div><div class="durbox"><span>${onlyC(d)?'Duración (suma de minutos)':d.id?'Duración guardada':'Duración'}</span><b id="tDur">${onlyC(d)?esc(cDurTxt(d)):d.id?esc(durTxt(d.dur||0)):clock((Date.now()-d.start)/1000)}</b></div>`)+
+  :`<div class="field" style="padding-top:16px"><label for="dName">Nombre</label><input id="dName" maxlength="40" placeholder="Ej.: Pierna, Espalda…" value="${esc(d.name||'')}"></div><div class="field"><label for="dDate">Fecha</label><input id="dDate" type="date" value="${esc(d.date)}"></div><div class="durbox"><span>${onlyC(d)?'Duración (suma de minutos)':d.id?'Duración guardada':'Duración'}</span><span class="lcw"><b id="tDur">${onlyC(d)?esc(cDurTxt(d)):d.id?esc(durTxt(d.dur||0)):clock((Date.now()-d.start)/1000)}</b><small class="lsets" id="tSets">${esc(doneTxt(d))}</small></span></div>`)+
  d.items.map((it,i)=>{const e=exById(it.ex);let n=0;const tot=it.sets.length,dn=it.sets.filter(x=>x.ok).length;return `<section class="ex${!rt&&tot&&dn===tot?' done':''}" data-ei="${i}"><div class="exh"><span class="ico">${thumb(e)}</span><h3>${esc(e.name)}</h3>${rt?'':ring(dn,tot,'r'+i+it.ex)}<span class="exm"><button class="rm" data-exm="${i}" aria-label="Opciones del ejercicio" aria-expanded="${exMenu===i}"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>${exMenu===i?`<span class="pop"><button data-swap="${i}">Cambiar ejercicio</button><button data-ren="${i}">Cambiar nombre</button><button class="danger" data-rmex="${i}">Eliminar ejercicio</button></span>`:''}</span></div>${howto(e)}
  <div class="cols ecol"><span></span><span>SERIE</span><span>${e.kind==='C'?'TIEMPO Y DISTANCIA':e.kind==='M'?'RESULTADO':'PESO Y REPS'}</span></div>
  <div>${it.sets.map((s,j)=>`<div class="erow${s.ok?' ok':''}${PR.has(i+':'+j)?' pr':''}" data-r="${i}:${j}"><button class="ck" data-ok="${i}:${j}" aria-pressed="${!!s.ok}" aria-label="Marcar serie como hecha"><i>${IC.ok}</i></button><button class="tg" data-tg="${i}:${j}" aria-label="Cambiar entre serie normal y descendente">${s.d?'D':++n}<span class="prc" aria-hidden="true">${IC.cup}</span></button>`+
@@ -1662,6 +1670,7 @@ const tick=setInterval(()=>{
  if(rest.run&&rest.target&&restElapsed()>=rest.target)alarm();
  const a=$('tRest');if(a)a.textContent=clock(restShown());const rb=$('rBar');if(rb)rb.setAttribute('style',restBarStyle());
  const d=DR.wo,b=$('tDur'),hc=$('hubClock'),oc=onlyC(d);if(hc&&d&&d.start&&!oc)hc.textContent=clock((Date.now()-d.start)/1000);if(b&&d&&oc)b.textContent=cDurTxt(d);else if(b&&d&&!d.id&&d.start)b.textContent=clock((Date.now()-d.start)/1000);
+ const ss=$('tSets')||$('hubSets');if(ss&&d){const t=doneTxt(d);if(ss.textContent!==t)ss.textContent=t}
 },500);
 
 (async()=>{
