@@ -60,29 +60,33 @@ final class Rest {
         if (!on) { nm.cancel(ID_REST); return; }
         nm.cancel(ID_FIN);
         long now = System.currentTimeMillis();
-        String w = who == null || who.isEmpty() ? "" : " · " + who;
         if (end > 0 && end <= now) { nm.cancel(ID_REST); return; }
+
+        // Título «Descanso» y debajo «Tiempo restante: 01:39»; la cuenta la lleva el propio Android
+        android.widget.RemoteViews v = new android.widget.RemoteViews(c.getPackageName(), R.layout.notif_descanso);
+        long base = android.os.SystemClock.elapsedRealtime() + ((end > 0 ? end : start) - now);
+        v.setTextViewText(R.id.etiqueta, end > 0 ? "Tiempo restante: " : "Tiempo: ");
+        v.setChronometer(R.id.reloj, base, null, true);
+        v.setChronometerCountDown(R.id.reloj, end > 0);
 
         Notification.Builder b = new Notification.Builder(c, CH_REST)
                 .setSmallIcon(R.drawable.ic_stat)
                 .setColor(Color.parseColor("#6b1424"))
                 .setContentTitle("Descanso")
+                .setContentText(end > 0 ? "Tiempo restante" : "Cronómetro")
+                .setCustomContentView(v)
+                .setStyle(new Notification.DecoratedCustomViewStyle())
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
-                .setShowWhen(true)
-                .setUsesChronometer(true)
+                .setShowWhen(false)
                 .setCategory(Notification.CATEGORY_PROGRESS)
                 .setVisibility(Notification.VISIBILITY_PUBLIC)
                 .setContentIntent(abrir(c));
         if (end > 0) {
-            b.setWhen(end).setChronometerCountDown(true)
-             .setContentText("Descanso de " + clk(target) + w)
-             .setTimeoutAfter(end - now + 1500);
+            b.setTimeoutAfter(end - now + 1500);
             PendingIntent pi = alarma(c, who, PendingIntent.FLAG_UPDATE_CURRENT);
             if (Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, end, pi);
             else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, end, pi);
-        } else {
-            b.setWhen(start).setContentText("Cronómetro" + w);
         }
         try { nm.notify(ID_REST, b.build()); } catch (SecurityException e) { }
     }

@@ -7,8 +7,8 @@ android {
         applicationId 'com.diegocanicas.entreno'
         minSdk 26
         targetSdk 34 // 35 obliga a dibujar bajo la barra de estado
-        versionCode 1
-        versionName '0.1-prueba'
+        versionCode 2
+        versionName '0.2-prueba'
     }
     signingConfigs {
         release {
