@@ -76,6 +76,7 @@ async function receta(url, env) {
     const rec = await pedirReceta(env, [{ file_data: { file_uri: url } }], '');
     return { plat, receta: rec };
   }
+  url = await abrirCompartido(url);
   const post = await apify(plat, url, env);
   // algunos vídeos vienen con la imagen y el sonido por separado: se mandan los dos
   const files = (await Promise.all([
@@ -84,13 +85,39 @@ async function receta(url, env) {
   ])).filter(Boolean);
   const parts = files.map(f => ({ file_data: { mime_type: f.mimeType, file_uri: f.uri } }));
   const hayVideo = files.some(f => f.kind === 'video');
-  if (!hayVideo && !post.caption) throw new Fallo('sin-video', 'No se ha podido sacar el vídeo ni la descripción de ese post. ¿Es público?');
+  if (!hayVideo && !post.caption) throw new Fallo('sin-video', 'No se ha podido sacar el vídeo ni la descripción de ese post. ¿Es público?', 422, post.det);
   try {
     const rec = await pedirReceta(env, parts, post.caption);
     return { plat, receta: rec, autor: post.autor || '', video: hayVideo };
   } finally {
     for (const f of files) fetch(G + '/v1beta/' + f.name, { method: 'DELETE', headers: { 'x-goog-api-key': env.GEMINI_KEY } }).catch(() => {});
   }
+}
+
+// Los enlaces de «Compartir» (instagram.com/share/…, facebook.com/share/…) redirigen al post de verdad.
+export async function abrirCompartido(url) {
+  if (!/\/share\/|fb\.watch|instagr\.am/.test(url)) return limpiarEnlace(url);
+  let u = url;
+  for (let i = 0; i < 4; i++) {
+    let r;
+    try { r = await fetch(u, { redirect: 'manual', headers: { 'User-Agent': 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/131 Mobile Safari/537.36', 'Accept-Language': 'es-ES' } }); }
+    catch (e) { break; }
+    const loc = r.headers.get('location');
+    if (!loc) break;
+    const next = new URL(loc, u).toString();
+    if (/login|accounts\//.test(next)) break;
+    u = next;
+    if (!/\/share\//.test(u)) break;
+  }
+  return limpiarEnlace(u);
+}
+export function limpiarEnlace(u) {
+  try {
+    const x = new URL(u);
+    // instagram: /reel/CODE/ o /p/CODE/ sin parámetros
+    if (/instagram\.com$/.test(x.hostname)) { x.search = ''; x.hash = ''; }
+    return x.toString();
+  } catch (e) { return u; }
 }
 
 // ---------- Apify: vídeo + descripción ----------
@@ -125,8 +152,11 @@ async function apify(plat, url, env) {
     console.log('apify', det);
     throw new Fallo('apify', 'El servicio que saca el vídeo no ha respondido. Inténtalo en un rato.', 502, det);
   }
-  const post = leerApify(plat, await r.json());
-  if (!post) throw new Fallo('sin-video', 'No se ha podido abrir ese post. ¿Es público?');
+  const items = await r.json();
+  const post = leerApify(plat, items);
+  const det = 'enlace: ' + url + ' · apify: ' + JSON.stringify(items && items[0] ? { status: items[0].status, success: items[0].success, error: items[0].error, keys: Object.keys(items[0]).slice(0, 15) } : items).slice(0, 400);
+  if (!post) throw new Fallo('sin-video', 'No se ha podido abrir ese post. ¿Es público?', 422, det);
+  post.det = det;
   return post;
 }
 
