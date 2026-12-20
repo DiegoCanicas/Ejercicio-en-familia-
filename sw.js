@@ -38,7 +38,8 @@ const RTAG = 'descanso';
 let restGen = 0;
 const clk = s => { s = Math.max(0, Math.floor(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 const pause = ms => new Promise(r => setTimeout(r, ms));
-const closeRest = () => self.registration.getNotifications({ tag: RTAG }).then(ns => ns.forEach(n => n.close()));
+const closeRest = () => self.registration.getNotifications().then(ns => ns.forEach(n => n.tag === RTAG && n.close()));
+const closeFin = () => self.registration.getNotifications().then(ns => ns.forEach(n => n.tag.startsWith('descanso-fin') && n.close()));
 async function restLoop(m, gen) {
   const base = { tag: RTAG, icon: 'icon-192.png', badge: 'favicon.png', silent: true, renotify: false, data: { url: './' } };
   const who = m.who ? ' · ' + m.who : '';
@@ -59,9 +60,11 @@ async function restLoop(m, gen) {
   if (gen !== restGen) return;
   if (m.end && Date.now() >= m.end - 300) {
     const ws = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-    if (ws.some(w => w.visibilityState === 'visible')) return closeRest(); // la app ya está delante: ella misma pita
+    await closeRest();
+    if (ws.some(w => w.visibilityState === 'visible' && w.focused)) return; // la app ya está delante: ella misma pita
+    // aviso NUEVO (otra etiqueta): Android no suena ni vibra al actualizar una notificación que ya estaba
     return self.registration.showNotification('¡Descanso terminado!', {
-      tag: RTAG, icon: 'icon-192.png', badge: 'favicon.png', renotify: true, silent: false,
+      tag: 'descanso-fin-' + Date.now(), icon: 'icon-192.png', badge: 'favicon.png', silent: false, requireInteraction: true,
       vibrate: [400, 150, 400, 150, 400], body: 'A por la siguiente serie' + who, data: { url: './' } });
   }
 }
@@ -69,7 +72,7 @@ self.addEventListener('message', e => {
   const m = e.data || {};
   if (m.type !== 'rest') return;
   const gen = ++restGen;
-  if (m.on) e.waitUntil(restLoop(m, gen));
+  if (m.on) e.waitUntil(closeFin().then(() => restLoop(m, gen)));
   else e.waitUntil(closeRest());
 });
 self.addEventListener('notificationclick', e => {
