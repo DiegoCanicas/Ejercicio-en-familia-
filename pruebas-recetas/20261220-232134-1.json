@@ -1,0 +1,7 @@
+{
+  "error": "gemini",
+  "msg": "Gemini no ha podido leer el vídeo.",
+  "detalle": "403 PERMISSION_DENIED: The caller does not have permission",
+  "enlace": "https://www.youtube.com/watch?v=PUP7U5vTMM0",
+  "segundos": 0
+}
