@@ -1,0 +1,15 @@
+# Servidor de recetas de «Entreno en familia» (Cloudflare Workers, plan gratuito).
+# Se despliega solo desde GitHub Actions (.github/workflows/recetas.yml).
+name = "entreno-recetas"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[vars]
+# apiKey pública de Firebase (la misma de firebase-config.js): sirve para comprobar que quien llama es la app.
+FIREBASE_API_KEY = "AIzaSyAXSHs5AvTsYtMcKb1yZkemdJjyW7N3IX0"
+GEMINI_MODEL = "gemini-2.5-flash"
+# Servicios de Apify que sacan el vídeo y la descripción (si uno deja de funcionar, se cambia aquí).
+APIFY_INSTAGRAM = "lance_api~instagram-reels-downloader-api"
+APIFY_FACEBOOK = "maximedupre~facebook-media-downloader"
+# Secretos (los pone el despliegue desde los secretos del repo): GEMINI_KEY, APIFY_TOKEN
