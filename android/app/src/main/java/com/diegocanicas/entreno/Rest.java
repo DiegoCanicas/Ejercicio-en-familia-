@@ -63,11 +63,9 @@ final class Rest {
         if (end > 0 && end <= now) { nm.cancel(ID_REST); return; }
 
         // Título «Descanso» y debajo «Tiempo restante: 01:39»; la cuenta la lleva el propio Android
-        android.widget.RemoteViews v = new android.widget.RemoteViews(c.getPackageName(), R.layout.notif_descanso);
         long base = android.os.SystemClock.elapsedRealtime() + ((end > 0 ? end : start) - now);
-        v.setTextViewText(R.id.etiqueta, end > 0 ? "Tiempo restante: " : "Tiempo: ");
-        v.setChronometer(R.id.reloj, base, null, true);
-        v.setChronometerCountDown(R.id.reloj, end > 0);
+        android.widget.RemoteViews v = vista(c, R.layout.notif_descanso, base, end > 0);
+        android.widget.RemoteViews g = vista(c, R.layout.notif_descanso_grande, base, end > 0);
 
         Notification.Builder b = new Notification.Builder(c, CH_REST)
                 .setSmallIcon(R.drawable.ic_stat)
@@ -75,6 +73,7 @@ final class Rest {
                 .setContentTitle("Descanso")
                 .setContentText(end > 0 ? "Tiempo restante" : "Cronómetro")
                 .setCustomContentView(v)
+                .setCustomBigContentView(g)
                 .setStyle(new Notification.DecoratedCustomViewStyle())
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
@@ -89,6 +88,14 @@ final class Rest {
             else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, end, pi);
         }
         try { nm.notify(ID_REST, b.build()); } catch (SecurityException e) { }
+    }
+
+    static android.widget.RemoteViews vista(Context c, int layout, long base, boolean atras) {
+        android.widget.RemoteViews v = new android.widget.RemoteViews(c.getPackageName(), layout);
+        v.setTextViewText(R.id.etiqueta, atras ? "Tiempo restante: " : "Tiempo: ");
+        v.setChronometer(R.id.reloj, base, null, true);
+        v.setChronometerCountDown(R.id.reloj, atras);
+        return v;
     }
 
     /** Ha llegado la hora: quita la cuenta atrás y, si la app no está delante, avisa con vibración. */
