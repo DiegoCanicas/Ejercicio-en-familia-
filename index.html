@@ -392,6 +392,24 @@ html.cy .medal small{color:var(--mute)}
 html.cy .erow.pr .tg{color:#5a3a00}
 html.cy .splash{font-family:'JetBrains Mono',monospace;text-transform:uppercase;letter-spacing:.2em;font-size:14px}
 @media(max-width:380px){html.cy .sum b{font-size:17px}html.cy .sum span{font-size:11px}}
+/* secciones plegables del perfil */
+.sec.fold.shut>.sb{display:none}
+.sec.wk{padding-top:14px}.sec.wk .week{margin-bottom:0}
+.sec.fold>h3{margin:0}
+.sh{width:100%;display:flex;align-items:center;gap:10px;min-height:56px;padding:12px 14px;border:0;background:var(--card);color:var(--onbg);font:inherit;font-size:17px;font-weight:800;text-align:left;cursor:pointer;border-radius:14px}
+.sh .st{flex:1;min-width:0}
+.sh .sch{display:grid;place-items:center;transition:transform .2s}
+.sh[aria-expanded=true] .sch{transform:rotate(90deg)}
+.sec.fold>.sb{padding-top:12px}
+.sec.fold+.sec.fold{padding-top:12px}
+html.cy .sh{background:var(--hud),linear-gradient(160deg,#4d0f1b,#2c0610);border:1px solid rgba(242,196,109,.35);border-radius:2px;color:var(--cream);text-transform:uppercase;letter-spacing:.14em;font-size:16px;font-weight:700;box-shadow:0 8px 22px rgba(0,0,0,.25)}
+html.cy .sh:active{background:var(--hud),linear-gradient(160deg,#5a1222,#3d0912)}
+html.cy .sh[aria-expanded=true]{border-color:var(--gold)}
+html.cy .sh .sch{color:var(--gold)}
+html.cy .sh .sn{font:600 13px/1 'JetBrains Mono',monospace;font-style:normal;letter-spacing:0;color:var(--gold);border:1px solid rgba(242,196,109,.6);padding:5px 8px;background:rgba(0,0,0,.2)}
+html.cy .sh .sn.live{color:#fff;background:var(--ok);border-color:var(--ok);text-transform:uppercase;letter-spacing:.08em;font-family:'Chakra Petch',sans-serif}
+html.cy .sec.fold>h3::after{display:none}
+@media(prefers-reduced-motion:reduce){.sh .sch{transition:none}}
 </style>
 </head>
 <body>
@@ -1228,24 +1246,28 @@ function weekStrip(ws){
   return `<li class="wd${on?' on':''}${k===tk?' today':''}" aria-label="${esc(d.toLocaleDateString('es-ES',{weekday:'long',day:'numeric'}))}${on?': entrenado':k===tk?': hoy':''}"><small>${l}</small><b>${d.getDate()}</b></li>`}).join('');
  return `<div class="week"><ol>${cells}</ol><span class="wn">${n?`${n} ${n===1?'día':'días'} esta semana`:'Esta semana aún no has entrenado'}</span></div>`;
 }
+/* secciones del perfil plegadas: se abren y cierran tocando su cabecera; al entrar en un perfil empiezan cerradas */
+let OPEN=new Set();
+function secHead(k,title,extra){const o=OPEN.has(k);return `<h3><button class="sh" data-sec="${k}" aria-expanded="${o}" aria-controls="sb-${k}"><span class="st">${title}</span>${extra||''}<span class="sch">${IC.chev}</span></button></h3>`}
+const secCls=k=>'sec fold'+(OPEN.has(k)?'':' shut');
 function vHub(){
  const p=person();if(!p)return vProfiles();
  const rs=routines(p.id),ws=workouts(p.id);
  return `<div class="me"><span class="av" style="background:${colorOf(p)}">${face(p)}</span><h2>${esc(p.name)}</h2></div>
- <section class="sec"><h3>Entrenar</h3>
-  ${weekStrip(ws)}
+ <div class="sec wk">${weekStrip(ws)}</div>
+ <section class="${secCls('ent')}">${secHead('ent','Entrenar',DR.wo&&DR.wo.p===p.id?`<em class="sn live">${DR.wo.id?'Editando':'En curso'}</em>`:'')}<div class="sb" id="sb-ent">
   ${(()=>{const w=DR.wo&&DR.wo.p===p.id?DR.wo:null;
    if(!w)return `<button class="plus" id="newWo"><span class="pc">${IC.plus}</span><span><b>Nuevo entrenamiento</b><span>Empieza desde cero</span></span></button>`;
    return `<button class="plus live" id="newWo"><span class="pc"><span class="spin"></span>${IC.F}</span><span class="lt"><b>${w.id?'Editando entrenamiento':'Entrenamiento en curso'}</b><span>${esc(w.name||'Sin nombre')}</span></span>${w.id?'':onlyC(w)?`<b class="lclock">${esc(cDurTxt(w))}</b>`:`<b class="lclock" id="hubClock">${clock((Date.now()-(w.start||Date.now()))/1000)}</b>`}</button>`})()}
- </section>
- <section class="sec"><h3>Rutinas guardadas</h3>
+ </div></section>
+ <section class="${secCls('rut')}">${secHead('rut','Rutinas guardadas',rs.length?`<em class="sn">${rs.length}</em>`:'')}<div class="sb" id="sb-rut">
   ${rs.map(r=>`<div class="rt"><h4>${esc(r.name)}</h4><p>${esc(exList(r.items))||'Sin ejercicios'}</p><div class="acts"><button class="b" data-run="${esc(r.id)}">Empezar</button><button class="b l" data-ert="${esc(r.id)}">Editar</button><button class="b r" data-drt="${esc(r.id)}">Borrar</button></div></div>`).join('')||`<p class="empty">Aún no tienes rutinas. Crea una con los ejercicios que repites a menudo.</p>`}
   <button class="plus small" id="newRt"><span class="pc">${IC.plus}</span><b>${DR.rt&&DR.rt.p===p.id&&!DR.rt.id?'Seguir creando la rutina':'Crear rutina'}</b></button>
- </section>
- <section class="sec"><h3>Historial</h3>
+ </div></section>
+ <section class="${secCls('his')}">${secHead('his','Historial',ws.length?`<em class="sn">${ws.length}</em>`:'')}<div class="sb" id="sb-his">
   ${ws.length?summary(ws):''}
   ${ws.length?`<div class="hist">${ws.slice(0,30).map(w=>`<button class="hrow" data-w="${esc(w.id)}"><span><b>${esc(w.name||'Entrenamiento')}</b><small class="when">${esc(whenTxt(w))}</small><small>${esc(setsTxt(w))}${w.dur?' · '+esc(durTxt(w.dur)):''}</small></span><span class="chev">${IC.chev}</span></button>`).join('')}</div>`:`<p class="empty">Todavía no hay entrenamientos guardados.</p>`}
- </section>`;
+ </div></section>`;
 }
 const nSets=w=>(w.items||[]).reduce((a,it)=>a+(it.sets||[]).length,0);
 const setsTxt=w=>{const n=nSets(w);return n+(n===1?' serie':' series')};
@@ -1432,8 +1454,9 @@ document.addEventListener('click',async ev=>{
  if(exMenu!=null&&D.exm==null&&!D.swap&&!D.rmex&&!D.ren){exMenu=null;redraw()}
  if(D.p){
   if(manage){const p=S.people.find(x=>x.id===D.p);if(!p)return;try{await del('people',p.id)}catch(e){return toast('No se pudo borrar')}toast('Perfil de '+p.name+' borrado',()=>put('people',p));return}
-  cur=D.p;useDraft();CNT={};SEEN=new Set();return go('hub');
+  cur=D.p;useDraft();CNT={};SEEN=new Set();OPEN=new Set();return go('hub');
  }
+ if(D.sec){const k=D.sec,sec=t.closest('section'),o=!OPEN.has(k);o?OPEN.add(k):OPEN.delete(k);t.setAttribute('aria-expanded',o);if(sec){sec.classList.toggle('shut',!o);if(o){const b=sec.querySelector('.sb');fx(b,[{opacity:0,transform:'translateY(-6px)'},{opacity:1,transform:'none'}],220)}}return}
  if(t.id==='addTile'){adding=true;render();const i=$('pName');if(i)i.focus();return}
  if(t.id==='manage'){manage=!manage;adding=false;return render()}
  if(t.id==='newWo'){ed='wo';if(!DR.wo||DR.wo.p!==cur){DR.wo={p:cur,date:today(),start:Date.now(),items:[]};saveDraft()}if(!DR.wo.id&&!DR.wo.start){DR.wo.start=Date.now();saveDraft()}return go('edit')}
