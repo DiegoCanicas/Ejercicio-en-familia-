@@ -415,7 +415,16 @@ html.cy .sec.fold>h3::after{display:none}
 @media(prefers-reduced-motion:reduce){.sh .sch{transition:none}}
 </style>
 </head>
-<body><div style="position:fixed;left:0;right:0;bottom:0;z-index:9999;background:#f2c46d;color:#3d0912;font:700 12px/1.6 sans-serif;text-align:center;pointer-events:none">VERSIÓN DE PRUEBA · descanso en la pantalla de bloqueo</div>
+<body><div id="pbBand" style="position:fixed;left:0;right:0;bottom:0;z-index:9999;background:#f2c46d;color:#3d0912;font:700 12px/1.5 sans-serif;text-align:center;padding:4px 6px">VERSIÓN DE PRUEBA · <span id="pbInfo">…</span> <button id="pbTest" style="font:700 12px sans-serif;background:#3d0912;color:#f6edd9;border:0;border-radius:6px;padding:3px 8px;margin-left:4px">Probar aviso</button></div>
+<script>
+(function(){const info=document.getElementById('pbInfo');
+ async function st(){let p='Notification' in window?Notification.permission:'no hay';let a='no';try{const r=await navigator.serviceWorker.getRegistration();a=r?(r.active?'listo ('+r.scope.replace(location.origin,'')+')':'instalando'):'sin registrar'}catch(e){a='error'}
+  const tr={granted:'sí',denied:'BLOQUEADO',default:'sin pedir'};info.textContent='Permiso: '+(tr[p]||p)+' · Ayudante: '+a}
+ st();setInterval(st,2000);
+ document.getElementById('pbTest').onclick=async()=>{try{if(Notification.permission==='default')await Notification.requestPermission();
+  const r=await navigator.serviceWorker.ready;await r.showNotification('Prueba de aviso',{body:'Si ves esto, las notificaciones funcionan',icon:'icon-192.png',tag:'descanso'});info.textContent='Aviso enviado'}catch(e){info.textContent='Error: '+(e&&e.message||e)}};
+})();
+</script>
 <div class="app">
  <div class="top hide" id="top">
   <button class="ib" id="back" aria-label="Volver"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M20 12H4M10 6l-6 6 6 6"/></svg></button>
