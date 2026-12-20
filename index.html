@@ -274,6 +274,7 @@ input,select{font-size:17px}
 .wmore{display:inline-flex;align-items:center;gap:2px;margin-left:8px;color:var(--gold,#f2c46d);font-weight:700}
 .wmore svg{width:14px;height:14px;transform:rotate(90deg)}
 .month .mh{display:flex;align-items:center;gap:6px;margin:0 0 8px}
+.week.month{cursor:pointer}
 .month .mt{flex:1;border:0;background:none;color:var(--cream);font:inherit;font-size:16px;font-weight:800;padding:8px 0;cursor:pointer}
 .month .mn{width:40px;height:40px;border:0;border-radius:50%;background:rgba(246,237,217,.12);color:var(--cream);display:grid;place-items:center;cursor:pointer}
 .month .mn:not(.nx) svg{transform:rotate(180deg)}
@@ -1587,6 +1588,7 @@ document.addEventListener('focusin',ev=>{const i=ev.target;if(!(i.matches&&i.mat
 document.addEventListener('mouseup',ev=>{if(selFix&&ev.target===selFix){ev.preventDefault();selFix=null}},true);
 document.addEventListener('click',async ev=>{
  if((exMenu!=null||tmMenu)&&!ev.target.closest('.exm')){exMenu=null;tmMenu=false;redraw();if(!ev.target.closest('button'))return}
+ const wm=ev.target.closest('.week.month');if(wm&&!ev.target.closest('.mn')){MON=null;return redraw()}
  const t=ev.target.closest('button');if(!t||t.closest('.sheet')||t.closest('.top'))return;
  const D=t.dataset,d=draft();
  if(exMenu!=null&&D.exm==null&&!D.swap&&!D.rmex&&!D.ren){exMenu=null;redraw()}
