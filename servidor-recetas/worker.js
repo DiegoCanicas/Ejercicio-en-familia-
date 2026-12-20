@@ -98,31 +98,37 @@ async function receta(url, env) {
 export let ultimoSalto = '';
 export async function abrirCompartido(url) {
   if (!/\/share\/|fb\.watch|instagr\.am/.test(url)) return limpiarEnlace(url);
-  let u = url; const pasos = [];
-  const POST = /https?:\/\/(?:www\.)?(?:instagram\.com\/(?:[\w.]+\/)?(?:reel|reels|p|tv)\/[\w-]+|facebook\.com\/(?:reel\/\d+|watch\/?\?v=\d+|[\w.]+\/videos\/[\w.-]+|share\/[rv]\/\w+))/;
-  for (let i = 0; i < 5; i++) {
-    let r;
-    try { r = await fetch(u, { redirect: 'manual', headers: { 'User-Agent': 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36', 'Accept': 'text/html', 'Accept-Language': 'es-ES,es;q=0.9' } }); }
-    catch (e) { pasos.push('error'); break; }
-    const loc = r.headers.get('location');
-    pasos.push(r.status + (loc ? '→' + loc.slice(0, 80) : ''));
-    if (loc) {
-      const next = new URL(loc, u).toString();
-      const m = next.match(POST) || decodeURIComponent(next).match(POST);
-      if (m && !/\/share\//.test(m[0])) { u = m[0]; break; }
-      if (/login|accounts\//.test(next)) break;
-      u = next; continue;
+  const POST = /https?:\/\/(?:www\.)?(?:instagram\.com\/(?:[\w.]+\/)?(?:reel|reels|p|tv)\/[\w-]+|facebook\.com\/(?:reel\/\d+|watch\/?\?v=\d+|[\w.]+\/videos\/[\w.-]+))/;
+  const UAS = ['facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)', 'curl/8.5.0',
+    'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36'];
+  const pasos = [];
+  for (const ua of UAS) {
+    let u = url;
+    for (let i = 0; i < 5; i++) {
+      let r;
+      try { r = await fetch(u, { redirect: 'manual', headers: { 'User-Agent': ua, 'Accept': 'text/html,*/*', 'Accept-Language': 'es-ES,es;q=0.9' } }); }
+      catch (e) { pasos.push(ua.slice(0, 8) + ' error'); break; }
+      const loc = r.headers.get('location');
+      pasos.push(ua.slice(0, 8) + ' ' + r.status + (loc ? '→' + loc.slice(0, 70) : ''));
+      if (loc) {
+        const next = new URL(loc, u).toString();
+        const m = next.match(POST) || decodeURIComponent(next).match(POST);
+        if (m) { ultimoSalto = pasos.join(' | '); return limpiarEnlace(m[0]); }
+        if (/login|accounts\//.test(next)) break;
+        u = next; continue;
+      }
+      if (r.status === 200) {
+        const html = (await r.text()).slice(0, 600000).replace(/\\\//g, '/');
+        const m = html.match(/og:url"? content="([^"]+)"/) || html.match(POST);
+        const found = m && (m[1] || m[0]);
+        if (found && POST.test(found)) { ultimoSalto = pasos.join(' | '); return limpiarEnlace(found.match(POST)[0]); }
+        pasos.push('html ' + html.length + ' ' + ((html.match(/<title[^>]*>([^<]{0,60})/) || [])[1] || ''));
+      }
+      break;
     }
-    if (r.status === 200) {
-      const html = (await r.text()).slice(0, 400000).replace(/\\\//g, '/');
-      const m = html.match(/property="og:url" content="([^"]+)"/) || html.match(POST);
-      const found = m && (m[1] || m[0]);
-      if (found && POST.test(found) && !/\/share\//.test(found)) u = found.match(POST)[0];
-    }
-    break;
   }
   ultimoSalto = pasos.join(' | ');
-  return limpiarEnlace(u);
+  return limpiarEnlace(url);
 }
 export function limpiarEnlace(u) {
   try {
