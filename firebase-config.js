@@ -7,3 +7,6 @@ window.FIREBASE_CONFIG = {
   messagingSenderId: "928549568982",
   appId: "1:928549568982:web:335bc9bd4e072b84a82477"
 };
+
+// Servidor de recetas (Cloudflare Worker, ver servidor-recetas/). Vacío = apartado de recetas sin servidor.
+window.RECETAS_URL = "https://entreno-recetas.dcq05-5a.workers.dev";
