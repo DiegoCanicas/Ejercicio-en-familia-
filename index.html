@@ -362,6 +362,9 @@ html.cy .ck i{border-radius:0;clip-path:var(--cut);background:rgba(0,0,0,.3);bor
 html.cy .erow.ok,html.cy .erow.ok:nth-child(even){background:linear-gradient(90deg,rgba(30,158,58,.35),rgba(30,158,58,.12));box-shadow:inset 3px 0 0 var(--ok)}
 html.cy .erow.ok .inp input{background:rgba(30,158,58,.18);border-color:rgba(95,224,122,.5)}
 html.cy .erow.ok .ck i{background:var(--ok);border-color:var(--ok)}
+html.cy .erow.pr,html.cy .erow.pr:nth-child(even),html.cy .erow.ok.pr,html.cy .erow.ok.pr:nth-child(even){background:linear-gradient(100deg,#d9a21b 0%,#f7cf4a 28%,#fff0a8 48%,#f4c133 68%,#c98f10 100%);box-shadow:none}
+html.cy .erow.pr .rm{color:#5a3a00}
+html.cy .erow.pr .inp input{background:#fff8dc;border-color:#a8740a;color:#3a2600}
 html.cy .erow .tg{border-radius:0;font-family:'JetBrains Mono',monospace}
 html.cy .pring .bg{stroke:rgba(246,237,217,.15)}
 html.cy .zones button{border-radius:0;clip-path:var(--cut);background:rgba(246,237,217,.08);border:0;color:var(--cream)}
@@ -1260,11 +1263,11 @@ function vHub(){
    if(!w)return `<button class="plus" id="newWo"><span class="pc">${IC.plus}</span><span><b>Nuevo entrenamiento</b><span>Empieza desde cero</span></span></button>`;
    return `<button class="plus live" id="newWo"><span class="pc"><span class="spin"></span>${IC.F}</span><span class="lt"><b>${w.id?'Editando entrenamiento':'Entrenamiento en curso'}</b><span>${esc(w.name||'Sin nombre')}</span></span>${w.id?'':onlyC(w)?`<b class="lclock">${esc(cDurTxt(w))}</b>`:`<b class="lclock" id="hubClock">${clock((Date.now()-(w.start||Date.now()))/1000)}</b>`}</button>`})()}
  </div></section>
- <section class="${secCls('rut')}">${secHead('rut','Rutinas guardadas',rs.length?`<em class="sn">${rs.length}</em>`:'')}<div class="sb" id="sb-rut">
+ <section class="${secCls('rut')}">${secHead('rut','Rutinas guardadas')}<div class="sb" id="sb-rut">
   ${rs.map(r=>`<div class="rt"><h4>${esc(r.name)}</h4><p>${esc(exList(r.items))||'Sin ejercicios'}</p><div class="acts"><button class="b" data-run="${esc(r.id)}">Empezar</button><button class="b l" data-ert="${esc(r.id)}">Editar</button><button class="b r" data-drt="${esc(r.id)}">Borrar</button></div></div>`).join('')||`<p class="empty">Aún no tienes rutinas. Crea una con los ejercicios que repites a menudo.</p>`}
   <button class="plus small" id="newRt"><span class="pc">${IC.plus}</span><b>${DR.rt&&DR.rt.p===p.id&&!DR.rt.id?'Seguir creando la rutina':'Crear rutina'}</b></button>
  </div></section>
- <section class="${secCls('his')}">${secHead('his','Historial',ws.length?`<em class="sn">${ws.length}</em>`:'')}<div class="sb" id="sb-his">
+ <section class="${secCls('his')}">${secHead('his','Historial')}<div class="sb" id="sb-his">
   ${ws.length?summary(ws):''}
   ${ws.length?`<div class="hist">${ws.slice(0,30).map(w=>`<button class="hrow" data-w="${esc(w.id)}"><span><b>${esc(w.name||'Entrenamiento')}</b><small class="when">${esc(whenTxt(w))}</small><small>${esc(setsTxt(w))}${w.dur?' · '+esc(durTxt(w.dur)):''}</small></span><span class="chev">${IC.chev}</span></button>`).join('')}</div>`:`<p class="empty">Todavía no hay entrenamientos guardados.</p>`}
  </div></section>`;
@@ -1348,6 +1351,7 @@ function blur(){const a=document.activeElement;if(a&&a.blur)a.blur()}
 let LPR={d:null,s:new Set()};
 function prNow(){const d=draft();return view==='edit'&&ed==='wo'&&d?prSets(d.p,d.items,d.id):new Set()}
 function prCheck(){
+ if(view!=='edit'||ed!=='wo')return;            // fuera del editor no se toca: al volver no se repite la fiesta de récords ya vistos
  const d=draft(),now=prNow();
  if(LPR.d!==d){LPR={d,s:now};return}           // otro entreno: solo se apunta, sin fiesta
  document.querySelectorAll('#view .erow[data-r]').forEach(r=>r.classList.toggle('pr',now.has(r.dataset.r)));
