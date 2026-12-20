@@ -252,11 +252,12 @@ export const ESQUEMA = {
 export function prompt(caption) {
   return [
     'Eres un ayudante de cocina. Te paso un vídeo de una receta' + (caption ? ' y el texto que el autor escribió debajo del post' : '') + '.',
-    'Escribe la receta completa en español de España para poder cocinarla sin ver el vídeo.',
+    'Escribe la receta completa en ESPAÑOL DE ESPAÑA para poder cocinarla sin ver el vídeo.',
+    '- MUY IMPORTANTE: aunque el vídeo o la descripción estén en inglés, italiano, portugués u otro idioma, TODO lo que escribas (título, ingredientes, unidades, pasos y notas) tiene que estar traducido al español. Usa los nombres de ingredientes que se usan en España (p. ej. "nata para montar", "maicena", "levadura química").',
     '- Junta TODO: lo que se dice en voz alta, lo que aparece escrito en pantalla y la descripción del post.',
     '- Pon cada ingrediente con su cantidad y unidad. Si una cantidad no se dice ni se ve, deja "cantidad" vacía; no la inventes.',
     '- Pasos cortos, en orden, con temperaturas y tiempos cuando se digan.',
-    '- Si el vídeo está en otro idioma, tradúcelo. Pasa medidas americanas (cups, oz, °F) a gramos, ml y °C, dejando la original entre paréntesis.',
+    '- Pasa medidas americanas (cups, oz, lb, tbsp, tsp, °F) a gramos, ml, cucharadas y °C, dejando la original entre paréntesis.',
     '- Si no es una receta, pon es_receta=false y lo demás vacío.',
     caption ? '\nDescripción del post:\n"""\n' + caption.slice(0, 6000) + '\n"""' : '',
   ].join('\n');
@@ -266,6 +267,7 @@ async function pedirReceta(env, media, caption) {
   const parts = [...media, { text: prompt(caption) }];
   const body = {
     contents: [{ role: 'user', parts }],
+    systemInstruction: { parts: [{ text: 'Respondes siempre en español de España, traduciendo cualquier otro idioma.' }] },
     generationConfig: { responseMimeType: 'application/json', responseSchema: ESQUEMA, temperature: 0.2 },
   };
   let r, j;
