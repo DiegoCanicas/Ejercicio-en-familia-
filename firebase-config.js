@@ -9,4 +9,4 @@ window.FIREBASE_CONFIG = {
 };
 
 // Servidor de recetas (Cloudflare Worker, ver servidor-recetas/). Vacío = apartado de recetas sin servidor.
-window.RECETAS_URL = "";
+window.RECETAS_URL = "https://entreno-recetas.dcq05-5a.workers.dev";
