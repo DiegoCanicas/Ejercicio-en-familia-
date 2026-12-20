@@ -270,6 +270,19 @@ input,select{font-size:17px}
 .wd.on b{background:#1e9e3a}
 .wd.today b{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--cream)}
 .wn{display:block;text-align:center;font-size:13px;font-weight:600;color:var(--cream);opacity:.85;margin-top:8px}
+.wkb{display:block;width:100%;border:0;font:inherit;text-align:inherit;cursor:pointer;color:inherit}
+.wmore{display:inline-flex;align-items:center;gap:2px;margin-left:8px;color:var(--gold,#f2c46d);font-weight:700}
+.wmore svg{width:14px;height:14px;transform:rotate(90deg)}
+.month .mh{display:flex;align-items:center;gap:6px;margin:0 0 8px}
+.month .mt{flex:1;border:0;background:none;color:var(--cream);font:inherit;font-size:16px;font-weight:800;padding:8px 0;cursor:pointer}
+.month .mn{width:40px;height:40px;border:0;border-radius:50%;background:rgba(246,237,217,.12);color:var(--cream);display:grid;place-items:center;cursor:pointer}
+.month .mn:not(.nx) svg{transform:rotate(180deg)}
+.month .mn:disabled{opacity:.3;cursor:default}
+.month ol{row-gap:6px}
+.month .wh{display:grid;justify-items:center;color:var(--cream)}.month .wh small{font-size:12px;font-weight:700;opacity:.8}
+.month .wd.fut b{opacity:.45}
+.wless{display:flex;align-items:center;justify-content:center;gap:2px;width:100%;margin-top:6px;border:0;background:none;color:var(--gold,#f2c46d);font:inherit;font-size:13px;font-weight:700;padding:8px;cursor:pointer}
+.wless svg{width:14px;height:14px;transform:rotate(-90deg)}
 /* serie récord: dorada, esté marcada o no */
 .erow.pr,.erow.pr:nth-child(even),.erow.ok.pr{background:linear-gradient(100deg,#d9a21b 0%,#f7cf4a 28%,#fff0a8 48%,#f4c133 68%,#c98f10 100%);position:relative;overflow:hidden}
 .erow.pr .inp input{background:#fff8dc;border-color:#a8740a;color:#3a2600}
@@ -333,6 +346,10 @@ html.cy .wd.on b{background:var(--ok);color:#fff;box-shadow:none}
 html.cy .wd.today b{box-shadow:none;outline:0;background:rgba(242,196,109,.25);color:var(--gold)}
 html.cy .wd.today.on b{background:var(--ok);color:#fff}
 html.cy .wd.today small{color:var(--gold);opacity:1}
+html.cy .month .mt{font-family:'Chakra Petch',sans-serif;text-transform:uppercase;letter-spacing:.14em;font-weight:700;color:var(--gold)}
+html.cy .month .mn{border-radius:0;clip-path:var(--cut);background:rgba(246,237,217,.1);color:var(--gold)}
+html.cy .month .wh small{font-family:'JetBrains Mono',monospace;letter-spacing:.1em}
+html.cy .wmore,html.cy .wless{font-family:'JetBrains Mono',monospace;text-transform:uppercase;letter-spacing:.08em;font-size:12px}
 html.cy .plus{background:var(--hud),linear-gradient(160deg,#4d0f1b,#2c0610);color:var(--cream);border:1px solid rgba(242,196,109,.35);border-radius:2px;box-shadow:0 0 0 1px rgba(0,0,0,.2),0 10px 26px rgba(0,0,0,.3)}
 html.cy .plus b{text-transform:uppercase;letter-spacing:.04em;font-weight:700}
 html.cy .plus span{color:var(--mute)}
@@ -1320,12 +1337,25 @@ function vProfiles(){
 /* semana actual (lunes a domingo): verde si ese día hay entreno; cambia sola cada lunes */
 const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 function weekStrip(ws){
+ if(MON!=null)return monthCal(ws);
  const t=new Date();t.setHours(12,0,0,0);const mon=new Date(t);mon.setDate(t.getDate()-((t.getDay()+6)%7));
  const done=new Set(ws.map(w=>w.date)),tk=ymd(t);
  let n=0;
  const cells=['L','M','X','J','V','S','D'].map((l,i)=>{const d=new Date(mon);d.setDate(mon.getDate()+i);const k=ymd(d),on=done.has(k);if(on)n++;
   return `<li class="wd${on?' on':''}${k===tk?' today':''}" aria-label="${esc(d.toLocaleDateString('es-ES',{weekday:'long',day:'numeric'}))}${on?': entrenado':k===tk?': hoy':''}"><small>${l}</small><b>${d.getDate()}</b></li>`}).join('');
- return `<div class="week"><ol>${cells}</ol><span class="wn">${n?`${n} ${n===1?'día':'días'} esta semana`:'Esta semana aún no has entrenado'}</span></div>`;
+ return `<button class="week wkb" id="wkOpen" aria-expanded="false" aria-label="Ver el calendario del mes"><ol>${cells}</ol><span class="wn">${n?`${n} ${n===1?'día':'días'} esta semana`:'Esta semana aún no has entrenado'}<span class="wmore">Ver mes ${IC.chev}</span></span></button>`;
+}
+/* calendario del mes (al tocar la semana): mismo formato, con flechas para ir a otros meses; MON = meses hacia atrás (0 = este) */
+let MON=null;
+function monthCal(ws){
+ const t=new Date();t.setHours(12,0,0,0);const tk=ymd(t);
+ const m1=new Date(t.getFullYear(),t.getMonth()-MON,1,12);const y=m1.getFullYear(),m=m1.getMonth(),nd=new Date(y,m+1,0).getDate(),lead=(m1.getDay()+6)%7;
+ const done=new Set(ws.map(w=>w.date));let n=0;
+ let cells=['L','M','X','J','V','S','D'].map(l=>`<li class="wh" aria-hidden="true"><small>${l}</small></li>`).join('')+'<li class="wx" aria-hidden="true"></li>'.repeat(lead);
+ for(let i=1;i<=nd;i++){const d=new Date(y,m,i,12),k=ymd(d),on=done.has(k);if(on)n++;
+  cells+=`<li class="wd${on?' on':''}${k===tk?' today':''}${k>tk?' fut':''}" aria-label="${esc(d.toLocaleDateString('es-ES',{weekday:'long',day:'numeric'}))}${on?': entrenado':k===tk?': hoy':''}"><b>${i}</b></li>`}
+ const name=m1.toLocaleDateString('es-ES',{month:'long',year:'numeric'}).replace(' de ',' ');
+ return `<div class="week month"><div class="mh"><button class="mn" data-mon="1" aria-label="Mes anterior">${IC.chev}</button><button class="mt" id="wkClose" aria-expanded="true" aria-label="Volver a la semana">${esc(name[0].toUpperCase()+name.slice(1))}</button><button class="mn nx" data-mon="-1" aria-label="Mes siguiente"${MON?'':' disabled'}>${IC.chev}</button></div><ol>${cells}</ol><span class="wn">${n?`${n} ${n===1?'día':'días'} ${MON?'ese mes':'este mes'}`:MON?'Ese mes no entrenaste':'Este mes aún no has entrenado'}</span><button class="wless" id="wkClose2">Ver semana ${IC.chev}</button></div>`;
 }
 /* secciones del perfil plegadas: se abren y cierran tocando su cabecera; al entrar en un perfil empiezan cerradas */
 let OPEN=new Set();
@@ -1562,11 +1592,14 @@ document.addEventListener('click',async ev=>{
  if(exMenu!=null&&D.exm==null&&!D.swap&&!D.rmex&&!D.ren){exMenu=null;redraw()}
  if(D.p){
   if(manage){const p=S.people.find(x=>x.id===D.p);if(!p)return;try{await del('people',p.id)}catch(e){return toast('No se pudo borrar')}toast('Perfil de '+p.name+' borrado',()=>put('people',p));return}
-  cur=D.p;useDraft();CNT={};SEEN=new Set();OPEN=new Set();recFind='';
+  cur=D.p;useDraft();CNT={};SEEN=new Set();OPEN=new Set();MON=null;recFind='';
   if(shareUrl){const u=shareUrl;shareUrl='';go('recs');return recStart(u)}
   return go('menu');
  }
- if(t.id==='goEj'){OPEN=new Set();return go('hub')}
+ if(t.id==='goEj'){OPEN=new Set();MON=null;return go('hub')}
+ if(t.id==='wkOpen'){MON=0;redraw();const c=document.querySelector('.week.month');if(c)fx(c,[{opacity:0,transform:'translateY(-6px)'},{opacity:1,transform:'none'}],220);return}
+ if(t.id==='wkClose'||t.id==='wkClose2'){MON=null;return redraw()}
+ if(D.mon){MON=Math.max(0,MON+ +D.mon);return redraw()}
  if(t.id==='goRec'){recFind='';return go('recs')}
  if(D.sec){const k=D.sec,sec=t.closest('section'),o=!OPEN.has(k);o?OPEN.add(k):OPEN.delete(k);t.setAttribute('aria-expanded',o);if(sec){sec.classList.toggle('shut',!o);if(o){const b=sec.querySelector('.sb');fx(b,[{opacity:0,transform:'translateY(-6px)'},{opacity:1,transform:'none'}],220)}}return}
  if(t.id==='addTile'){adding=true;render();const i=$('pName');if(i)i.focus();return}
@@ -1650,6 +1683,7 @@ function backStep(){
  if(exMenu!=null||tmMenu){exMenu=null;tmMenu=false;redraw();return true}
  const how=document.querySelector('#view details.how[open]');if(how){how.open=false;return true}
  if(view==='rec'&&recEd){recEd=null;redraw();return true}
+ if(view==='hub'&&MON!=null){MON=null;redraw();return true}
  const pv=parentView();
  if(!pv){if(adding||manage){adding=false;manage=false;redraw();return true}return false}
  go(pv);return true;
