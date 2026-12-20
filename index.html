@@ -1441,6 +1441,8 @@ function addItem(exId){
  saveDraft();redraw();
 }
 /* rutina: guarda todos los ejercicios y series, aunque estén vacías */
+/* forma de un entreno o rutina: qué ejercicios y cuántas series de cada uno (sin pesos ni reps) */
+const shapeOf=its=>(its||[]).map(it=>it.ex+':'+(it.sets||[]).length).join('|');
 function routineItems(items){
  return items.map(it=>{const e=exById(it.ex);return{ex:it.ex,sets:(it.sets||[]).map(s=>{let o;if(e.kind!=='F'){const v=num(s.val);o=v>0?{val:v}:{val:''};if(e.kind==='C'){const k=num(s.km);if(k>0)o.km=k}}else{const k=num(s.kg),r=Math.round(num(s.reps));o={kg:k>0?k:'',reps:r>0?r:''}}if(s.d)o.d=true;return o})}});
 }
@@ -1478,7 +1480,7 @@ document.addEventListener('click',async ev=>{
  if(t.id==='newRt'){ed='rt';if(!DR.rt||DR.rt.p!==cur||DR.rt.id){DR.rt={p:cur,name:'',items:[]};saveDraft()}return go('edit')}
  if(D.run){const r=S.rts.find(x=>x.id===D.run);if(!r)return;
   if(DR.wo&&DR.wo.p===cur){ed='wo';return go('edit')}
-  ed='wo';DR.wo={p:cur,from:r.id,date:today(),start:Date.now(),name:r.name,items:(r.items||[]).map(it=>({ex:it.ex,sets:guided(it.ex,it.sets)}))};saveDraft();return go('edit')}
+  ed='wo';DR.wo={p:cur,from:r.id,date:today(),start:Date.now(),name:r.name,items:(r.items||[]).map(it=>({ex:it.ex,sets:guided(it.ex,it.sets)}))};DR.wo.shape0=shapeOf(DR.wo.items);saveDraft();return go('edit')}
  if(D.ert){const r=S.rts.find(x=>x.id===D.ert);if(!r)return;ed='rt';DR.rt={id:r.id,p:r.p,name:r.name,ts:r.ts,items:clone(r.items||[])};saveDraft();return go('edit')}
  if(D.drt){const r=S.rts.find(x=>x.id===D.drt);if(!r)return;try{await del('rts',r.id)}catch(e){return toast('No se pudo borrar')}toast('Rutina borrada',()=>put('rts',r));return}
  if(D.w){detailId=D.w;return go('detail')}
@@ -1596,7 +1598,8 @@ async function saveWorkout(){
  const empty=d.items.filter(it=>!cleanItems([it]).length).map(it=>exById(it.ex).name);
  if(empty.length){const ok=await askYesNo(empty.length===1?'“'+empty[0]+'” no tiene series':empty.length+' ejercicios no tienen series',(empty.length===1?'No se guardará en el entrenamiento.':empty.join(', ')+'. No se guardarán en el entrenamiento.')+(empty.length===1?' Puedes volver y añadirle series.':' Puedes volver y añadirles series.'),'Guardar igual','Volver al entreno');if(!ok)return}
  const src=d.from&&!d.id&&S.rts.find(x=>x.id===d.from);
- if(src){const upd=await askYesNo('¿Actualizar la rutina “'+src.name+'”?','Guarda en la rutina los ejercicios y series de hoy. El entrenamiento se guarda igual en los dos casos.');if(upd===null)return;
+ /* solo se pregunta si cambian los ejercicios o el número de series; si solo cambian pesos o reps, la rutina se queda como está */
+ if(src&&(d.shape0||shapeOf(src.items))!==shapeOf(d.items)){const upd=await askYesNo('¿Actualizar la rutina “'+src.name+'”?','Guarda en la rutina los ejercicios y series de hoy. El entrenamiento se guarda igual en los dos casos.');if(upd===null)return;
   if(upd){const r={...src,items:routineItems(d.items.map(it=>({...it,sets:it.sets.map(x=>({...x,kg:x.kg===''||x.kg==null?x.pk:x.kg,reps:x.reps===''||x.reps==null?x.pr:x.reps,val:x.val===''||x.val==null?x.pv:x.val}))})))};try{await put('rts',r);local('rts',r)}catch(e){toast('No se pudo actualizar la rutina')}}}
  const isNew=!d.id||String(d.id).startsWith('old-');
  const w={id:isNew?uid():d.id,p:d.p,date:d.date||today(),name:(d.name||'').trim().slice(0,40),note:(d.note||'').trim().slice(0,200),ts:d.ts||Date.now(),items};if(d.start)w.start=d.start;
