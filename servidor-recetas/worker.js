@@ -95,20 +95,33 @@ async function receta(url, env) {
 }
 
 // Los enlaces de «Compartir» (instagram.com/share/…, facebook.com/share/…) redirigen al post de verdad.
+export let ultimoSalto = '';
 export async function abrirCompartido(url) {
   if (!/\/share\/|fb\.watch|instagr\.am/.test(url)) return limpiarEnlace(url);
-  let u = url;
-  for (let i = 0; i < 4; i++) {
+  let u = url; const pasos = [];
+  const POST = /https?:\/\/(?:www\.)?(?:instagram\.com\/(?:[\w.]+\/)?(?:reel|reels|p|tv)\/[\w-]+|facebook\.com\/(?:reel\/\d+|watch\/?\?v=\d+|[\w.]+\/videos\/[\w.-]+|share\/[rv]\/\w+))/;
+  for (let i = 0; i < 5; i++) {
     let r;
-    try { r = await fetch(u, { redirect: 'manual', headers: { 'User-Agent': 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/131 Mobile Safari/537.36', 'Accept-Language': 'es-ES' } }); }
-    catch (e) { break; }
+    try { r = await fetch(u, { redirect: 'manual', headers: { 'User-Agent': 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36', 'Accept': 'text/html', 'Accept-Language': 'es-ES,es;q=0.9' } }); }
+    catch (e) { pasos.push('error'); break; }
     const loc = r.headers.get('location');
-    if (!loc) break;
-    const next = new URL(loc, u).toString();
-    if (/login|accounts\//.test(next)) break;
-    u = next;
-    if (!/\/share\//.test(u)) break;
+    pasos.push(r.status + (loc ? '→' + loc.slice(0, 80) : ''));
+    if (loc) {
+      const next = new URL(loc, u).toString();
+      const m = next.match(POST) || decodeURIComponent(next).match(POST);
+      if (m && !/\/share\//.test(m[0])) { u = m[0]; break; }
+      if (/login|accounts\//.test(next)) break;
+      u = next; continue;
+    }
+    if (r.status === 200) {
+      const html = (await r.text()).slice(0, 400000).replace(/\\\//g, '/');
+      const m = html.match(/property="og:url" content="([^"]+)"/) || html.match(POST);
+      const found = m && (m[1] || m[0]);
+      if (found && POST.test(found) && !/\/share\//.test(found)) u = found.match(POST)[0];
+    }
+    break;
   }
+  ultimoSalto = pasos.join(' | ');
   return limpiarEnlace(u);
 }
 export function limpiarEnlace(u) {
@@ -154,7 +167,7 @@ async function apify(plat, url, env) {
   }
   const items = await r.json();
   const post = leerApify(plat, items);
-  const det = 'enlace: ' + url + ' · apify: ' + JSON.stringify(items && items[0] ? { status: items[0].status, success: items[0].success, error: items[0].error, keys: Object.keys(items[0]).slice(0, 15) } : items).slice(0, 400);
+  const det = 'enlace: ' + url + ' · saltos: ' + ultimoSalto + ' · apify: ' + JSON.stringify(items && items[0] ? { status: items[0].status, success: items[0].success, error: items[0].error, keys: Object.keys(items[0]).slice(0, 15) } : items).slice(0, 400);
   if (!post) throw new Fallo('sin-video', 'No se ha podido abrir ese post. ¿Es público?', 422, det);
   post.det = det;
   return post;
