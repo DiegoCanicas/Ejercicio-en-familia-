@@ -362,6 +362,9 @@ html.cy .ck i{border-radius:0;clip-path:var(--cut);background:rgba(0,0,0,.3);bor
 html.cy .erow.ok,html.cy .erow.ok:nth-child(even){background:linear-gradient(90deg,rgba(30,158,58,.35),rgba(30,158,58,.12));box-shadow:inset 3px 0 0 var(--ok)}
 html.cy .erow.ok .inp input{background:rgba(30,158,58,.18);border-color:rgba(95,224,122,.5)}
 html.cy .erow.ok .ck i{background:var(--ok);border-color:var(--ok)}
+html.cy .erow.pr,html.cy .erow.pr:nth-child(even),html.cy .erow.ok.pr,html.cy .erow.ok.pr:nth-child(even){background:linear-gradient(100deg,#d9a21b 0%,#f7cf4a 28%,#fff0a8 48%,#f4c133 68%,#c98f10 100%);box-shadow:none}
+html.cy .erow.pr .rm{color:#5a3a00}
+html.cy .erow.pr .inp input{background:#fff8dc;border-color:#a8740a;color:#3a2600}
 html.cy .erow .tg{border-radius:0;font-family:'JetBrains Mono',monospace}
 html.cy .pring .bg{stroke:rgba(246,237,217,.15)}
 html.cy .zones button{border-radius:0;clip-path:var(--cut);background:rgba(246,237,217,.08);border:0;color:var(--cream)}
@@ -392,6 +395,24 @@ html.cy .medal small{color:var(--mute)}
 html.cy .erow.pr .tg{color:#5a3a00}
 html.cy .splash{font-family:'JetBrains Mono',monospace;text-transform:uppercase;letter-spacing:.2em;font-size:14px}
 @media(max-width:380px){html.cy .sum b{font-size:17px}html.cy .sum span{font-size:11px}}
+/* secciones plegables del perfil */
+.sec.fold.shut>.sb{display:none}
+.sec.wk{padding-top:14px}.sec.wk .week{margin-bottom:0}
+.sec.fold>h3{margin:0}
+.sh{width:100%;display:flex;align-items:center;gap:10px;min-height:56px;padding:12px 14px;border:0;background:var(--card);color:var(--onbg);font:inherit;font-size:17px;font-weight:800;text-align:left;cursor:pointer;border-radius:14px}
+.sh .st{flex:1;min-width:0}
+.sh .sch{display:grid;place-items:center;transition:transform .2s}
+.sh[aria-expanded=true] .sch{transform:rotate(90deg)}
+.sec.fold>.sb{padding-top:12px}
+.sec.fold+.sec.fold{padding-top:12px}
+html.cy .sh{background:var(--hud),linear-gradient(160deg,#4d0f1b,#2c0610);border:1px solid rgba(242,196,109,.35);border-radius:2px;color:var(--cream);text-transform:uppercase;letter-spacing:.14em;font-size:16px;font-weight:700;box-shadow:0 8px 22px rgba(0,0,0,.25)}
+html.cy .sh:active{background:var(--hud),linear-gradient(160deg,#5a1222,#3d0912)}
+html.cy .sh[aria-expanded=true]{border-color:var(--gold)}
+html.cy .sh .sch{color:var(--gold)}
+html.cy .sh .sn{font:600 13px/1 'JetBrains Mono',monospace;font-style:normal;letter-spacing:0;color:var(--gold);border:1px solid rgba(242,196,109,.6);padding:5px 8px;background:rgba(0,0,0,.2)}
+html.cy .sh .sn.live{color:#fff;background:var(--ok);border-color:var(--ok);text-transform:uppercase;letter-spacing:.08em;font-family:'Chakra Petch',sans-serif}
+html.cy .sec.fold>h3::after{display:none}
+@media(prefers-reduced-motion:reduce){.sh .sch{transition:none}}
 </style>
 </head>
 <body>
@@ -1166,15 +1187,20 @@ const routines=pid=>S.rts.filter(r=>r.p===pid).sort((a,b)=>(a.ts||0)-(b.ts||0));
 /* récord de cada ejercicio de fuerza: la mejor serie hasta ahora = más peso; con el mismo peso, más repeticiones.
    Solo cuentan series con peso (kg > 0) y repeticiones. Cualquier serie de hoy que supere la marca de entrenos anteriores es récord. */
 const beats=(k,r,b)=>k>0&&r>0&&(!b||k>b.kg||(k===b.kg&&r>b.reps));
-function prSets(pid,items,wid){
+function prSets(pid,items,wid,onlyOk){
  const best={},out=new Set();
  for(const o of workouts(pid).reverse()){
   if(wid&&o.id===wid)break;
   for(const it of o.items||[])if(exById(it.ex).kind==='F')for(const x of it.sets||[]){const k=num(x.kg),r=num(x.reps);if(beats(k,r,best[it.ex]))best[it.ex]={kg:k,reps:r}}
  }
- (items||[]).forEach((it,i)=>{const b=best[it.ex];if(!b||exById(it.ex).kind!=='F')return;
-  (it.sets||[]).forEach((x,j)=>{const e=v=>v===''||v==null,typed=!e(x.kg)||!e(x.reps);if(!x.ok&&!typed)return; // cuenta si está marcada o has escrito algo; lo que falte se toma de la sugerencia
-  const k=num(e(x.kg)?x.pk:x.kg),r=num(e(x.reps)?x.pr:x.reps);if(beats(k,r,b))out.add(i+':'+j)})});
+ /* el listón sube con cada récord, también dentro del mismo entreno: las series se repasan en el orden en que se confirmaron
+    (okAt; si no hay, en orden de la lista). Un ejercicio que nunca se había hecho no marca récords. */
+ const e=v=>v===''||v==null,list=[];
+ (items||[]).forEach((it,i)=>{if(!best[it.ex]||exById(it.ex).kind!=='F')return;
+  (it.sets||[]).forEach((x,j)=>{const typed=!e(x.kg)||!e(x.reps);if(onlyOk?!x.ok:!x.ok&&!typed)return; // en el editor solo cuentan las series confirmadas; lo que falte se toma de la sugerencia
+   list.push({ex:it.ex,key:i+':'+j,t:x.okAt||0,n:list.length,k:num(e(x.kg)?x.pk:x.kg),r:num(e(x.reps)?x.pr:x.reps)})})});
+ list.sort((a,b)=>(a.t-b.t)||(a.n-b.n));
+ for(const o of list)if(beats(o.k,o.r,best[o.ex])){out.add(o.key);best[o.ex]={kg:o.k,reps:o.r}}
  return out;
 }
 const records=w=>prSets(w.p,w.items,w.id);
@@ -1228,24 +1254,28 @@ function weekStrip(ws){
   return `<li class="wd${on?' on':''}${k===tk?' today':''}" aria-label="${esc(d.toLocaleDateString('es-ES',{weekday:'long',day:'numeric'}))}${on?': entrenado':k===tk?': hoy':''}"><small>${l}</small><b>${d.getDate()}</b></li>`}).join('');
  return `<div class="week"><ol>${cells}</ol><span class="wn">${n?`${n} ${n===1?'día':'días'} esta semana`:'Esta semana aún no has entrenado'}</span></div>`;
 }
+/* secciones del perfil plegadas: se abren y cierran tocando su cabecera; al entrar en un perfil empiezan cerradas */
+let OPEN=new Set();
+function secHead(k,title,extra){const o=OPEN.has(k);return `<h3><button class="sh" data-sec="${k}" aria-expanded="${o}" aria-controls="sb-${k}"><span class="st">${title}</span>${extra||''}<span class="sch">${IC.chev}</span></button></h3>`}
+const secCls=k=>'sec fold'+(OPEN.has(k)?'':' shut');
 function vHub(){
  const p=person();if(!p)return vProfiles();
  const rs=routines(p.id),ws=workouts(p.id);
  return `<div class="me"><span class="av" style="background:${colorOf(p)}">${face(p)}</span><h2>${esc(p.name)}</h2></div>
- <section class="sec"><h3>Entrenar</h3>
-  ${weekStrip(ws)}
+ <div class="sec wk">${weekStrip(ws)}</div>
+ <section class="${secCls('ent')}">${secHead('ent','Entrenar',DR.wo&&DR.wo.p===p.id?`<em class="sn live">${DR.wo.id?'Editando':'En curso'}</em>`:'')}<div class="sb" id="sb-ent">
   ${(()=>{const w=DR.wo&&DR.wo.p===p.id?DR.wo:null;
    if(!w)return `<button class="plus" id="newWo"><span class="pc">${IC.plus}</span><span><b>Nuevo entrenamiento</b><span>Empieza desde cero</span></span></button>`;
    return `<button class="plus live" id="newWo"><span class="pc"><span class="spin"></span>${IC.F}</span><span class="lt"><b>${w.id?'Editando entrenamiento':'Entrenamiento en curso'}</b><span>${esc(w.name||'Sin nombre')}</span></span>${w.id?'':onlyC(w)?`<b class="lclock">${esc(cDurTxt(w))}</b>`:`<b class="lclock" id="hubClock">${clock((Date.now()-(w.start||Date.now()))/1000)}</b>`}</button>`})()}
- </section>
- <section class="sec"><h3>Rutinas guardadas</h3>
+ </div></section>
+ <section class="${secCls('rut')}">${secHead('rut','Rutinas guardadas')}<div class="sb" id="sb-rut">
   ${rs.map(r=>`<div class="rt"><h4>${esc(r.name)}</h4><p>${esc(exList(r.items))||'Sin ejercicios'}</p><div class="acts"><button class="b" data-run="${esc(r.id)}">Empezar</button><button class="b l" data-ert="${esc(r.id)}">Editar</button><button class="b r" data-drt="${esc(r.id)}">Borrar</button></div></div>`).join('')||`<p class="empty">Aún no tienes rutinas. Crea una con los ejercicios que repites a menudo.</p>`}
   <button class="plus small" id="newRt"><span class="pc">${IC.plus}</span><b>${DR.rt&&DR.rt.p===p.id&&!DR.rt.id?'Seguir creando la rutina':'Crear rutina'}</b></button>
- </section>
- <section class="sec"><h3>Historial</h3>
+ </div></section>
+ <section class="${secCls('his')}">${secHead('his','Historial')}<div class="sb" id="sb-his">
   ${ws.length?summary(ws):''}
   ${ws.length?`<div class="hist">${ws.slice(0,30).map(w=>`<button class="hrow" data-w="${esc(w.id)}"><span><b>${esc(w.name||'Entrenamiento')}</b><small class="when">${esc(whenTxt(w))}</small><small>${esc(setsTxt(w))}${w.dur?' · '+esc(durTxt(w.dur)):''}</small></span><span class="chev">${IC.chev}</span></button>`).join('')}</div>`:`<p class="empty">Todavía no hay entrenamientos guardados.</p>`}
- </section>`;
+ </div></section>`;
 }
 const nSets=w=>(w.items||[]).reduce((a,it)=>a+(it.sets||[]).length,0);
 const setsTxt=w=>{const n=nSets(w);return n+(n===1?' serie':' series')};
@@ -1266,7 +1296,7 @@ const cDurTxt=d=>{const t=minSum(d.items);return t?durTxt(t):'0 min'};
 function vEdit(){
  const d=draft(),rt=ed==='rt';
  if(!d)return vHub();
- const PR=rt?new Set():prSets(d.p,d.items,d.id);
+ const PR=rt?new Set():prSets(d.p,d.items,d.id,true);
  return (rt||onlyC(d)?'':`<div class="timer${rest.ring?' ring':''}" id="timer"><span class="rest"><span class="tt"><small>${rest.target?'Descanso · '+clock(rest.target):'Descanso'}</small><b id="tRest" class="${rest.run?'on':''}">${clock(restShown())}</b></span><button id="rGo">${rest.run?'Pausar':(restElapsed()>0?'Seguir':'Iniciar')}</button><button class="g" id="rReset">${rest.run?'Reiniciar':'A cero'}</button><span class="exm"><button class="g tm" id="tmBtn" aria-label="Elegir tiempo de descanso" aria-expanded="${tmMenu}"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>${tmMenu?`<span class="pop tpop"><b class="ph">Tiempo de descanso</b><span class="tgrid">${[30,45,60,90,120,150,180,240,300].map(s=>`<button data-rt="${s}" aria-pressed="${rest.target===s}">${clock(s)}</button>`).join('')}</span><span class="tcus"><input id="rtMin" inputmode="numeric" placeholder="min" aria-label="Minutos" value="${rest.target?Math.floor(rest.target/60):''}"><span>:</span><input id="rtSec" inputmode="numeric" placeholder="seg" aria-label="Segundos" value="${rest.target?String(rest.target%60).padStart(2,'0'):''}"><button id="rtSet">Poner</button></span><button data-rt="0" class="free" aria-pressed="${!rest.target}">Sin límite (cronómetro)</button></span>`:''}</span></span>${rest.target?`<span class="rbar" aria-hidden="true"><i id="rBar" data-pk="rb" style="${restBarStyle()}"></i></span>`:''}</div>`)+`<div class="paper">`+(rt
   ?`<div class="field" style="padding-top:16px"><label for="dName">Nombre de la rutina</label><input id="dName" maxlength="40" placeholder="Ej.: Pierna, Espalda, Movilidad de mañana" value="${esc(d.name||'')}"></div><p class="hint">Pon las series y pesos que sueles hacer. Al empezar la rutina se copian y solo tienes que cambiar lo que varíe.</p>`
   :`<div class="field" style="padding-top:16px"><label for="dName">Nombre</label><input id="dName" maxlength="40" placeholder="Ej.: Pierna, Espalda…" value="${esc(d.name||'')}"></div><div class="field"><label for="dDate">Fecha</label><input id="dDate" type="date" value="${esc(d.date)}"></div><div class="durbox"><span>${onlyC(d)?'Duración (suma de minutos)':d.id?'Duración guardada':'Duración'}</span><b id="tDur">${onlyC(d)?esc(cDurTxt(d)):d.id?esc(durTxt(d.dur||0)):clock((Date.now()-d.start)/1000)}</b></div>`)+
@@ -1324,8 +1354,9 @@ function render(){
 function blur(){const a=document.activeElement;if(a&&a.blur)a.blur()}
 /* récords en el editor */
 let LPR={d:null,s:new Set()};
-function prNow(){const d=draft();return view==='edit'&&ed==='wo'&&d?prSets(d.p,d.items,d.id):new Set()}
+function prNow(){const d=draft();return view==='edit'&&ed==='wo'&&d?prSets(d.p,d.items,d.id,true):new Set()}
 function prCheck(){
+ if(view!=='edit'||ed!=='wo')return;            // fuera del editor no se toca: al volver no se repite la fiesta de récords ya vistos
  const d=draft(),now=prNow();
  if(LPR.d!==d){LPR={d,s:now};return}           // otro entreno: solo se apunta, sin fiesta
  document.querySelectorAll('#view .erow[data-r]').forEach(r=>r.classList.toggle('pr',now.has(r.dataset.r)));
@@ -1334,7 +1365,13 @@ function prCheck(){
  fresh.forEach(k=>prAnim(document.querySelector(`#view .erow[data-r="${k}"]`)));
 }
 /* el dorado sale cuando terminas de escribir la cifra (al salir de la casilla o pulsar Intro), no mientras tecleas */
-document.addEventListener('change',ev=>{const f=ev.target.dataset&&ev.target.dataset.f;if(f&&/:(kg|reps)$/.test(f)&&view==='edit')prCheck()});
+/* el récord solo sale al confirmar la serie. Si cambias el peso o las reps de una serie ya confirmada, deja de estar confirmada
+   (y pierde el dorado) hasta que la vuelvas a confirmar: entonces se comprueba otra vez contra el récord anterior */
+document.addEventListener('change',ev=>{const f=ev.target.dataset&&ev.target.dataset.f;if(!f||!/:(kg|reps)$/.test(f)||view!=='edit')return;
+ const d=draft(),[i,j]=f.split(':').map(Number),st=d&&d.items[i]&&d.items[i].sets[j];
+ if(st&&st.ok){st.ok=false;delete st.okAt;saveDraft();const row=document.querySelector(`#view .erow[data-r="${i}:${j}"]`);if(row){row.classList.remove('ok');const c=row.querySelector('.ck');if(c)c.setAttribute('aria-pressed','false')}
+  setTimeout(()=>{const a=document.activeElement;if(!(a&&a.tagName==='INPUT'))render()},0)}
+ prCheck()});
 document.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.matches&&ev.target.matches('input[data-f]'))ev.target.blur()});
 function prAnim(row){
  if(!row||calm())return;
@@ -1407,9 +1444,9 @@ function addItem(exId){
 function routineItems(items){
  return items.map(it=>{const e=exById(it.ex);return{ex:it.ex,sets:(it.sets||[]).map(s=>{let o;if(e.kind!=='F'){const v=num(s.val);o=v>0?{val:v}:{val:''};if(e.kind==='C'){const k=num(s.km);if(k>0)o.km=k}}else{const k=num(s.kg),r=Math.round(num(s.reps));o={kg:k>0?k:'',reps:r>0?r:''}}if(s.d)o.d=true;return o})}});
 }
-function askYesNo(q,sub){return new Promise(res=>{
+function askYesNo(q,sub,yes,no){return new Promise(res=>{
  const el=document.createElement('div');el.className='sheet';
- el.innerHTML=`<div role="dialog" aria-label="Pregunta"><h4>${esc(q)}</h4>${sub?`<p class="hint">${esc(sub)}</p>`:''}<button class="big" id="ynY">Sí, actualizar rutina</button><button class="big sec2" id="ynN">No, dejarla como está</button></div>`;
+ el.innerHTML=`<div role="dialog" aria-label="Pregunta"><h4>${esc(q)}</h4>${sub?`<p class="hint">${esc(sub)}</p>`:''}<button class="big" id="ynY">${esc(yes||'Sí, actualizar rutina')}</button><button class="big sec2" id="ynN">${esc(no||'No, dejarla como está')}</button></div>`;
  $('toast').classList.add('hide');document.body.appendChild(el);
  const end=v=>{el.remove();res(v)};
  el.onclick=ev=>{if(ev.target===el)end(null)};
@@ -1432,8 +1469,9 @@ document.addEventListener('click',async ev=>{
  if(exMenu!=null&&D.exm==null&&!D.swap&&!D.rmex&&!D.ren){exMenu=null;redraw()}
  if(D.p){
   if(manage){const p=S.people.find(x=>x.id===D.p);if(!p)return;try{await del('people',p.id)}catch(e){return toast('No se pudo borrar')}toast('Perfil de '+p.name+' borrado',()=>put('people',p));return}
-  cur=D.p;useDraft();CNT={};SEEN=new Set();return go('hub');
+  cur=D.p;useDraft();CNT={};SEEN=new Set();OPEN=new Set();return go('hub');
  }
+ if(D.sec){const k=D.sec,sec=t.closest('section'),o=!OPEN.has(k);o?OPEN.add(k):OPEN.delete(k);t.setAttribute('aria-expanded',o);if(sec){sec.classList.toggle('shut',!o);if(o){const b=sec.querySelector('.sb');fx(b,[{opacity:0,transform:'translateY(-6px)'},{opacity:1,transform:'none'}],220)}}return}
  if(t.id==='addTile'){adding=true;render();const i=$('pName');if(i)i.focus();return}
  if(t.id==='manage'){manage=!manage;adding=false;return render()}
  if(t.id==='newWo'){ed='wo';if(!DR.wo||DR.wo.p!==cur){DR.wo={p:cur,date:today(),start:Date.now(),items:[]};saveDraft()}if(!DR.wo.id&&!DR.wo.start){DR.wo.start=Date.now();saveDraft()}return go('edit')}
@@ -1451,19 +1489,22 @@ document.addEventListener('click',async ev=>{
  if(t.id==='rGo'){audioOn();rest.ring=false;if(rest.run){rest.acc+=Date.now()-rest.t0;rest.run=false}else{rest.t0=Date.now();rest.run=true}saveRest();return redraw()}
  if(t.id==='rReset'){audioOn();rest={t0:Date.now(),acc:0,run:rest.run,target:rest.target};saveRest();return redraw()}
  if(D.addset){const it=d.items[+D.addset];const l=it.sets[it.sets.length-1];it.sets.push(l?(exById(it.ex).kind==='C'?{val:l.val??'',km:l.km??''}:exById(it.ex).kind==='M'?{val:l.val??''}:{kg:l.kg??'',reps:l.reps??''}):{});saveDraft();return redraw()}
- if(D.rmset){const [i,j]=D.rmset.split(':').map(Number);d.items[i].sets.splice(j,1);if(!d.items[i].sets.length)d.items.splice(i,1);saveDraft();return redraw()}
+ if(D.rmset){const [i,j]=D.rmset.split(':').map(Number);d.items[i].sets.splice(j,1);saveDraft();return redraw()}
  if(D.exm!=null){exMenu=exMenu===+D.exm?null:+D.exm;return redraw()}
  if(D.ren){const it=d.items[+D.ren];exMenu=null;redraw();if(it)openRename(it.ex);return}
  if(D.rmex){exMenu=null;d.items.splice(+D.rmex,1);saveDraft();return redraw()}
  if(D.swap){const i=+D.swap;exMenu=null;redraw();return openSheet(id=>{const it=d.items[i];if(!it)return;const a=exById(it.ex).kind,b=exById(id).kind;const fresh=ed==='wo'&&!d.id;
   it.ex=id;if(a!==b||fresh)it.sets=fresh?guided(id):(lastSetsFor(id)||(b!=='F'?[{val:''}]:[{kg:'',reps:''}]));saveDraft();redraw()})}
- if(D.ok){const [i,j]=D.ok.split(':').map(Number);const s=d.items[i].sets[j];s.ok=!s.ok;
+ if(D.ok){const [i,j]=D.ok.split(':').map(Number);const s=d.items[i].sets[j];s.ok=!s.ok;if(s.ok)s.okAt=Date.now();else delete s.okAt;
   if(s.ok){FX.push(()=>{const b=document.querySelector(`[data-ok="${i}:${j}"] i`);fx(b,[{transform:'scale(1)'},{transform:'scale(1.3)',offset:.45},{transform:'scale(.92)',offset:.75},{transform:'scale(1)'}],{duration:300,easing:'ease-out'})});
    if(d.items[i].sets.every(x=>x.ok))FX.push(()=>exDone(i,d));}
   if(s.ok){if(s.pv!=null&&(s.val===''||s.val==null))s.val=s.pv;if(s.pkm!=null&&(s.km===''||s.km==null))s.km=s.pkm;if(s.pk!=null){if(s.kg===''||s.kg==null)s.kg=s.pk;if(s.reps===''||s.reps==null)s.reps=s.pr}}
   saveDraft();return redraw()}
  if(D.tg){const [i,j]=D.tg.split(':').map(Number);const s=d.items[i].sets[j];s.d=!s.d;saveDraft();return redraw()}
- if(t.id==='discard'){const k=ed,old=DR[k];DR[k]=null;saveDraft();toast(old.id?'Edición cancelada':(k==='rt'?'Rutina descartada':'Entrenamiento descartado'),()=>{DR[k]=old;ed=k;saveDraft();go('edit')});return go(old.id&&k==='wo'?'detail':'hub')}
+ if(t.id==='discard'){const k=ed;
+  /* en los entrenamientos se pide confirmación antes de descartar, para no perderlo por un toque sin querer */
+  if(k==='wo'){const cur0=DR.wo;const yes=await askYesNo(cur0&&cur0.id?'¿Cancelar la edición?':'¿Descartar el entrenamiento?',cur0&&cur0.id?'Se perderán los cambios que has hecho.':'Se borrará todo lo que llevas anotado en este entrenamiento.',cur0&&cur0.id?'Sí, cancelar edición':'Sí, descartar','No, seguir entrenando');if(!yes||DR.wo!==cur0)return}
+  const old=DR[k];DR[k]=null;saveDraft();toast(old.id?'Edición cancelada':(k==='rt'?'Rutina descartada':'Entrenamiento descartado'),()=>{DR[k]=old;ed=k;saveDraft();go('edit')});return go(old.id&&k==='wo'?'detail':'hub')}
  if(t.id==='saveD')return ed==='rt'?saveRoutine():saveWorkout();
 });
 document.addEventListener('input',ev=>{
@@ -1545,6 +1586,9 @@ async function saveWorkout(){
  blur();const d=DR.wo;
  const items=cleanItems(d.items);
  if(!items.length)return toast('Escribe al menos una serie con repeticiones o resultado');
+ /* ejercicios que se quedarían fuera por no tener series: se avisa antes de guardar */
+ const empty=d.items.filter(it=>!cleanItems([it]).length).map(it=>exById(it.ex).name);
+ if(empty.length){const ok=await askYesNo(empty.length===1?'“'+empty[0]+'” no tiene series':empty.length+' ejercicios no tienen series',(empty.length===1?'No se guardará en el entrenamiento.':empty.join(', ')+'. No se guardarán en el entrenamiento.')+(empty.length===1?' Puedes volver y añadirle series.':' Puedes volver y añadirles series.'),'Guardar igual','Volver al entreno');if(!ok)return}
  const src=d.from&&!d.id&&S.rts.find(x=>x.id===d.from);
  if(src){const upd=await askYesNo('¿Actualizar la rutina “'+src.name+'”?','Guarda en la rutina los ejercicios y series de hoy. El entrenamiento se guarda igual en los dos casos.');if(upd===null)return;
   if(upd){const r={...src,items:routineItems(d.items.map(it=>({...it,sets:it.sets.map(x=>({...x,kg:x.kg===''||x.kg==null?x.pk:x.kg,reps:x.reps===''||x.reps==null?x.pr:x.reps,val:x.val===''||x.val==null?x.pv:x.val}))})))};try{await put('rts',r);local('rts',r)}catch(e){toast('No se pudo actualizar la rutina')}}}
