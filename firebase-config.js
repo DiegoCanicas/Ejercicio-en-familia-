@@ -7,3 +7,6 @@ window.FIREBASE_CONFIG = {
   messagingSenderId: "928549568982",
   appId: "1:928549568982:web:335bc9bd4e072b84a82477"
 };
+// Avisos a la familia: dirección del servidor de avisos (servidor-avisos/worker.js) y clave pública
+// de «Web Push» de Firebase (Configuración del proyecto → Cloud Messaging). Vacío = avisos apagados.
+window.AVISOS = { url: '', vapid: '' };

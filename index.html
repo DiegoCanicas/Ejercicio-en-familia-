@@ -313,6 +313,8 @@ html.cy .tile:hover .face,html.cy .tile:focus-visible .face{border-color:var(--g
 html.cy .face.add{background:rgba(246,237,217,.08);color:var(--gold)}
 html.cy .tile .delx{border-radius:0;clip-path:var(--cut);background:var(--gold);color:var(--deep)}
 html.cy .manage{border-radius:0;clip-path:var(--cut);border:1px solid var(--gold);color:var(--gold);text-transform:uppercase;letter-spacing:.12em;font-size:14px}
+.manage.push{display:block;margin:14px auto 0}
+.pushInfo{max-width:320px;margin:16px auto 0;font-size:13px;line-height:1.4;opacity:.85;text-align:center}
 html.cy .newp input{border-radius:0;background:rgba(0,0,0,.25);border:1px solid var(--line);color:var(--cream)}
 /* perfil */
 html.cy .me .av{box-shadow:0 0 0 2px rgba(242,196,109,.6),0 0 16px rgba(242,196,109,.25)}
@@ -1113,6 +1115,69 @@ function restNotif(){try{
  navigator.serviceWorker.ready.then(r=>r.active&&r.active.postMessage({type:'rest',on,end,start,target:rest.target||0,who:p?p.name:''}));
 }catch(e){}}
 
+/* avisos de la familia: cada móvil puede apuntarse para recibir «Fulano ha empezado a entrenar».
+   La señal del móvil se guarda en Firestore (avisos/<id del móvil>) y el servidor de avisos (servidor-avisos/worker.js) la usa. */
+const PUSHK='fam-push';
+let PUSH=null;try{PUSH=JSON.parse(ls.get(PUSHK)||'null')}catch(e){}
+const pushCfg=()=>window.AVISOS&&window.AVISOS.url&&window.AVISOS.vapid?window.AVISOS:null;
+const isIOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const standalone=()=>(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
+const nativePush=()=>!!(window.EntrenoNativo&&window.EntrenoNativo.pushToken); // APK de Android
+let pushBusy=false;
+function pushState(){
+ if(!pushCfg())return 'none';
+ if(PUSH)return 'on';
+ if(nativePush())return 'can';
+ if(isIOS&&!standalone())return 'ios-home';
+ if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window))return 'none';
+ if(Notification.permission==='denied')return 'denied';
+ return 'can';
+}
+function pushBox(){
+ const st=pushState();if(st==='none')return '';
+ const txt={on:'🔔 Avisos de la familia activados · Quitar',can:'🔔 Avisarme cuando alguien entrene'}[st];
+ if(txt)return `<button class="manage push" id="pushBtn"${pushBusy?' disabled':''}>${pushBusy?'Un momento…':txt}</button>`;
+ return `<p class="pushInfo">${st==='ios-home'?'Para recibir avisos cuando alguien entrene, añade la app a la pantalla de inicio (Compartir → Añadir a pantalla de inicio) y ábrela desde ahí.':'Los avisos están bloqueados para esta app. Actívalos en los ajustes del móvil para recibir avisos cuando alguien entrene.'}</p>`;
+}
+const devId=()=>{let d=ls.get('fam-dev');if(!d){d=Date.now().toString(36)+Math.random().toString(36).slice(2,10);ls.set('fam-dev',d)}return d};
+async function pushTokenNow(){
+ const c=pushCfg();
+ if(nativePush()){for(let i=0;i<20;i++){const t=window.EntrenoNativo.pushToken();if(t)return{t,plat:'apk'};await new Promise(r=>setTimeout(r,500))}return null}
+ const reg=await navigator.serviceWorker.ready;
+ const t=await db.pushToken(c.vapid,reg);return t?{t,plat:isIOS?'ios':'web'}:null;
+}
+async function pushOn(){
+ if(!db||!db.pushToken){toast('Hace falta conexión para activar los avisos');return}
+ // el permiso se pide nada más tocar el botón (iPhone solo lo permite así)
+ let perm='granted';try{if('Notification' in window&&Notification.permission!=='granted')perm=await Notification.requestPermission()}catch(e){}
+ if(perm!=='granted'){render();toast('Sin permiso no se pueden mandar avisos');return}
+ pushBusy=true;render();
+ try{
+  const r=await pushTokenNow();if(!r)throw new Error('sin señal');
+  const id=devId();await withTimeout(db.doc('avisos/'+id).set({t:r.t,plat:r.plat,ts:Date.now()}),8000);
+  PUSH={id,t:r.t};ls.set(PUSHK,JSON.stringify(PUSH));toast('Listo: te avisaremos cuando alguien entrene');
+ }catch(e){console.error(e);toast('No se han podido activar los avisos')}
+ pushBusy=false;render();
+}
+async function pushOff(){
+ const id=PUSH&&PUSH.id;PUSH=null;ls.del?ls.del(PUSHK):ls.set(PUSHK,'null');render();
+ try{if(db&&id)await withTimeout(db.doc('avisos/'+id).delete(),8000);if(db&&db.pushOff&&!nativePush())await db.pushOff()}catch(e){console.error(e)}
+ toast('Avisos quitados en este móvil');
+}
+/* al abrir la app: si la señal del móvil ha cambiado, se actualiza */
+async function pushRefresh(){try{
+ if(!PUSH||!pushCfg()||!db||!db.pushToken)return;
+ if(!nativePush()&&(!('Notification' in window)||Notification.permission!=='granted'))return;
+ const r=await pushTokenNow();if(r&&r.t!==PUSH.t){await db.doc('avisos/'+PUSH.id).set({t:r.t,plat:r.plat,ts:Date.now()});PUSH.t=r.t;ls.set(PUSHK,JSON.stringify(PUSH))}
+}catch(e){console.error(e)}}
+/* alguien empieza un entrenamiento: se avisa a los demás móviles apuntados */
+async function pingFamily(what){try{
+ const c=pushCfg(),p=person();if(!c||!db||!db.idToken||!p)return;
+ const idToken=await db.idToken();
+ await fetch(c.url,{method:'POST',headers:{'Content-Type':'text/plain'},keepalive:true,
+  body:JSON.stringify({idToken,who:p.name,what:what||'',from:PUSH?PUSH.id:''})});
+}catch(e){console.error(e)}}
+
 let S={people:[],exs:[],wos:[],logs:[],rts:[]};
 let exMenu=null,mode='loading',db=null,cur=null,view='profiles',detailId=null,ed='wo',manage=false,adding=false,pending=null;
 const DR={wo:null,rt:null};
@@ -1262,7 +1327,7 @@ function vProfiles(){
  ps.map(p=>`<button class="tile" data-p="${esc(p.id)}" aria-label="${manage?'Borrar perfil de ':'Entrar como '}${esc(p.name)}"><span class="face" style="background:${colorOf(p)}">${face(p)}</span>${esc(p.name)}${manage?`<span class="delx">${IC.x}</span>`:''}</button>`).join('')+
  (manage?'':`<button class="tile" id="addTile"><span class="face add">${IC.plus}</span>Añadir perfil</button>`)+`</div>`+
  (adding&&!manage?`<form class="newp" id="addP"><input id="pName" maxlength="24" placeholder="Nombre del perfil" aria-label="Nombre del perfil"><button>Crear</button></form>`:'')+
- (ps.length?`<button class="manage" id="manage">${manage?'Listo':'Administrar perfiles'}</button>`:'')+`<p class="cred">Ilustraciones de ejercicios: <a href="https://github.com/everkinetic/data">Everkinetic</a> (CC BY-SA 4.0)</p></div>`;
+ (ps.length?`<button class="manage" id="manage">${manage?'Listo':'Administrar perfiles'}</button>`:'')+(manage?'':pushBox())+`<p class="cred">Ilustraciones de ejercicios: <a href="https://github.com/everkinetic/data">Everkinetic</a> (CC BY-SA 4.0)</p></div>`;
 }
 /* semana actual (lunes a domingo): verde si ese día hay entreno; cambia sola cada lunes */
 const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
@@ -1498,11 +1563,12 @@ document.addEventListener('click',async ev=>{
  if(D.sec){const k=D.sec,sec=t.closest('section'),o=!OPEN.has(k);o?OPEN.add(k):OPEN.delete(k);t.setAttribute('aria-expanded',o);if(sec){sec.classList.toggle('shut',!o);if(o){const b=sec.querySelector('.sb');fx(b,[{opacity:0,transform:'translateY(-6px)'},{opacity:1,transform:'none'}],220)}}return}
  if(t.id==='addTile'){adding=true;render();const i=$('pName');if(i)i.focus();return}
  if(t.id==='manage'){manage=!manage;adding=false;return render()}
- if(t.id==='newWo'){ed='wo';if(!DR.wo||DR.wo.p!==cur){DR.wo={p:cur,date:today(),start:Date.now(),items:[]};saveDraft()}if(!DR.wo.id&&!DR.wo.start){DR.wo.start=Date.now();saveDraft()}return go('edit')}
+ if(t.id==='pushBtn'){if(pushBusy)return;return PUSH?pushOff():pushOn()}
+ if(t.id==='newWo'){ed='wo';if(!DR.wo||DR.wo.p!==cur){DR.wo={p:cur,date:today(),start:Date.now(),items:[]};saveDraft();pingFamily('')}if(!DR.wo.id&&!DR.wo.start){DR.wo.start=Date.now();saveDraft()}return go('edit')}
  if(t.id==='newRt'){ed='rt';if(!DR.rt||DR.rt.p!==cur||DR.rt.id){DR.rt={p:cur,name:'',items:[]};saveDraft()}return go('edit')}
  if(D.run){const r=S.rts.find(x=>x.id===D.run);if(!r)return;
   if(DR.wo&&DR.wo.p===cur){ed='wo';return go('edit')}
-  ed='wo';DR.wo={p:cur,from:r.id,date:today(),start:Date.now(),name:r.name,items:(r.items||[]).map(it=>({ex:it.ex,sets:guided(it.ex,it.sets)}))};DR.wo.shape0=shapeOf(DR.wo.items);saveDraft();return go('edit')}
+  ed='wo';DR.wo={p:cur,from:r.id,date:today(),start:Date.now(),name:r.name,items:(r.items||[]).map(it=>({ex:it.ex,sets:guided(it.ex,it.sets)}))};DR.wo.shape0=shapeOf(DR.wo.items);saveDraft();pingFamily('Rutina: '+(r.name||''));return go('edit')}
  if(D.ert){const r=S.rts.find(x=>x.id===D.ert);if(!r)return;ed='rt';DR.rt={id:r.id,p:r.p,name:r.name,ts:r.ts,items:clone(r.items||[])};saveDraft();return go('edit')}
  /* las rutinas guardadas se borran desde Editar, y siempre con confirmación; para salir sin cambios basta con ir atrás */
  if(t.id==='delRt'){const d0=DR.rt;const r=d0&&S.rts.find(x=>x.id===d0.id);if(!r)return;
@@ -1682,7 +1748,7 @@ const tick=setInterval(()=>{
  if(!d){clearTimeout(timer);mode='local';loadLocal();$('status').textContent='Guardado solo en este navegador.';render();return}
  db=d;mode='db';
  try{const c=JSON.parse(ls.get(CKEY)||'null');if(c){for(const k in COL)S[k]=c[k]||[];for(const k in COL)applyOB(k);render()}}catch(e){}
- showSync();flush();
+ showSync();flush();pushRefresh();
  for(const key of Object.keys(COL)){
   db.collection(COL[key]).onSnapshot(snap=>{
    S[key]=snap.docs.map(x=>Object.assign({},x.data(),{id:x.id}));applyOB(key);cacheSave();if(key==='people'&&(!snap.metadata.fromCache||S.people.length))peopleReady=true;
