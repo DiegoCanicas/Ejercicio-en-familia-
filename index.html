@@ -348,6 +348,7 @@ html.cy .eb[aria-pressed=true]{background:var(--gold);color:var(--deep)}
 html.cy .big.sec2{background:transparent;color:var(--cream);clip-path:none;border:1px solid rgba(246,237,217,.5)}
 html.cy .big.ghost,html.cy #view .big.ghost{clip-path:none;border:1px solid rgba(246,237,217,.4);color:var(--cream);background:transparent}
 html.cy .b.r{color:#ff7a6b;background:transparent;clip-path:none}
+html.cy #view .big.ghost.del,#view .big.ghost.del{color:#ff7a6b;border-color:rgba(255,122,107,.6)} /* Borrar rutina */
 /* editor y detalle */
 html.cy .ico,html.cy .howin figure{background:#f6edd9;border:0;border-radius:0;clip-path:var(--cut)}
 html.cy .exh h3{text-transform:uppercase;letter-spacing:.02em;font-size:19px;font-weight:700}
@@ -1282,7 +1283,7 @@ function vHub(){
    return `<button class="plus live" id="newWo"><span class="pc"><span class="spin"></span>${IC.F}</span><span class="lt"><b>${w.id?'Editando entrenamiento':'Entrenamiento en curso'}</b><span>${esc(w.name||'Sin nombre')}</span></span>${w.id?'':onlyC(w)?`<b class="lclock">${esc(cDurTxt(w))}</b>`:`<b class="lclock" id="hubClock">${clock((Date.now()-(w.start||Date.now()))/1000)}</b>`}</button>`})()}
  </div></section>
  <section class="${secCls('rut')}">${secHead('rut','Rutinas guardadas')}<div class="sb" id="sb-rut">
-  ${rs.map(r=>`<div class="rt"><h4>${esc(r.name)}</h4><p>${esc(exList(r.items))||'Sin ejercicios'}</p><div class="acts"><button class="b" data-run="${esc(r.id)}">Empezar</button><button class="b l" data-ert="${esc(r.id)}">Editar</button><button class="b r" data-drt="${esc(r.id)}">Borrar</button></div></div>`).join('')||`<p class="empty">Aún no tienes rutinas. Crea una con los ejercicios que repites a menudo.</p>`}
+  ${rs.map(r=>`<div class="rt"><h4>${esc(r.name)}</h4><p>${esc(exList(r.items))||'Sin ejercicios'}</p><div class="acts"><button class="b" data-run="${esc(r.id)}">Empezar</button><button class="b l" data-ert="${esc(r.id)}">Editar</button></div></div>`).join('')||`<p class="empty">Aún no tienes rutinas. Crea una con los ejercicios que repites a menudo.</p>`}
   <button class="plus small" id="newRt"><span class="pc">${IC.plus}</span><b>${DR.rt&&DR.rt.p===p.id&&!DR.rt.id?'Seguir creando la rutina':'Crear rutina'}</b></button>
  </div></section>
  <section class="${secCls('his')}">${secHead('his','Historial')}<div class="sb" id="sb-his">
@@ -1325,7 +1326,7 @@ function vEdit(){
  <button class="big sec2" id="addEx">+ Añadir ejercicio</button>
  ${!rt&&d.items.length?`<div class="field"><label for="dNote">Nota (opcional)</label><input id="dNote" maxlength="200" value="${esc(d.note||'')}" placeholder="Cómo te has sentido…"></div>`:''}
  ${d.items.length?`<button class="big" id="saveD">${rt?'Guardar rutina':'Guardar entrenamiento'}</button>`:''}
- <button class="big ghost" id="discard">${d.id?'Cancelar edición':'Descartar'}</button>`;
+ ${rt&&d.id?'<button class="big ghost del" id="delRt">Borrar rutina</button>':`<button class="big ghost" id="discard">${d.id?'Cancelar edición':'Descartar'}</button>`}`;
 }
 
 /* recordar en qué pantalla estaba cada uno: si Android cierra la app o llega una versión nueva, se vuelve al mismo sitio */
@@ -1495,7 +1496,11 @@ document.addEventListener('click',async ev=>{
   if(DR.wo&&DR.wo.p===cur){ed='wo';return go('edit')}
   ed='wo';DR.wo={p:cur,from:r.id,date:today(),start:Date.now(),name:r.name,items:(r.items||[]).map(it=>({ex:it.ex,sets:guided(it.ex,it.sets)}))};DR.wo.shape0=shapeOf(DR.wo.items);saveDraft();return go('edit')}
  if(D.ert){const r=S.rts.find(x=>x.id===D.ert);if(!r)return;ed='rt';DR.rt={id:r.id,p:r.p,name:r.name,ts:r.ts,items:clone(r.items||[])};saveDraft();return go('edit')}
- if(D.drt){const r=S.rts.find(x=>x.id===D.drt);if(!r)return;try{await del('rts',r.id)}catch(e){return toast('No se pudo borrar')}toast('Rutina borrada',()=>put('rts',r));return}
+ /* las rutinas guardadas se borran desde Editar, y siempre con confirmación; para salir sin cambios basta con ir atrás */
+ if(t.id==='delRt'){const d0=DR.rt;const r=d0&&S.rts.find(x=>x.id===d0.id);if(!r)return;
+  const yes=await askYesNo('¿Borrar la rutina?','Se borrará «'+(r.name||'Rutina')+'» de tus rutinas guardadas.','Sí, borrar rutina','No, seguir editando');if(!yes||DR.rt!==d0)return;
+  try{await del('rts',r.id)}catch(e){return toast('No se pudo borrar')}
+  DR.rt=null;saveDraft();toast('Rutina borrada',()=>put('rts',r));return go('hub')}
  if(D.w){detailId=D.w;return go('detail')}
  if(t.id==='addEx')return openSheet();
  if(t.id==='tmBtn'){tmMenu=!tmMenu;return redraw()}
