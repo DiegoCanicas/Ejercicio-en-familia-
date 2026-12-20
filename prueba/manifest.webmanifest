@@ -1,6 +1,6 @@
 {
-  "name": "Entreno en familia",
-  "short_name": "Entreno",
+  "name": "Entreno (prueba)",
+  "short_name": "Entreno prueba",
   "description": "Anota los entrenamientos de fuerza y movilidad de la familia.",
   "lang": "es",
   "start_url": "./",
