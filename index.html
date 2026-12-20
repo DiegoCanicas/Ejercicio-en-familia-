@@ -1501,7 +1501,10 @@ document.addEventListener('click',async ev=>{
   if(s.ok){if(s.pv!=null&&(s.val===''||s.val==null))s.val=s.pv;if(s.pkm!=null&&(s.km===''||s.km==null))s.km=s.pkm;if(s.pk!=null){if(s.kg===''||s.kg==null)s.kg=s.pk;if(s.reps===''||s.reps==null)s.reps=s.pr}}
   saveDraft();return redraw()}
  if(D.tg){const [i,j]=D.tg.split(':').map(Number);const s=d.items[i].sets[j];s.d=!s.d;saveDraft();return redraw()}
- if(t.id==='discard'){const k=ed,old=DR[k];DR[k]=null;saveDraft();toast(old.id?'Edición cancelada':(k==='rt'?'Rutina descartada':'Entrenamiento descartado'),()=>{DR[k]=old;ed=k;saveDraft();go('edit')});return go(old.id&&k==='wo'?'detail':'hub')}
+ if(t.id==='discard'){const k=ed;
+  /* en los entrenamientos se pide confirmación antes de descartar, para no perderlo por un toque sin querer */
+  if(k==='wo'){const cur0=DR.wo;const yes=await askYesNo(cur0&&cur0.id?'¿Cancelar la edición?':'¿Descartar el entrenamiento?',cur0&&cur0.id?'Se perderán los cambios que has hecho.':'Se borrará todo lo que llevas anotado en este entrenamiento.',cur0&&cur0.id?'Sí, cancelar edición':'Sí, descartar','No, seguir entrenando');if(!yes||DR.wo!==cur0)return}
+  const old=DR[k];DR[k]=null;saveDraft();toast(old.id?'Edición cancelada':(k==='rt'?'Rutina descartada':'Entrenamiento descartado'),()=>{DR[k]=old;ed=k;saveDraft();go('edit')});return go(old.id&&k==='wo'?'detail':'hub')}
  if(t.id==='saveD')return ed==='rt'?saveRoutine():saveWorkout();
 });
 document.addEventListener('input',ev=>{
