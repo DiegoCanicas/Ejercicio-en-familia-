@@ -1091,7 +1091,20 @@ let tmMenu=false,actx=null;
 function audioOn(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume()}catch(e){}}
 function beep(){try{if(!actx)return;const t0=actx.currentTime;for(let i=0;i<3;i++){const o=actx.createOscillator(),g=actx.createGain();o.type='sine';o.frequency.value=880;g.gain.setValueAtTime(0.0001,t0+i*0.35);g.gain.exponentialRampToValueAtTime(0.5,t0+i*0.35+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t0+i*0.35+0.25);o.connect(g).connect(actx.destination);o.start(t0+i*0.35);o.stop(t0+i*0.35+0.3)}}catch(e){}}
 function alarm(){rest={...rest,run:false,acc:0,ring:true};saveRest();try{navigator.vibrate&&navigator.vibrate([400,150,400,150,400])}catch(e){}beep();if(view==='edit')redraw();setTimeout(()=>{rest.ring=false;saveRest();const t=$('timer');if(t)t.classList.remove('ring')},5000)}
-const saveRest=()=>ls.set('fam-rest',JSON.stringify(rest));
+const saveRest=()=>{ls.set('fam-rest',JSON.stringify(rest));restNotif()};
+/* descanso en la pantalla de bloqueo: el ayudante (sw.js) enseña una notificación con el tiempo que queda */
+let rnKey='off',rnEnd=0;
+function notifAsk(){try{if('Notification' in window&&Notification.permission==='default')Notification.requestPermission().then(()=>{rnKey='';restNotif()})}catch(e){}}
+function restNotif(){try{
+ if(!('serviceWorker' in navigator)||!('Notification' in window)||Notification.permission!=='granted')return;
+ const on=!!rest.run,end=on&&rest.target?Date.now()+(rest.target-restElapsed())*1000:0,start=on&&!rest.target?Date.now()-restElapsed()*1000:0;
+ const key=on?(end?'e'+Math.round(end/1000):'s'+Math.round(start/1000)):'off';
+ if(key===rnKey)return;
+ const fin=key==='off'&&rnEnd&&Date.now()>=rnEnd-1000;rnKey=key;rnEnd=end;
+ if(fin)return; // acabó solo: el ayudante ya avisa de que ha terminado
+ const p=person();
+ navigator.serviceWorker.ready.then(r=>r.active&&r.active.postMessage({type:'rest',on,end,start,target:rest.target||0,who:p?p.name:''}));
+}catch(e){}}
 
 let S={people:[],exs:[],wos:[],logs:[],rts:[]};
 let exMenu=null,mode='loading',db=null,cur=null,view='profiles',detailId=null,ed='wo',manage=false,adding=false,pending=null;
@@ -1486,9 +1499,9 @@ document.addEventListener('click',async ev=>{
  if(D.w){detailId=D.w;return go('detail')}
  if(t.id==='addEx')return openSheet();
  if(t.id==='tmBtn'){tmMenu=!tmMenu;return redraw()}
- if(D.rt!=null){rest={t0:Date.now(),acc:0,run:false,target:+D.rt};tmMenu=false;saveRest();return redraw()}
+ if(D.rt!=null){notifAsk();rest={t0:Date.now(),acc:0,run:false,target:+D.rt};tmMenu=false;saveRest();return redraw()}
  if(t.id==='rtSet'){const s=Math.round(num($('rtMin').value)*60+num($('rtSec').value));if(s>0){rest={t0:Date.now(),acc:0,run:false,target:Math.min(s,3600)};tmMenu=false;saveRest()}return redraw()}
- if(t.id==='rGo'){audioOn();rest.ring=false;if(rest.run){rest.acc+=Date.now()-rest.t0;rest.run=false}else{rest.t0=Date.now();rest.run=true}saveRest();return redraw()}
+ if(t.id==='rGo'){audioOn();notifAsk();rest.ring=false;if(rest.run){rest.acc+=Date.now()-rest.t0;rest.run=false}else{rest.t0=Date.now();rest.run=true}saveRest();return redraw()}
  if(t.id==='rReset'){audioOn();rest={t0:Date.now(),acc:0,run:rest.run,target:rest.target};saveRest();return redraw()}
  if(D.addset){const it=d.items[+D.addset],k=exById(it.ex).kind,n=it.sets.length,l=it.sets[n-1];
   /* la serie nueva lleva en gris lo último que hiciste en ese ejercicio (aunque hayas quitado todas las series);
@@ -1638,6 +1651,8 @@ function toast(t,undo){$('toastTxt').textContent=t;$('undo').classList.toggle('h
 $('undo').onclick=()=>{if(pending)pending();pending=null;$('toast').classList.add('hide')};
 
 render();
+restNotif();
+document.addEventListener('visibilitychange',()=>{if(document.hidden){rnKey='';restNotif()}}); // al bloquear el móvil se refresca la notificación
 const tick=setInterval(()=>{
  if(rest.run&&rest.target&&restElapsed()>=rest.target)alarm();
  const a=$('tRest');if(a)a.textContent=clock(restShown());const rb=$('rBar');if(rb)rb.setAttribute('style',restBarStyle());
