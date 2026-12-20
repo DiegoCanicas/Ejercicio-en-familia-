@@ -1,0 +1,60 @@
+{
+  "ok": true,
+  "plat": "instagram",
+  "receta": {
+    "titulo": "Cebolla caramelizada rápida en 10 minutos",
+    "raciones": "",
+    "tiempo": "10 min",
+    "ingredientes": [
+      {
+        "cantidad": "1",
+        "unidad": "unidad",
+        "nombre": "cebolla",
+        "nota": "cortada en juliana fina"
+      },
+      {
+        "cantidad": "",
+        "unidad": "chorrito",
+        "nombre": "aceite de oliva",
+        "nota": ""
+      },
+      {
+        "cantidad": "",
+        "unidad": "pizca",
+        "nombre": "sal",
+        "nota": ""
+      },
+      {
+        "cantidad": "",
+        "unidad": "pizca",
+        "nombre": "bicarbonato sódico",
+        "nota": ""
+      },
+      {
+        "cantidad": "",
+        "unidad": "chorrito",
+        "nombre": "agua",
+        "nota": "para desglasar"
+      },
+      {
+        "cantidad": "1",
+        "unidad": "nuez",
+        "nombre": "mantequilla",
+        "nota": ""
+      }
+    ],
+    "pasos": [
+      "Cortar la cebolla en juliana muy fina.",
+      "En una sartén o cazo a fuego muy alto, añadir un chorrito de aceite de oliva.",
+      "Echar la cebolla, una pizca de sal y una pizca de bicarbonato sódico.",
+      "Cocinar removiendo. Cuando la cebolla empiece a pegarse en el fondo de la sartén, añadir un poquito de agua para desglasar el fondo y recuperar los azúcares.",
+      "Repetir el proceso de desglasar con agua hasta que adquiera el colorcito deseado.",
+      "Añadir una nuez de mantequilla para dar cremosidad y un dulzor extra."
+    ],
+    "notas": "El bicarbonato sódico altera la composición química de la cebolla para que se cocine mucho más rápido y libere los azúcares."
+  },
+  "autor": "inigoisaosakai",
+  "video": true,
+  "enlace": "https://www.instagram.com/share/E1F3gpyFR",
+  "segundos": 21
+}
