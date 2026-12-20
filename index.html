@@ -392,22 +392,6 @@ html.cy .medal small{color:var(--mute)}
 html.cy .erow.pr .tg{color:#5a3a00}
 html.cy .splash{font-family:'JetBrains Mono',monospace;text-transform:uppercase;letter-spacing:.2em;font-size:14px}
 @media(max-width:380px){html.cy .sum b{font-size:17px}html.cy .sum span{font-size:11px}}
-/* secciones del perfil más marcadas: panel propio, icono y color de acento */
-.sec>h3 .si{display:none}
-html.cy .sec.s-ent{--sa:#5fe07a;--sb:rgba(30,158,58,.22)}
-html.cy .sec.s-rut{--sa:var(--gold);--sb:rgba(242,196,109,.16)}
-html.cy .sec.s-his{--sa:var(--cream);--sb:rgba(246,237,217,.12)}
-html.cy .sec.s-ent,html.cy .sec.s-rut,html.cy .sec.s-his{margin:18px 10px 0;padding:0 10px 14px;background:linear-gradient(180deg,var(--sb),rgba(44,6,16,.55) 70px);border:1px solid var(--line);border-top:0;clip-path:var(--cut);position:relative}
-html.cy .sec.s-ent::before,html.cy .sec.s-rut::before,html.cy .sec.s-his::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:linear-gradient(90deg,var(--sa),transparent 85%);box-shadow:0 0 12px var(--sa)}
-html.cy .sec.s-ent>h3,html.cy .sec.s-rut>h3,html.cy .sec.s-his>h3{margin:0 -10px 12px;padding:14px 12px 12px;font-size:17px;font-weight:700;letter-spacing:.14em;color:var(--cream);gap:12px;border-bottom:1px solid var(--line)}
-html.cy .sec>h3::after{display:none}
-html.cy .sec>h3 .si{display:grid;place-items:center;flex:none;width:38px;height:38px;background:var(--sa);color:var(--deep);clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%);filter:drop-shadow(0 0 8px var(--sa))}
-html.cy .sec>h3 .si svg{width:21px;height:21px}
-html.cy .sec>h3 .st{flex:1;min-width:0;text-shadow:0 0 14px rgba(246,237,217,.2)}
-html.cy .sec>h3 .sn{font:600 13px/1 'JetBrains Mono',monospace;font-style:normal;letter-spacing:0;color:var(--sa);border:1px solid var(--sa);padding:5px 8px;clip-path:var(--cut);background:rgba(0,0,0,.2)}
-html.cy .sec.s-ent .plus:not(.live){border-color:rgba(95,224,122,.45)}
-html.cy .sec.s-ent .plus:not(.live) .pc{background:#5fe07a}
-@media(max-width:380px){html.cy .sec.s-ent>h3,html.cy .sec.s-rut>h3,html.cy .sec.s-his>h3{font-size:15px;letter-spacing:.1em}}
 </style>
 </head>
 <body>
@@ -1059,8 +1043,6 @@ const IC={
  plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
  chev:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg>',
  ok:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
- rt:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="1.5"/><path d="M9 4V2.5h6V4M8.5 10h7M8.5 14h7M8.5 18h4"/></svg>',
- hi:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12a8.5 8.5 0 1 0 2.5-6M3 3.5V8h4.5"/><path d="M12 7.5V12l3 2"/></svg>',
  cup:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 3h10v2h3v3a4 4 0 0 1-4 4h-.3A5 5 0 0 1 13 14.9V18h3v3H8v-3h3v-3.1A5 5 0 0 1 8.3 12H8a4 4 0 0 1-4-4V5h3zm0 4H6v1a2 2 0 0 0 1 1.7zm10 0v2.7A2 2 0 0 0 18 8V7z"/></svg>'
 };
 const $=id=>document.getElementById(id);
@@ -1250,17 +1232,17 @@ function vHub(){
  const p=person();if(!p)return vProfiles();
  const rs=routines(p.id),ws=workouts(p.id);
  return `<div class="me"><span class="av" style="background:${colorOf(p)}">${face(p)}</span><h2>${esc(p.name)}</h2></div>
- <section class="sec s-ent"><h3><span class="si">${IC.F}</span><span class="st">Entrenar</span></h3>
+ <section class="sec"><h3>Entrenar</h3>
   ${weekStrip(ws)}
   ${(()=>{const w=DR.wo&&DR.wo.p===p.id?DR.wo:null;
    if(!w)return `<button class="plus" id="newWo"><span class="pc">${IC.plus}</span><span><b>Nuevo entrenamiento</b><span>Empieza desde cero</span></span></button>`;
    return `<button class="plus live" id="newWo"><span class="pc"><span class="spin"></span>${IC.F}</span><span class="lt"><b>${w.id?'Editando entrenamiento':'Entrenamiento en curso'}</b><span>${esc(w.name||'Sin nombre')}</span></span>${w.id?'':onlyC(w)?`<b class="lclock">${esc(cDurTxt(w))}</b>`:`<b class="lclock" id="hubClock">${clock((Date.now()-(w.start||Date.now()))/1000)}</b>`}</button>`})()}
  </section>
- <section class="sec s-rut"><h3><span class="si">${IC.rt}</span><span class="st">Rutinas guardadas</span>${rs.length?`<em class="sn">${rs.length}</em>`:''}</h3>
+ <section class="sec"><h3>Rutinas guardadas</h3>
   ${rs.map(r=>`<div class="rt"><h4>${esc(r.name)}</h4><p>${esc(exList(r.items))||'Sin ejercicios'}</p><div class="acts"><button class="b" data-run="${esc(r.id)}">Empezar</button><button class="b l" data-ert="${esc(r.id)}">Editar</button><button class="b r" data-drt="${esc(r.id)}">Borrar</button></div></div>`).join('')||`<p class="empty">Aún no tienes rutinas. Crea una con los ejercicios que repites a menudo.</p>`}
   <button class="plus small" id="newRt"><span class="pc">${IC.plus}</span><b>${DR.rt&&DR.rt.p===p.id&&!DR.rt.id?'Seguir creando la rutina':'Crear rutina'}</b></button>
  </section>
- <section class="sec s-his"><h3><span class="si">${IC.hi}</span><span class="st">Historial</span>${ws.length?`<em class="sn">${ws.length}</em>`:''}</h3>
+ <section class="sec"><h3>Historial</h3>
   ${ws.length?summary(ws):''}
   ${ws.length?`<div class="hist">${ws.slice(0,30).map(w=>`<button class="hrow" data-w="${esc(w.id)}"><span><b>${esc(w.name||'Entrenamiento')}</b><small class="when">${esc(whenTxt(w))}</small><small>${esc(setsTxt(w))}${w.dur?' · '+esc(durTxt(w.dur)):''}</small></span><span class="chev">${IC.chev}</span></button>`).join('')}</div>`:`<p class="empty">Todavía no hay entrenamientos guardados.</p>`}
  </section>`;
