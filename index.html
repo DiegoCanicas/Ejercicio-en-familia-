@@ -474,6 +474,11 @@ html.cy .plus.big2 b{text-transform:uppercase;letter-spacing:.14em}
 .ring .on{opacity:.5;text-decoration:line-through}
 .ring .on i{background:var(--ok);border-color:var(--ok);color:#fff}
 .ring .on i svg{opacity:1}
+.ring li.rdud{background:rgba(240,180,40,.16);border:1px solid rgba(240,180,40,.6);border-radius:10px;margin:4px 0}
+.ring li.rdud+li{border-top:0}
+.ring li.rdud i{border-color:#f0b428}
+.ring li.rdud button{padding-left:8px;padding-right:8px}
+.rdudw{color:#f0b428!important;font-weight:600}
 .rsteps{margin:0;padding:0 0 0 24px}
 .rsteps li{padding:6px 0 8px;line-height:1.45;font-size:16px}
 .rnote{white-space:pre-wrap;line-height:1.45;margin:0}
@@ -1783,7 +1788,8 @@ const recs=()=>S.recs.filter(r=>r.p===cur).sort((a,b)=>(b.ts||0)-(a.ts||0));
 const PLAT={instagram:'Instagram',facebook:'Facebook',youtube:'YouTube'};
 const firstUrl=t=>{const m=String(t||'').match(/https?:\/\/[^\s<>"']+/);return m?m[0].replace(/[),.;!?]+$/,''):''};
 const platOf=u=>{try{const h=new URL(u).hostname.replace(/^(www|m|mobile|web)\./,'');return /instagram\.com$|^instagr\.am$/.test(h)?'instagram':/facebook\.com$|^fb\.watch$|^fb\.com$/.test(h)?'facebook':/youtube\.com$|^youtu\.be$/.test(h)?'youtube':''}catch(e){return ''}};
-function ingTxt(i){if(typeof i==='string')return i;const q=[i.cantidad,i.unidad].filter(Boolean).join(' ');return (q?q+' ':'')+(i.nombre||'')+(i.nota?' ('+i.nota+')':'')}
+function ingTxt(i){if(typeof i==='string')return i;const q=[i.cantidad,i.unidad].filter(Boolean).join(' ');return (i.duda?'❓ ':'')+(q?q+' ':'')+(i.nombre||'')+(i.nota?' ('+i.nota+')':'')+(i.duda?' — duda: '+i.duda:'')}
+const esDuda=x=>/^❓/.test(String(x||''));
 function recPanel(){
  const J=RJ[cur],job=J&&!J.err;
  const q=recFind.trim().toLowerCase(),all=recs(),list=q?all.filter(r=>(r.t+' '+(r.ing||[]).join(' ')).toLowerCase().includes(q)):all;
@@ -1812,8 +1818,9 @@ function vRec(){
  return `<div class="sec"><div class="rbox rhead"><h2>${esc(r.t||'Receta')}</h2><div class="rmeta">
   ${r.rac?`<span>🍽️ ${esc(r.rac)}</span>`:''}${r.tiempo?`<span>⏱️ ${esc(r.tiempo)}</span>`:''}
   ${r.url?`<a href="${esc(r.url)}" target="_blank" rel="noopener">▶ Ver vídeo${PLAT[r.plat]?' en '+PLAT[r.plat]:''}</a>`:''}</div>
-  ${r.ai&&!r.rev?`<p class="rwarn">Escrita a partir del vídeo. Revisa las cantidades antes de cocinar; puedes corregirlas en Editar.</p>`:''}</div></div>
- <div class="sec"><div class="rbox rsec"><h3>Ingredientes</h3>${ing.length?`<ul class="ring">${ing.map((x,i)=>`<li><button data-rtick="${i}" class="${recTick.has(r.id+':'+i)?'on':''}" aria-pressed="${recTick.has(r.id+':'+i)}"><i>${IC.ok}</i><span>${esc(x)}</span></button></li>`).join('')}</ul>`:'<p class="empty">Sin ingredientes.</p>'}</div></div>
+  ${r.ai&&!r.rev?`<p class="rwarn">Escrita a partir del vídeo. Revisa las cantidades antes de cocinar; puedes corregirlas en Editar.</p>`:''}
+  ${ing.some(esDuda)?`<p class="rwarn rdudw">❓ ${ing.filter(esDuda).length===1?'Hay 1 cantidad dudosa':'Hay '+ing.filter(esDuda).length+' cantidades dudosas'}: la voz, la pantalla y la descripción no coinciden. Míralas en el vídeo y corrígelas en Editar.</p>`:''}</div></div>
+ <div class="sec"><div class="rbox rsec"><h3>Ingredientes</h3>${ing.length?`<ul class="ring">${ing.map((x,i)=>`<li class="${esDuda(x)?'rdud':''}"><button data-rtick="${i}" class="${recTick.has(r.id+':'+i)?'on':''}" aria-pressed="${recTick.has(r.id+':'+i)}"><i>${IC.ok}</i><span>${esc(x)}</span></button></li>`).join('')}</ul>`:'<p class="empty">Sin ingredientes.</p>'}</div></div>
  <div class="sec"><div class="rbox rsec"><h3>Pasos</h3>${pasos.length?`<ol class="rsteps">${pasos.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`:'<p class="empty">Sin pasos.</p>'}</div></div>
  ${r.notas?`<div class="sec"><div class="rbox rsec"><h3>Notas</h3><p class="rnote">${esc(r.notas)}</p></div></div>`:''}
  <div class="sec"><div class="racts"><button class="b" id="recEdit">Editar</button><button class="b danger" id="recDel">Borrar</button></div></div>`;
