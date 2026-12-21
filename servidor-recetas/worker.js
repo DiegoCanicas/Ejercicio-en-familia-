@@ -372,9 +372,13 @@ export function numero(s) {
   if (!s) return null;
   const pal = { medio: 0.5, media: 0.5, un: 1, una: 1, uno: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10, cuarto: 0.25 };
   const vul = { '½': 0.5, '¼': 0.25, '¾': 0.75, '⅓': 1 / 3, '⅔': 2 / 3 };
-  let m = s.match(/(\d+)\s+(\d+)\/(\d+)/);
+  let m = s.match(/(\d+)\s+(?:y\s+)?(\d+)\/(\d+)/);
   if (m) return +m[1] + m[2] / m[3];
-  m = s.match(/(\d+)\s*([½¼¾⅓⅔])/);
+  m = s.match(/(\d+)\s+y\s+(medio|media|cuarto)\b/);
+  if (m) return +m[1] + (m[2] === 'cuarto' ? 0.25 : 0.5);
+  m = s.match(/(\d+)\s+(\d+)\/(\d+)/);
+  if (m) return +m[1] + m[2] / m[3];
+  m = s.match(/(\d+)\s*(?:y\s*)?([½¼¾⅓⅔])/);
   if (m) return +m[1] + vul[m[2]];
   m = s.match(/(\d+)\/(\d+)/);
   if (m) return m[1] / m[2];
