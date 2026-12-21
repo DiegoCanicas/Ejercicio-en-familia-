@@ -372,7 +372,10 @@ export function numero(s) {
   if (!s) return null;
   const pal = { medio: 0.5, media: 0.5, un: 1, una: 1, uno: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10, cuarto: 0.25 };
   const vul = { '½': 0.5, '¼': 0.25, '¾': 0.75, '⅓': 1 / 3, '⅔': 2 / 3 };
-  let m = s.match(/(\d+)\s+(?:y\s+)?(\d+)\/(\d+)/);
+  // «una taza y media», «2 cucharadas y media», «dos y cuarto»
+  let m = s.match(/(\d+|una?|uno|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez)\b[^\d\/]*?\by\s+(medio|media|cuarto)\b/);
+  if (m && !/\d\s*\/\s*\d/.test(s)) return (/\d/.test(m[1]) ? +m[1] : pal[m[1]]) + (m[2] === 'cuarto' ? 0.25 : 0.5);
+  m = s.match(/(\d+)\s+(?:y\s+)?(\d+)\/(\d+)/);
   if (m) return +m[1] + m[2] / m[3];
   m = s.match(/(\d+)\s+y\s+(medio|media|cuarto)\b/);
   if (m) return +m[1] + (m[2] === 'cuarto' ? 0.25 : 0.5);
@@ -410,7 +413,8 @@ function igual(a, b) {
   const na = numero(a), nb = numero(b);
   if (na == null || nb == null) return na === nb && String(a).trim().toLowerCase() === String(b).trim().toLowerCase();
   const ua = unidadDe(a), ub = unidadDe(b);
-  if (ua && ub && ua !== ub) return false;
+  // unidades distintas (taza / ml, cucharada / g) no se pueden comparar: no es una duda
+  if (ua && ub && ua !== ub) return true;
   return Math.abs(na - nb) <= Math.max(na, nb) * 0.05;
 }
 
@@ -434,9 +438,9 @@ export function cruzar(rec, rev) {
       motivo = 'la revisión no encuentra esta cantidad en el vídeo ni en la descripción';
     } else if (!ing.cantidad && vals.length) {
       // la primera pasada no la vio y la revisión sí, en una sola fuente o en varias que coinciden
-      const n = numero(vals[0]);
-      ing.cantidad = String(n);
-      ing.unidad = ing.unidad || vals[0].replace(/^[\d\s.,/½¼¾⅓⅔]+/, '').trim();
+      // se copia tal cual (ya lleva la unidad): «una pizca», «200 g»
+      ing.cantidad = vals[0];
+      ing.unidad = '';
       if (vals.length === 1) motivo = 'solo aparece ' + ({ voz: 'dicha en voz alta', pantalla: 'escrita en pantalla', descripcion: 'en la descripción' })[Object.keys(fuentes)[0]];
     }
     const out = { ...ing, fuentes: Object.keys(fuentes) };
