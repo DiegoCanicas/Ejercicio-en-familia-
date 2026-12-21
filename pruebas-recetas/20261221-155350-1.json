@@ -1,0 +1,109 @@
+{
+  "ok": true,
+  "plat": "youtube",
+  "receta": {
+    "titulo": "Tortitas fáciles y esponjosas",
+    "raciones": "4 a 6 personas",
+    "tiempo": "20 min",
+    "ingredientes": [
+      {
+        "cantidad": "2",
+        "unidad": "tazas (250 g)",
+        "nombre": "harina de trigo común",
+        "nota": "",
+        "fuentes": [
+          "voz"
+        ]
+      },
+      {
+        "cantidad": "3",
+        "unidad": "cucharadas",
+        "nombre": "azúcar",
+        "nota": "",
+        "fuentes": [
+          "voz"
+        ]
+      },
+      {
+        "cantidad": "4",
+        "unidad": "cucharaditas",
+        "nombre": "levadura química",
+        "nota": "impulsor",
+        "fuentes": [
+          "voz"
+        ]
+      },
+      {
+        "cantidad": "1",
+        "unidad": "cucharadita",
+        "nombre": "sal",
+        "nota": "",
+        "fuentes": [
+          "voz"
+        ]
+      },
+      {
+        "cantidad": "1/2",
+        "unidad": "cucharadita",
+        "nombre": "bicarbonato sódico",
+        "nota": "",
+        "fuentes": [
+          "voz"
+        ]
+      },
+      {
+        "cantidad": "2",
+        "unidad": "unidades",
+        "nombre": "huevos",
+        "nota": "",
+        "fuentes": [
+          "voz"
+        ]
+      },
+      {
+        "cantidad": "1/4",
+        "unidad": "taza (60 ml)",
+        "nombre": "aceite vegetal",
+        "nota": "",
+        "fuentes": [
+          "voz"
+        ]
+      },
+      {
+        "cantidad": "1 y 1/2",
+        "unidad": "tazas (360 ml)",
+        "nombre": "leche",
+        "nota": "",
+        "fuentes": [
+          "voz"
+        ]
+      },
+      {
+        "cantidad": "1/2",
+        "unidad": "cucharadita",
+        "nombre": "extracto de vainilla",
+        "nota": "",
+        "fuentes": [
+          "voz"
+        ]
+      }
+    ],
+    "pasos": [
+      "En un bol grande, mezclar la harina, el azúcar, la levadura química, la sal y el bicarbonato sódico con unas varillas.",
+      "En otro bol, batir los huevos junto con el aceite vegetal.",
+      "Añadir la leche y el extracto de vainilla al bol de los ingredientes húmedos y remover bien.",
+      "Verter los ingredientes húmedos en el bol de los secos y mezclar ligeramente, procurando no batir en exceso para que la masa mantenga algunos grumos.",
+      "Dejar reposar la masa durante 10 minutos a temperatura ambiente.",
+      "Calentar una plancha o una sartén antiadherente a unos 180 °C (350 °F) y engrasar ligeramente con un poco de aceite vegetal, retirando el exceso con papel de cocina.",
+      "Verter porciones de masa de aproximadamente 1/4 de taza en la plancha caliente.",
+      "Cocinar las tortitas de 2 a 3 minutos por el primer lado hasta que se vean firmes en los bordes y doradas.",
+      "Darles la vuelta con una espátula y cocinar durante 1 o 2 minutos más por el segundo lado.",
+      "Servir inmediatamente con sirope de arce o mantequilla."
+    ],
+    "notas": "No remover demasiado la masa al juntar los ingredientes sólidos y líquidos; los pequeños grumos ayudan a que queden más altas y esponjosas. Si se desea, se pueden mantener calientes en el horno a 200 °C (200 °F) sobre una rejilla.\nLa revisión cree que también se usa: mantequilla, siropes, mantequilla compuesta. Compruébalo en el vídeo.",
+    "verificada": true,
+    "dudas": 0
+  },
+  "enlace": "https://www.youtube.com/watch?v=Lm2dq55phHo",
+  "segundos": 31
+}
