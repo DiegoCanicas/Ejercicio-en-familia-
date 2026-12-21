@@ -1,0 +1,85 @@
+{
+  "ok": true,
+  "plat": "youtube",
+  "receta": {
+    "titulo": "Tortitas fáciles",
+    "raciones": "4 a 6 personas",
+    "tiempo": "",
+    "ingredientes": [
+      {
+        "cantidad": "2",
+        "unidad": "tazas",
+        "nombre": "harina común",
+        "nota": ""
+      },
+      {
+        "cantidad": "3",
+        "unidad": "cucharadas",
+        "nombre": "azúcar",
+        "nota": ""
+      },
+      {
+        "cantidad": "4",
+        "unidad": "cucharaditas",
+        "nombre": "levadura química",
+        "nota": "doble de lo habitual"
+      },
+      {
+        "cantidad": "1",
+        "unidad": "cucharadita",
+        "nombre": "sal",
+        "nota": ""
+      },
+      {
+        "cantidad": "1/2",
+        "unidad": "cucharadita",
+        "nombre": "bicarbonato sódico",
+        "nota": ""
+      },
+      {
+        "cantidad": "2",
+        "unidad": "unidades",
+        "nombre": "huevos",
+        "nota": ""
+      },
+      {
+        "cantidad": "1/4",
+        "unidad": "taza",
+        "nombre": "aceite vegetal",
+        "nota": ""
+      },
+      {
+        "cantidad": "1 1/2",
+        "unidad": "tazas",
+        "nombre": "leche",
+        "nota": ""
+      },
+      {
+        "cantidad": "1/2",
+        "unidad": "cucharadita",
+        "nombre": "extracto de vainilla",
+        "nota": ""
+      },
+      {
+        "cantidad": "1/2",
+        "unidad": "cucharadita",
+        "nombre": "aceite vegetal",
+        "nota": "para engrasar la plancha"
+      }
+    ],
+    "pasos": [
+      "En un bol grande seco, mezclar la harina, el azúcar, la levadura química, la sal y el bicarbonato sódico con unas varillas.",
+      "En otro bol húmedo, batir los huevos junto con el aceite vegetal antes de añadir la leche y el extracto de vainilla.",
+      "Verter los ingredientes líquidos sobre los secos y mezclar sin batir demasiado para conservar los grumos.",
+      "Dejar reposar la masa durante 10 minutos.",
+      "Calentar una plancha o sartén antiadherente a 175 °C (350 °F), engrasar con un poco de aceite vegetal y retirar el exceso con papel de cocina.",
+      "Cocinar las tortitas usando una porción de masa, dejándolas de unos 4 pulgadas, durante 2 a 3 minutos por el primer lado hasta que se vean ligeramente firmes en los bordes.",
+      "Darles la vuelta con una espátula baja y cocinar durante 1 o 2 minutos más por el segundo lado hasta que estén doradas.",
+      "Servir inmediatamente o mantener calientes en una bandeja sobre una rejilla en el horno a 200 °C (200 °F) para servirlas juntas."
+    ],
+    "notas": "No sobrebatir la masa para que queden altas y esponjosas. Los grumos de harina ayudan a conseguir una masa más densa.\nNo se ha podido hacer la segunda comprobación de cantidades: revísalas con el vídeo.",
+    "verificada": false
+  },
+  "enlace": "https://www.youtube.com/watch?v=Lm2dq55phHo",
+  "segundos": 24
+}
