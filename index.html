@@ -269,13 +269,19 @@ input,select{font-size:17px}
 .wd b{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-size:15px;font-weight:800;background:#9a8f88;color:#fff;font-variant-numeric:tabular-nums}
 .wd.on b{background:#1e9e3a}
 .wd.today b{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--cream)}
-.wn{display:block;text-align:center;font-size:13px;font-weight:600;color:var(--cream);opacity:.85;margin-top:8px}
+.wn{display:block;text-align:center;font-size:13px;font-weight:600;color:var(--cream);opacity:.85}
+/* botón para ampliar/plegar el calendario: abajo a la derecha */
+.wf{display:grid;grid-template-columns:34px 1fr 34px;align-items:center;margin-top:6px}
+.week:not(.month) .wf{margin-top:2px}
+.wf .wn{grid-column:2}
+.wtg{grid-column:3;width:34px;height:34px;border:0;border-radius:50%;background:rgba(246,237,217,.14);color:var(--cream);display:grid;place-items:center;cursor:pointer;padding:0}
+.wtg svg{width:18px;height:18px;transform:rotate(90deg);transition:transform .2s}
+.wtg.up svg{transform:rotate(-90deg)}
 .wkb{display:block;width:100%;border:0;font:inherit;text-align:inherit;cursor:pointer;color:inherit}
 .wmore{display:inline-flex;align-items:center;gap:2px;margin-left:8px;color:var(--gold,#f2c46d);font-weight:700}
 .wmore svg{width:14px;height:14px;transform:rotate(90deg)}
 .month .mh{display:flex;align-items:center;gap:6px;margin:0 0 8px}
-.week.month{cursor:pointer}
-.month .mt{flex:1;border:0;background:none;color:var(--cream);font:inherit;font-size:16px;font-weight:800;padding:8px 0;cursor:pointer}
+.month .mt{flex:1;text-align:center;color:var(--cream);font-size:16px;font-weight:800;padding:8px 0}
 .month .mn{width:40px;height:40px;border:0;border-radius:50%;background:rgba(246,237,217,.12);color:var(--cream);display:grid;place-items:center;cursor:pointer}
 .month .mn:not(.nx) svg{transform:rotate(180deg)}
 .month .mn:disabled{opacity:.3;cursor:default}
@@ -284,6 +290,15 @@ input,select{font-size:17px}
 .month .wd.fut b{opacity:.45}
 .wless{display:flex;align-items:center;justify-content:center;gap:2px;width:100%;margin-top:6px;border:0;background:none;color:var(--gold,#f2c46d);font:inherit;font-size:13px;font-weight:700;padding:8px;cursor:pointer}
 .wless svg{width:14px;height:14px;transform:rotate(-90deg)}
+/* bocadillo con el entreno de un día verde del calendario */
+.wd[data-day]{cursor:pointer}
+.dbub{position:absolute;z-index:30;max-width:min(260px,calc(100vw - 24px));background:var(--cream);color:#3a0b14;border-radius:14px;padding:9px 13px;box-shadow:0 8px 24px rgba(0,0,0,.35);font-size:15px;line-height:1.3;transform-origin:50% 100%}
+.dbub small{display:block;font-size:12px;font-weight:700;color:#6b4a3f;margin-bottom:2px}
+.dbub b{display:block;font-weight:800;overflow-wrap:anywhere}
+.dbub b+b{margin-top:3px}
+.dbub i{position:absolute;width:12px;height:12px;background:inherit;transform:rotate(45deg);margin-left:-6px;bottom:-6px}
+.dbub.dn{transform-origin:50% 0}.dbub.dn i{bottom:auto;top:-6px}
+.wd.sel b{box-shadow:0 0 0 2px var(--bg),0 0 0 4px #1e9e3a}
 /* serie récord: dorada, esté marcada o no */
 .erow.pr,.erow.pr:nth-child(even),.erow.ok.pr{background:linear-gradient(100deg,#d9a21b 0%,#f7cf4a 28%,#fff0a8 48%,#f4c133 68%,#c98f10 100%);position:relative;overflow:hidden}
 .erow.pr .inp input{background:#fff8dc;border-color:#a8740a;color:#3a2600}
@@ -348,8 +363,13 @@ html.cy .wd.today b{box-shadow:none;outline:0;background:rgba(242,196,109,.25);c
 html.cy .wd.today.on b{background:var(--ok);color:#fff}
 html.cy .wd.today small{color:var(--gold);opacity:1}
 html.cy .month .mt{font-family:'Chakra Petch',sans-serif;text-transform:uppercase;letter-spacing:.14em;font-weight:700;color:var(--gold)}
-html.cy .month .mn{border-radius:0;clip-path:var(--cut);background:rgba(246,237,217,.1);color:var(--gold)}
+html.cy .month .mn,html.cy .wtg{border-radius:0;clip-path:var(--cut);background:rgba(246,237,217,.1);color:var(--gold)}
 html.cy .month .wh small{font-family:'JetBrains Mono',monospace;letter-spacing:.1em}
+html.cy .dbub{background:#3d0912;color:var(--cream);border:1px solid var(--gold);border-radius:2px;box-shadow:0 0 16px rgba(242,196,109,.25),0 8px 24px rgba(0,0,0,.45)}
+html.cy .dbub small{color:var(--gold);font-family:'JetBrains Mono',monospace;letter-spacing:.06em;text-transform:uppercase;font-weight:600}
+html.cy .dbub b{font-family:'Chakra Petch',sans-serif;font-weight:700}
+html.cy .dbub i{border:solid var(--gold);border-width:0 1px 1px 0}html.cy .dbub.dn i{border-width:1px 0 0 1px}
+html.cy .wd.sel b{outline:2px solid var(--gold);outline-offset:2px}
 html.cy .wmore,html.cy .wless{font-family:'JetBrains Mono',monospace;text-transform:uppercase;letter-spacing:.08em;font-size:12px}
 html.cy .plus{background:var(--hud),linear-gradient(160deg,#4d0f1b,#2c0610);color:var(--cream);border:1px solid rgba(242,196,109,.35);border-radius:2px;box-shadow:0 0 0 1px rgba(0,0,0,.2),0 10px 26px rgba(0,0,0,.3)}
 html.cy .plus b{text-transform:uppercase;letter-spacing:.04em;font-weight:700}
@@ -1348,8 +1368,8 @@ function weekStrip(ws){
  const done=new Set(ws.map(w=>w.date)),tk=ymd(t);
  let n=0;
  const cells=['L','M','X','J','V','S','D'].map((l,i)=>{const d=new Date(mon);d.setDate(mon.getDate()+i);const k=ymd(d),on=done.has(k);if(on)n++;
-  return `<li class="wd${on?' on':''}${k===tk?' today':''}" aria-label="${esc(d.toLocaleDateString('es-ES',{weekday:'long',day:'numeric'}))}${on?': entrenado':k===tk?': hoy':''}"><small>${l}</small><b>${d.getDate()}</b></li>`}).join('');
- return `<button class="week wkb" id="wkOpen" aria-expanded="false" aria-label="Ver el calendario del mes"><ol>${cells}</ol></button>`;
+  return `<li class="wd${on?' on':''}${k===tk?' today':''}"${on?` data-day="${k}"`:''} aria-label="${esc(d.toLocaleDateString('es-ES',{weekday:'long',day:'numeric'}))}${on?': entrenado':k===tk?': hoy':''}"><small>${l}</small><b>${d.getDate()}</b></li>`}).join('');
+ return `<div class="week"><ol>${cells}</ol><div class="wf"><button class="wtg" id="wkOpen" aria-expanded="false" aria-label="Ampliar al mes">${IC.chev}</button></div></div>`;
 }
 /* calendario del mes (al tocar la semana): mismo formato, con flechas para ir a otros meses; MON = meses hacia atrás (0 = este) */
 let MON=null;
@@ -1359,9 +1379,25 @@ function monthCal(ws){
  const done=new Set(ws.map(w=>w.date));let n=0;
  let cells=['L','M','X','J','V','S','D'].map(l=>`<li class="wh" aria-hidden="true"><small>${l}</small></li>`).join('')+'<li class="wx" aria-hidden="true"></li>'.repeat(lead);
  for(let i=1;i<=nd;i++){const d=new Date(y,m,i,12),k=ymd(d),on=done.has(k);if(on)n++;
-  cells+=`<li class="wd${on?' on':''}${k===tk?' today':''}${k>tk?' fut':''}" aria-label="${esc(d.toLocaleDateString('es-ES',{weekday:'long',day:'numeric'}))}${on?': entrenado':k===tk?': hoy':''}"><b>${i}</b></li>`}
+  cells+=`<li class="wd${on?' on':''}${k===tk?' today':''}${k>tk?' fut':''}"${on?` data-day="${k}"`:''} aria-label="${esc(d.toLocaleDateString('es-ES',{weekday:'long',day:'numeric'}))}${on?': entrenado':k===tk?': hoy':''}"><b>${i}</b></li>`}
  const name=m1.toLocaleDateString('es-ES',{month:'long',year:'numeric'}).replace(' de ',' ');
- return `<div class="week month"><div class="mh"><button class="mn" data-mon="1" aria-label="Mes anterior">${IC.chev}</button><button class="mt" id="wkClose" aria-expanded="true" aria-label="Volver a la semana">${esc(name[0].toUpperCase()+name.slice(1))}</button><button class="mn nx" data-mon="-1" aria-label="Mes siguiente"${MON?'':' disabled'}>${IC.chev}</button></div><ol>${cells}</ol><span class="wn">${n?`${n} ${n===1?'día':'días'} ${MON?'ese mes':'este mes'}`:MON?'Ese mes no entrenaste':'Este mes aún no has entrenado'}</span></div>`;
+ return `<div class="week month"><div class="mh"><button class="mn" data-mon="1" aria-label="Mes anterior">${IC.chev}</button><b class="mt">${esc(name[0].toUpperCase()+name.slice(1))}</b><button class="mn nx" data-mon="-1" aria-label="Mes siguiente"${MON?'':' disabled'}>${IC.chev}</button></div><ol>${cells}</ol><div class="wf"><span class="wn">${n?`${n} ${n===1?'día':'días'} ${MON?'ese mes':'este mes'}`:MON?'Ese mes no entrenaste':'Este mes aún no has entrenado'}</span><button class="wtg up" id="wkClose" aria-expanded="true" aria-label="Plegar a la semana">${IC.chev}</button></div></div>`;
+}
+/* bocadillo: al tocar un día verde se ven los títulos de los entrenos de ese día; cualquier otro toque lo cierra */
+addEventListener('resize',()=>closeBub());
+function closeBub(){const b=document.querySelector('.dbub');if(!b)return false;b.remove();document.querySelectorAll('.wd.sel').forEach(x=>x.classList.remove('sel'));return true}
+function showBub(cell){
+ const k=cell.dataset.day,ws=workouts(cur).filter(w=>w.date===k);if(!ws.length)return;
+ closeBub();cell.classList.add('sel');
+ const b=document.createElement('div');b.className='dbub';b.setAttribute('role','status');
+ b.innerHTML=`<small>${esc(longD(k))}</small>${ws.map(w=>`<b>${esc(w.name||'Entrenamiento')}</b>`).join('')}<i></i>`;
+ document.body.appendChild(b);
+ const r=(cell.querySelector('b')||cell).getBoundingClientRect(),bw=b.offsetWidth,bh=b.offsetHeight,vw=document.documentElement.clientWidth;
+ const cx=r.left+r.width/2,left=Math.max(8,Math.min(vw-bw-8,cx-bw/2)),dn=r.top-bh-10<8;
+ b.classList.toggle('dn',dn);
+ b.style.left=(left+scrollX)+'px';b.style.top=((dn?r.bottom+10:r.top-bh-10)+scrollY)+'px';
+ b.querySelector('i').style.left=Math.max(14,Math.min(bw-14,cx-left))+'px';
+ fx(b,[{opacity:0,transform:'scale(.9)'},{opacity:1,transform:'none'}],{duration:160,easing:'ease-out'});
 }
 /* secciones del perfil plegadas: se abren y cierran tocando su cabecera; al entrar en un perfil empiezan cerradas */
 let OPEN=new Set();
@@ -1456,6 +1492,7 @@ function restoreNav(){
 window.appView=()=>view;
 function saveNav(){if(!navWant)ls.set(NKEY,JSON.stringify({view,cur,detailId,ed,rec:recId,t:Date.now()}))}
 function render(){
+ closeBub();
  restoreNav();
  if(view!=='profiles'&&!person())view='profiles';
  saveNav();
@@ -1592,8 +1629,10 @@ document.addEventListener('focusin',ev=>{const i=ev.target;if(!(i.matches&&i.mat
  const sel=()=>{try{i.setSelectionRange(0,i.value.length)}catch(e){i.select()}};sel();selFix=i;setTimeout(sel,0);setTimeout(sel,60)});
 document.addEventListener('mouseup',ev=>{if(selFix&&ev.target===selFix){ev.preventDefault();selFix=null}},true);
 document.addEventListener('click',async ev=>{
+ {const c=ev.target.closest('.sec.wk .wd[data-day]'),o=document.querySelector('.dbub'),same=o&&c&&c.classList.contains('sel');
+  if(o){closeBub();if(!c||same)return}
+  if(c){showBub(c);return}}
  if((exMenu!=null||tmMenu)&&!ev.target.closest('.exm')){exMenu=null;tmMenu=false;redraw();if(!ev.target.closest('button'))return}
- const wm=ev.target.closest('.week.month');if(wm&&!ev.target.closest('.mn')){MON=null;return redraw()}
  const t=ev.target.closest('button');if(!t||t.closest('.sheet')||t.closest('.top'))return;
  const D=t.dataset,d=draft();
  if(exMenu!=null&&D.exm==null&&!D.swap&&!D.rmex&&!D.ren){exMenu=null;redraw()}
@@ -1684,6 +1723,7 @@ function parentView(){
 }
 /* cierra lo de más arriba; false si ya no queda nada (pantalla de perfiles) */
 function backStep(){
+ if(closeBub())return true;
  const sh=[...document.querySelectorAll('.sheet')].pop();
  if(sh){sh.click();if(sh.isConnected)sh.remove();blur();return true}
  if(!$('menu').classList.contains('hide')){$('menu').classList.add('hide');return true}
