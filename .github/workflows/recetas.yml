@@ -52,7 +52,7 @@ jobs:
           ENLACES: ${{ inputs.enlaces }}
         run: |
           mkdir -p pruebas-recetas
-          KEY=$(grep -o 'FIREBASE_API_KEY = "[^"]*"' servidor-recetas/wrangler.toml | cut -d'"' -f2)
+          KEY=$(grep -o 'FIREBASE_API_KEY = "[^"]*"' servidor-recetas/wrangler.toml | head -1 | cut -d'"' -f2)
           TOK=$(curl -s -X POST "https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=$KEY" -H 'Content-Type: application/json' -d '{"returnSecureToken":true}' | jq -r .idToken)
           i=0
           for e in $ENLACES; do
