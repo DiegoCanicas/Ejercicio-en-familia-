@@ -1,7 +1,0 @@
-{
-  "error": "gemini",
-  "msg": "Gemini no ha podido leer el vídeo.",
-  "detalle": "503 UNAVAILABLE: This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.",
-  "enlace": "https://www.youtube.com/watch?v=Lm2dq55phHo",
-  "segundos": 15
-}
