@@ -301,6 +301,7 @@ async function pedirReceta(env, media, caption) {
     console.log('verificar', e && e.message || e);
     limpia.notas = [limpia.notas, 'No se ha podido hacer la segunda comprobación de cantidades: revísalas con el vídeo.'].filter(Boolean).join('\n');
     limpia.verificada = false;
+    limpia.errorVerificacion = String(e && e.message || e).slice(0, 400);
     return limpia;
   }
 }
@@ -320,7 +321,7 @@ async function llamarGemini(env, parts, schema) {
     if (r.status !== 503 && r.status !== 500) break;
     await new Promise(res => setTimeout(res, 3000));
   }
-  if (!r.ok) throw new Error('gemini ' + r.status);
+  if (!r.ok) throw new Error('gemini ' + r.status + ' ' + String((j.error && (j.error.status + ': ' + j.error.message)) || '').slice(0, 300));
   const txt = (((j.candidates || [])[0] || {}).content || {}).parts?.map(p => p.text || '').join('') || '';
   return JSON.parse(txt);
 }
