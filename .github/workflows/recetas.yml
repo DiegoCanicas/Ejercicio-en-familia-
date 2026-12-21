@@ -37,6 +37,8 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           workingDirectory: servidor-recetas
+          # main despliega el servidor de verdad; cualquier otra rama, la copia de pruebas (entorno «prueba» de wrangler.toml)
+          environment: ${{ github.ref_name != 'main' && 'prueba' || '' }}
           secrets: |
             GEMINI_KEY
             APIFY_TOKEN

@@ -5,6 +5,8 @@
 //   2. Instagram / Facebook: pide a Apify el vídeo y la descripción del post.
 //      YouTube: Gemini lo ve directamente con el enlace.
 //   3. Sube el vídeo a Gemini y le pide la receta (ingredientes, cantidades y pasos) en JSON.
+//   4. Segunda verificación: otra pasada comprueba cada cantidad en la voz, la pantalla y la
+//      descripción; si no coinciden, el ingrediente vuelve con «duda» en vez de inventárselo.
 //
 // Secretos: GEMINI_KEY, APIFY_TOKEN. Variables: ver wrangler.toml.
 
@@ -289,7 +291,158 @@ async function pedirReceta(env, media, caption) {
   let rec;
   try { rec = JSON.parse(txt); } catch (e) { throw new Fallo('gemini', 'Gemini ha devuelto algo raro. Inténtalo otra vez.', 502); }
   if (!rec.es_receta) throw new Fallo('no-receta', 'En ese vídeo no he encontrado ninguna receta.');
-  return limpiar(rec);
+  const limpia = limpiar(rec);
+  // Segunda verificación: otra pasada, por separado, que mira cada cantidad en la voz,
+  // en el texto de pantalla y en la descripción. Si no coinciden, el ingrediente sale con duda.
+  try {
+    const rev = await llamarGemini(env, [...media, { text: promptVerificar(caption, limpia) }], ESQUEMA_VERIF);
+    return cruzar(limpia, rev);
+  } catch (e) {
+    console.log('verificar', e && e.message || e);
+    limpia.notas = [limpia.notas, 'No se ha podido hacer la segunda comprobación de cantidades: revísalas con el vídeo.'].filter(Boolean).join('\n');
+    limpia.verificada = false;
+    return limpia;
+  }
+}
+
+async function llamarGemini(env, parts, schema) {
+  const body = {
+    contents: [{ role: 'user', parts }],
+    systemInstruction: { parts: [{ text: 'Respondes siempre en español de España.' }] },
+    generationConfig: { responseMimeType: 'application/json', responseSchema: schema, temperature: 0 },
+  };
+  let r, j;
+  for (let i = 0; i < 2; i++) {
+    r = await fetch(G + '/v1beta/models/' + env.GEMINI_MODEL + ':generateContent', {
+      method: 'POST', headers: { 'x-goog-api-key': env.GEMINI_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+    });
+    j = await r.json().catch(() => ({}));
+    if (r.status !== 503 && r.status !== 500) break;
+    await new Promise(res => setTimeout(res, 3000));
+  }
+  if (!r.ok) throw new Error('gemini ' + r.status);
+  const txt = (((j.candidates || [])[0] || {}).content || {}).parts?.map(p => p.text || '').join('') || '';
+  return JSON.parse(txt);
+}
+
+// ---------- segunda verificación ----------
+export const ESQUEMA_VERIF = {
+  type: 'OBJECT',
+  properties: {
+    ingredientes: {
+      type: 'ARRAY',
+      items: {
+        type: 'OBJECT',
+        properties: {
+          n: { type: 'INTEGER', description: 'número del ingrediente en la lista que te paso (empieza en 1)' },
+          voz: { type: 'STRING', description: 'cantidad y unidad que se DICE en voz alta, p. ej. "200 g"; vacío si no se dice' },
+          pantalla: { type: 'STRING', description: 'cantidad y unidad que se VE ESCRITA en el vídeo; vacío si no aparece' },
+          descripcion: { type: 'STRING', description: 'cantidad y unidad que pone la descripción del post; vacío si no viene' },
+        },
+        required: ['n', 'voz', 'pantalla', 'descripcion'],
+        propertyOrdering: ['n', 'voz', 'pantalla', 'descripcion'],
+      },
+    },
+    faltan: { type: 'ARRAY', items: { type: 'STRING' }, description: 'ingredientes que salen en el vídeo o la descripción y NO están en la lista' },
+  },
+  required: ['ingredientes'],
+  propertyOrdering: ['ingredientes', 'faltan'],
+};
+
+export function promptVerificar(caption, rec) {
+  const lista = rec.ingredientes.map((i, k) => (k + 1) + '. ' + i.nombre + (i.cantidad ? ' — ' + i.cantidad + ' ' + i.unidad : ' — (sin cantidad)')).join('\n');
+  return [
+    'Eres un revisor. Otra persona ha sacado de este vídeo' + (caption ? ' y de su descripción' : '') + ' esta lista de ingredientes:',
+    lista,
+    '',
+    'Comprueba CADA ingrediente por separado en tres fuentes, sin fiarte de la lista:',
+    '- voz: lo que se dice en voz alta.',
+    '- pantalla: lo que aparece escrito sobre el vídeo (rótulos, subtítulos, carteles, envases con la cantidad).',
+    '- descripcion: el texto del post' + (caption ? '' : ' (aquí no hay, déjalo vacío)') + '.',
+    'Copia la cantidad tal cual la encuentres en cada fuente (traducida al español, sin convertir unidades). Si en una fuente no está, deja ese campo vacío. NO inventes ni deduzcas cantidades.',
+    'Si ves ingredientes que faltan en la lista, ponlos en "faltan".',
+    caption ? '\nDescripción del post:\n"""\n' + caption.slice(0, 6000) + '\n"""' : '',
+  ].join('\n');
+}
+
+// "1/2" → 0.5, "1,5" → 1.5, "1 1/2" → 1.5, "medio" → 0.5, "200 g" → 200
+export function numero(s) {
+  s = String(s || '').toLowerCase().replace(',', '.').trim();
+  if (!s) return null;
+  const pal = { medio: 0.5, media: 0.5, un: 1, una: 1, uno: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10, cuarto: 0.25 };
+  const vul = { '½': 0.5, '¼': 0.25, '¾': 0.75, '⅓': 1 / 3, '⅔': 2 / 3 };
+  let m = s.match(/(\d+)\s+(\d+)\/(\d+)/);
+  if (m) return +m[1] + m[2] / m[3];
+  m = s.match(/(\d+)\s*([½¼¾⅓⅔])/);
+  if (m) return +m[1] + vul[m[2]];
+  m = s.match(/(\d+)\/(\d+)/);
+  if (m) return m[1] / m[2];
+  m = s.match(/[½¼¾⅓⅔]/);
+  if (m) return vul[m[0]];
+  m = s.match(/\d+(\.\d+)?/);
+  if (m) return +m[0];
+  m = s.match(/\b(medio|media|una?|uno|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|cuarto)\b/);
+  return m ? pal[m[1]] : null;
+}
+
+// unidad básica para comparar: "gramos" → g, "cucharadas" → cda…
+export function unidadDe(s) {
+  s = String(s || '').toLowerCase();
+  if (/\b(kg|kilo)/.test(s)) return 'kg';
+  if (/\b(mg)\b/.test(s)) return 'mg';
+  if (/\b(g|gr|grs|gramos?)\b/.test(s)) return 'g';
+  if (/\b(ml|mililitros?)\b/.test(s)) return 'ml';
+  if (/\b(cl)\b/.test(s)) return 'cl';
+  if (/\b(l|litros?)\b/.test(s)) return 'l';
+  if (/cucharadita|\bcdta|\btsp/.test(s)) return 'cdta';
+  if (/cuchara|\bcda|\btbsp/.test(s)) return 'cda';
+  if (/taza|\bcups?\b/.test(s)) return 'taza';
+  if (/\b(oz|onzas?)\b/.test(s)) return 'oz';
+  return '';
+}
+
+function igual(a, b) {
+  const na = numero(a), nb = numero(b);
+  if (na == null || nb == null) return na === nb && String(a).trim().toLowerCase() === String(b).trim().toLowerCase();
+  const ua = unidadDe(a), ub = unidadDe(b);
+  if (ua && ub && ua !== ub) return false;
+  return Math.abs(na - nb) <= Math.max(na, nb) * 0.05;
+}
+
+// Junta la receta con lo que ha encontrado el revisor y marca las dudas.
+export function cruzar(rec, rev) {
+  const porN = new Map(((rev && rev.ingredientes) || []).map(x => [+x.n, x]));
+  let dudas = 0;
+  rec.ingredientes = rec.ingredientes.map((ing, k) => {
+    const v = porN.get(k + 1);
+    if (!v) return ing;
+    const fuentes = {};
+    for (const f of ['voz', 'pantalla', 'descripcion']) { const x = String(v[f] || '').trim(); if (x && numero(x) != null) fuentes[f] = x; }
+    const vals = Object.values(fuentes);
+    const nuestra = [ing.cantidad, ing.unidad].filter(Boolean).join(' ');
+    let motivo = '';
+    if (vals.length > 1 && vals.some(x => !igual(x, vals[0]))) {
+      motivo = 'no coinciden: ' + Object.entries(fuentes).map(([f, x]) => ({ voz: 'se dice', pantalla: 'en pantalla', descripcion: 'en la descripción' })[f] + ' ' + x).join(', ');
+    } else if (ing.cantidad && vals.length && !igual(nuestra, vals[0])) {
+      motivo = 'la primera lectura puso ' + nuestra + ' pero la revisión encuentra ' + vals[0];
+    } else if (ing.cantidad && !vals.length) {
+      motivo = 'la revisión no encuentra esta cantidad en el vídeo ni en la descripción';
+    } else if (!ing.cantidad && vals.length) {
+      // la primera pasada no la vio y la revisión sí, en una sola fuente o en varias que coinciden
+      const n = numero(vals[0]);
+      ing.cantidad = String(n);
+      ing.unidad = ing.unidad || vals[0].replace(/^[\d\s.,/½¼¾⅓⅔]+/, '').trim();
+      if (vals.length === 1) motivo = 'solo aparece ' + ({ voz: 'dicha en voz alta', pantalla: 'escrita en pantalla', descripcion: 'en la descripción' })[Object.keys(fuentes)[0]];
+    }
+    const out = { ...ing, fuentes: Object.keys(fuentes) };
+    if (motivo) { out.duda = motivo; dudas++; }
+    return out;
+  });
+  const faltan = ((rev && rev.faltan) || []).map(x => String(x).trim()).filter(Boolean);
+  if (faltan.length) rec.notas = [rec.notas, 'La revisión cree que también se usa: ' + faltan.join(', ') + '. Compruébalo en el vídeo.'].filter(Boolean).join('\n');
+  rec.verificada = true;
+  rec.dudas = dudas;
+  return rec;
 }
 
 export function limpiar(r) {
