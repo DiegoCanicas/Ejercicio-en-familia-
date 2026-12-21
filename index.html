@@ -541,14 +541,15 @@ html.cy .b.danger{background:var(--red);color:#fff}
 .agadd svg{width:28px;height:28px}
 .agstrip{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;position:sticky;top:60px;z-index:3;background:#3d0912;border:1px solid var(--line);margin-bottom:6px}
 .agstrip button{display:flex;flex-direction:column;align-items:center;padding:6px 0;font-size:11px;color:var(--mute);min-height:48px;letter-spacing:.08em}
-.agstrip b{font-size:16px;color:var(--cream);width:32px;height:32px;display:grid;place-content:center;clip-path:var(--cut);margin-top:2px}
+.agstrip b{font-size:16px;color:var(--cream);width:32px;height:32px;display:grid;place-content:center;clip-path:var(--cut);margin-top:2px;transition:background-color .25s ease,color .25s ease}
 .agstrip .today b{color:var(--gold)}
 .agstrip .sel b{background:var(--cream);color:#3d0912}
 .agstrip .today.sel b{background:var(--gold)}
 .agdt{margin:4px 2px 8px;font-size:16px;color:var(--cream);letter-spacing:.06em;text-transform:uppercase}
 .agday{display:grid;grid-template-columns:48px 1fr;background:rgba(0,0,0,.22);border:1px solid var(--line);margin-bottom:90px}
 .agday .agtimes span{font-size:11px}
-.agdcol{position:relative;border-left:1px solid var(--line)}
+.agclip{overflow:hidden;border-left:1px solid var(--line);touch-action:pan-y}
+.agdcol{position:relative;will-change:transform}
 .agslot{display:block;width:100%;height:var(--rh);border-top:1px solid rgba(246,237,217,.05);box-sizing:border-box}
 .agslot.h{border-top-color:rgba(246,237,217,.14)}
 .agslot:active{background:rgba(246,237,217,.08)}
@@ -1500,15 +1501,18 @@ function vAgenda(){
  <div class="agleg">${AG_CATS.map(c=>`<span style="--c:${c.c}"><i></i>${c.n}</span>`).join('')}</div>
  <button class="agadd" id="agAdd" aria-label="Añadir plan">${IC.plus}</button>`;
 }
+function agColHtml(pid,date){
+ let slots='';for(let m=AG0;m<AG1;m+=30)slots+=`<button class="agslot${m%60?'':' h'}" data-agslot="${m}" aria-label="Añadir plan a las ${hm(m)}"></button>`;
+ return slots+agLanes(agOn(pid,date)).map(({b,i,n})=>`<button class="agb" data-agb="${esc(b.o.id)}" style="--c:${agCat(b.cat).c};top:${agY(b.s,AGRD)}px;height:${agY(b.e,AGRD)-agY(b.s,AGRD)-2}px;left:${i*100/n}%;width:calc(${100/n}% - 2px)"><b>${esc(b.t)}</b><small>${hm(b.o.s)}–${hm(b.o.e)} · ${agCat(b.cat).n}${b.rep?' · ↻':''}</small></button>`).join('')+agNow(date,AGRD);
+}
+const agStripHtml=()=>{const today=ymd(new Date());return agDays(AGW).map(d=>`<button data-agday="${d}" class="${d===today?'today':''}${d===AGD?' sel':''}" aria-pressed="${d===AGD}">${AG_WD[agWd(d)]}<b>${agDate(d).getDate()}</b></button>`).join('')};
+const agTitle=()=>{const dd=agDate(AGD);return `${AG_WN[agWd(AGD)]} ${dd.getDate()} de ${AG_MN[dd.getMonth()]}`};
 function vAgDay(){
  const p=person();if(!p)return vProfiles();
  if(!AGD)AGD=ymd(new Date());
- const days=agDays(AGW),today=ymd(new Date()),H=agY(AG1,AGRD),dd=agDate(AGD);
- let slots='';for(let m=AG0;m<AG1;m+=30)slots+=`<button class="agslot${m%60?'':' h'}" data-agslot="${m}" aria-label="Añadir plan a las ${hm(m)}"></button>`;
- const bl=agLanes(agOn(p.id,AGD)).map(({b,i,n})=>`<button class="agb" data-agb="${esc(b.o.id)}" style="--c:${agCat(b.cat).c};top:${agY(b.s,AGRD)}px;height:${agY(b.e,AGRD)-agY(b.s,AGRD)-2}px;left:${i*100/n}%;width:calc(${100/n}% - 2px)"><b>${esc(b.t)}</b><small>${hm(b.o.s)}–${hm(b.o.e)} · ${agCat(b.cat).n}${b.rep?' · ↻':''}</small></button>`).join('');
- return `<div class="agstrip">${days.map(d=>`<button data-agday="${d}" class="${d===today?'today':''}${d===AGD?' sel':''}" aria-pressed="${d===AGD}">${AG_WD[agWd(d)]}<b>${agDate(d).getDate()}</b></button>`).join('')}</div>
- <div class="agdt">${AG_WN[agWd(AGD)]} ${dd.getDate()} de ${AG_MN[dd.getMonth()]}</div>
- <div class="agday" id="agDayG">${agTimes(AGRD,60)}<div class="agdcol" style="--rh:${AGRD}px;height:${H}px">${slots}${bl}${agNow(AGD,AGRD)}</div></div>
+ return `<div class="agstrip" id="agStrip">${agStripHtml()}</div>
+ <div class="agdt" id="agDt">${agTitle()}</div>
+ <div class="agday" id="agDayG">${agTimes(AGRD,60)}<div class="agclip"><div class="agdcol" id="agCol" style="--rh:${AGRD}px;height:${agY(AG1,AGRD)}px">${agColHtml(p.id,AGD)}</div></div></div>
  <button class="agadd" id="agAdd" aria-label="Añadir plan">${IC.plus}</button>`;
 }
 /* abrir un día: crece desde su columna, como el calendario del iPhone; al volver, se encoge hacia ella */
@@ -1532,14 +1536,43 @@ function agScroll(){
  let m=AGD===ymd(n)?n.getHours()*60+n.getMinutes()-60:l.length?l[0].s-30:8*60;m=Math.max(AG0,Math.min(m,AG1-6*60));
  window.scrollTo(0,Math.max(0,g.getBoundingClientRect().top+scrollY-120+agY(m,AGRD)));
 }
-function agSwipe(){ // deslizar a los lados en el día: día anterior / siguiente
- let x0=null,y0=0;
- document.addEventListener('touchstart',e=>{x0=view==='agday'&&!document.querySelector('.sheet')?e.touches[0].clientX:null;y0=e.touches[0].clientY},{passive:true});
- document.addEventListener('touchend',e=>{if(x0==null)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;
-  if(Math.abs(dx)<70||Math.abs(dy)>Math.abs(dx)*.6)return;const d=agDate(AGD);d.setDate(d.getDate()+(dx<0?1:-1));agPick(ymd(d),dx<0?1:-1)},{passive:true});
+/* cambiar de día deslizando: la columna sigue al dedo y, al soltar, sale hacia un lado y entra el día nuevo por el otro.
+   La tira de días de arriba no se redibuja: solo se desplaza la marca del día elegido (y cambia de semana con un fundido) */
+const AGEASE='cubic-bezier(.22,.8,.3,1)';
+function agSwipe(){
+ let x0=null,y0=0,dx=0,lock=null,col=null;
+ document.addEventListener('touchstart',e=>{x0=null;if(view!=='agday'||document.querySelector('.sheet')||AGBUSY)return;col=$('agCol');if(!col||!e.target.closest('#agDayG'))return;x0=e.touches[0].clientX;y0=e.touches[0].clientY;dx=0;lock=null},{passive:true});
+ document.addEventListener('touchmove',e=>{if(x0==null)return;const t=e.touches[0],mx=t.clientX-x0,my=t.clientY-y0;
+  if(!lock){if(Math.abs(mx)<8&&Math.abs(my)<8)return;lock=Math.abs(mx)>Math.abs(my)?'x':'y'}
+  if(lock!=='x')return;dx=mx;col.style.transition='none';col.style.transform=`translateX(${dx}px)`;col.style.opacity=String(1-Math.min(.5,Math.abs(dx)/col.offsetWidth*.7))},{passive:true});
+ const end=()=>{if(x0==null)return;x0=null;if(lock!=='x'||!col)return;
+  const w=col.offsetWidth;
+  if(Math.abs(dx)>Math.min(80,w*.22)){const d=agDate(AGD);d.setDate(d.getDate()+(dx<0?1:-1));agPick(ymd(d),dx<0?1:-1,dx)}
+  else{col.style.transition=`transform .22s ${AGEASE},opacity .22s`;col.style.transform='';col.style.opacity=''}};
+ document.addEventListener('touchend',end,{passive:true});document.addEventListener('touchcancel',end,{passive:true});
 }
 agSwipe();
-function agPick(d,dir){AGD=d;AGW=agWeekOf(d);const y=scrollY;render();window.scrollTo(0,y);const g=$('agDayG');if(g&&dir)fx(g,[{opacity:.3,transform:`translateX(${dir*24}px)`},{opacity:1,transform:'none'}],{duration:200,easing:'ease-out'})}
+let AGBUSY=false;
+function agPick(d,dir,from){
+ if(d===AGD)return;
+ const col=$('agCol');if(!col||calm()){AGD=d;AGW=agWeekOf(d);const y=scrollY;render();window.scrollTo(0,y);return}
+ dir=dir||Math.sign(agDate(d)-agDate(AGD));AGBUSY=true;
+ const w=col.offsetWidth,newWeek=agWeekOf(d)!==AGW;
+ AGD=d;AGW=agWeekOf(d);saveNav();
+ /* marca de la tira y título, sin redibujar */
+ const st=$('agStrip');
+ if(newWeek&&st){st.style.transition='opacity .14s';st.style.opacity='0';setTimeout(()=>{st.innerHTML=agStripHtml();st.style.opacity='1'},140)}
+ else if(st)st.querySelectorAll('[data-agday]').forEach(b=>{const on=b.dataset.agday===d;b.classList.toggle('sel',on);b.setAttribute('aria-pressed',on)});
+ const dt=$('agDt');if(dt)dt.textContent=agTitle();
+ /* sale el día de antes */
+ col.style.transition=`transform .16s ease-in,opacity .16s ease-in`;col.style.transform=`translateX(${-dir*w*.6}px)`;col.style.opacity='0';
+ setTimeout(()=>{
+  col.innerHTML=agColHtml(cur,d);
+  col.style.transition='none';col.style.transform=`translateX(${dir*w*.6}px)`;col.style.opacity='0';void col.offsetWidth;
+  col.style.transition=`transform .26s ${AGEASE},opacity .2s ease-out`;col.style.transform='';col.style.opacity='';
+  setTimeout(()=>{AGBUSY=false;col.style.transition=''},270);
+ },160);
+}
 function agTimeOpts(sel,from,to){let h='';for(let m=from;m<=to;m+=30)h+=`<option value="${m}"${m===sel?' selected':''}>${hm(m)}</option>`;return h}
 /* ficha de un plan: nuevo (b sin id) o editar. date = día en el que se ha tocado */
 function agEdit(b,date){
