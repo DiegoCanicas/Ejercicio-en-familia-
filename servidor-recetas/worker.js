@@ -313,13 +313,13 @@ async function llamarGemini(env, parts, schema) {
     generationConfig: { responseMimeType: 'application/json', responseSchema: schema, temperature: 0 },
   };
   let r, j;
-  for (let i = 0; i < 2; i++) {
+  for (let i = 0; i < 4; i++) {
     r = await fetch(G + '/v1beta/models/' + env.GEMINI_MODEL + ':generateContent', {
       method: 'POST', headers: { 'x-goog-api-key': env.GEMINI_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body),
     });
     j = await r.json().catch(() => ({}));
-    if (r.status !== 503 && r.status !== 500) break;
-    await new Promise(res => setTimeout(res, 3000));
+    if (r.status !== 503 && r.status !== 500 && r.status !== 429) break;
+    if (i < 3) await new Promise(res => setTimeout(res, [3000, 6000, 10000][i])); // Gemini saturado: esperar un poco más cada vez
   }
   if (!r.ok) throw new Error('gemini ' + r.status + ' ' + String((j.error && (j.error.status + ': ' + j.error.message)) || '').slice(0, 300));
   const txt = (((j.candidates || [])[0] || {}).content || {}).parts?.map(p => p.text || '').join('') || '';
