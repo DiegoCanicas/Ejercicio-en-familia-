@@ -1,0 +1,90 @@
+{
+  "ok": true,
+  "plat": "youtube",
+  "receta": {
+    "titulo": "Tortitas fáciles",
+    "raciones": "4 a 6 personas",
+    "tiempo": "20 min",
+    "ingredientes": [
+      {
+        "cantidad": "2",
+        "unidad": "tazas (250 g)",
+        "nombre": "harina de trigo común",
+        "nota": ""
+      },
+      {
+        "cantidad": "3",
+        "unidad": "cucharadas",
+        "nombre": "azúcar",
+        "nota": ""
+      },
+      {
+        "cantidad": "4",
+        "unidad": "cucharaditas",
+        "nombre": "levadura química",
+        "nota": "doble de lo habitual para que queden altas y esponjosas"
+      },
+      {
+        "cantidad": "1",
+        "unidad": "cucharadita",
+        "nombre": "sal",
+        "nota": ""
+      },
+      {
+        "cantidad": "1/2",
+        "unidad": "cucharadita",
+        "nombre": "bicarbonato sódico",
+        "nota": "aporta un toque ácido y ayuda al tostado"
+      },
+      {
+        "cantidad": "2",
+        "unidad": "unidades",
+        "nombre": "huevos",
+        "nota": ""
+      },
+      {
+        "cantidad": "1/4",
+        "unidad": "taza (60 ml)",
+        "nombre": "aceite vegetal",
+        "nota": ""
+      },
+      {
+        "cantidad": "1 1/2",
+        "unidad": "tazas (360 ml)",
+        "nombre": "leche",
+        "nota": ""
+      },
+      {
+        "cantidad": "1/2",
+        "unidad": "cucharadita",
+        "nombre": "extracto de vainilla",
+        "nota": ""
+      },
+      {
+        "cantidad": "1/2",
+        "unidad": "cucharadita",
+        "nombre": "aceite vegetal",
+        "nota": "para engrasar la plancha"
+      }
+    ],
+    "pasos": [
+      "En un bol grande, mezclar la harina de trigo, el azúcar, la levadura química, la sal y el bicarbonato sódico.",
+      "En otro bol, batir los huevos junto con el aceite vegetal.",
+      "Añadir la leche y el extracto de vainilla al bol de los ingredientes húmedos y remover bien.",
+      "Verter los ingredientes húmedos sobre el bol de la mezcla seca. Remover ligeramente con unas varillas sin batir en exceso para conservar los grumos y conseguir una masa espesa que dé lugar a tortitas altas.",
+      "Dejar reposar la masa durante 10 minutos para que la harina se hidrate.",
+      "Calentar una plancha o sartén antiadherente a 175 °C (350 °F). Engrasar ligeramente con 1/2 cucharadita de aceite vegetal y retirar el exceso con papel de cocina para evitar pozos de grasa.",
+      "Verter porciones de masa (aproximadamente 1/4 de taza o con una cuchara de helado con muelle) sobre la plancha caliente, formando círculos de unos 10 cm.",
+      "Cocinar las tortitas durante 2 a 3 minutos por el primer lado hasta que se vean ligeramente asentadas en los bordes y doradas.",
+      "Dar la vuelta a las tortitas con una espátula bajándola bien a la superficie y cocinar durante 1 o 2 minutos por el segundo lado.",
+      "Repetir el proceso con el resto de la masa.",
+      "Opcionalmente, mantener las tortitas calientes en el horno precalentado a 200 °C (400 °F) sobre una rejilla antes de servir.",
+      "Servir acompañadas de sirope de arce o mantequilla compuesta de almendra y naranja."
+    ],
+    "notas": "No remover demasiado la masa para que no quede demasiado líquida; los pequeños grumos ayudan a que la tortita quede espesa y alta. Engrasar la plancha retirando el exceso con papel de cocina evita que queden marcas irregulares.\nNo se ha podido hacer la segunda comprobación de cantidades: revísalas con el vídeo.",
+    "verificada": false,
+    "errorVerificacion": "gemini 503 UNAVAILABLE: This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later."
+  },
+  "enlace": "https://www.youtube.com/watch?v=Lm2dq55phHo",
+  "segundos": 45
+}
