@@ -1,0 +1,30 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'com.diegocanicas.entreno'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'com.diegocanicas.entreno'
+        minSdk 26
+        targetSdk 34 // 35 obliga a dibujar bajo la barra de estado
+        versionCode 5
+        versionName '0.5-prueba'
+    }
+    signingConfigs {
+        release {
+            storeFile file(System.getenv('KEYSTORE_FILE') ?: 'none')
+            storePassword System.getenv('KEYSTORE_PASS')
+            keyAlias 'entreno'
+            keyPassword System.getenv('KEYSTORE_PASS')
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (System.getenv('KEYSTORE_FILE')) signingConfig signingConfigs.release // si no, sale sin firmar y se firma aparte
+        }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+
+dependencies { implementation 'androidx.webkit:webkit:1.12.1' }

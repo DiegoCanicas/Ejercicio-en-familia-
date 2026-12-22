@@ -1606,7 +1606,7 @@ function agEdit(b,date){
   if(!doc.rep)delete doc.rep;
   try{await put('ags',doc);local('ags',doc)}catch(e){return toast('No se pudo guardar')}
   if(view==='agday'&&d!==AGD)AGD=d;
-  toast(old?'Plan guardado':'Plan añadido');done();
+  done();
  };
  if(old)$('agX').onclick=async()=>{
   let all=true;
