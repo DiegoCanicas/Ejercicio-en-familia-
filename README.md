@@ -1,4 +1,4 @@
-# Entreno en familia
+# Nerve
 
 App web instalable (PWA) para anotar los entrenamientos de fuerza y movilidad de la familia.
 Los datos se guardan en Firebase Firestore (configuración en `firebase-config.js`).
