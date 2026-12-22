@@ -7,6 +7,9 @@
   if (!A || window.__entrenoPuente) return;
   window.__entrenoPuente = true;
 
+  // App abierta de cero (quitada de recientes): olvidar la pantalla donde se quedó para entrar en perfiles
+  try { if (A.inicioLimpio()) localStorage.removeItem('fam-nav'); } catch (e) {}
+
   // Permiso de notificaciones: el de Android
   var waiting = [];
   window.__entrenoPermiso = function (p) { var w = waiting; waiting = []; w.forEach(function (f) { f(p); }); };

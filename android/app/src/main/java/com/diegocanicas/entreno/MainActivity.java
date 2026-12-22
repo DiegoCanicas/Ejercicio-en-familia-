@@ -39,6 +39,15 @@ public class MainActivity extends Activity {
     private WebView web;
     private String puente;
     private boolean puenteTemprano = false;
+    private volatile boolean empezarEnPerfiles = false;
+    private boolean visto = false;
+
+    private void aparecer() {
+        if (visto) return;
+        visto = true;
+        web.animate().alpha(1f).setDuration(300).start();
+        getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0xFF6B1424));
+    }
 
     @Override
     protected void onCreate(Bundle b) {
@@ -46,7 +55,11 @@ public class MainActivity extends Activity {
         Rest.channels(this);
         puente = leerPuente();
 
+        // Entrada suave: fondo granate con la mascota (el de la ventana) y la web aparece con un fundido
+        // cuando ya tiene algo pintado, en vez de una pantalla negra.
         web = new WebView(this);
+        web.setBackgroundColor(0xFF6B1424);
+        web.setAlpha(0f);
         setContentView(web);
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
@@ -68,6 +81,12 @@ public class MainActivity extends Activity {
             }
 
             @Override
+            public void onPageCommitVisible(WebView v, String url) { aparecer(); }
+
+            @Override
+            public void onPageFinished(WebView v, String url) { aparecer(); }
+
+            @Override
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
                 Uri u = r.getUrl();
                 if (HOST.equals(u.getHost())) return false;
@@ -76,6 +95,9 @@ public class MainActivity extends Activity {
             }
         });
 
+        // Abierta de cero (p. ej. tras quitarla de recientes): la web empieza en perfiles.
+        // Si Android la cerró por su cuenta, vuelve con estado guardado (b != null) y sigue donde estaba.
+        empezarEnPerfiles = (b == null);
         if (b != null) web.restoreState(b);
         else web.loadUrl(URL);
     }
@@ -111,6 +133,9 @@ public class MainActivity extends Activity {
     }
 
     class Puente {
+        /** true solo la primera vez tras abrir la app de cero */
+        @JavascriptInterface public boolean inicioLimpio() { boolean r = empezarEnPerfiles; empezarEnPerfiles = false; return r; }
+
         @JavascriptInterface public String permission() { return permiso(); }
 
         @JavascriptInterface public void requestPermission() {

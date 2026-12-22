@@ -2,7 +2,7 @@
 <resources>
     <color name="granate">#6b1424</color>
     <style name="Tema" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">@color/granate</item>
+        <item name="android:windowBackground">@drawable/fondo_inicio</item>
         <item name="android:statusBarColor">@color/granate</item>
         <item name="android:navigationBarColor">@color/granate</item>
         <item name="android:colorAccent">#d4a537</item>
