@@ -6,6 +6,6 @@
         <item name="android:navigationBarColor">@color/granate</item>
         <item name="android:colorAccent">#d4a537</item>
         <item name="android:windowSplashScreenBackground">@color/granate</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/inicio_sistema</item>
     </style>
 </resources>

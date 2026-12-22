@@ -55,7 +55,7 @@ public class MainActivity extends Activity {
         Rest.channels(this);
         puente = leerPuente();
 
-        // Entrada suave: fondo granate con la mascota (el de la ventana) y la web aparece con un fundido
+        // Entrada suave: fondo granate con la mancuerna (el de la ventana) y la web aparece con un fundido
         // cuando ya tiene algo pintado, en vez de una pantalla negra.
         web = new WebView(this);
         web.setBackgroundColor(0xFF6B1424);
