@@ -10,6 +10,17 @@
   // App abierta de cero (quitada de recientes): olvidar la pantalla donde se quedó para entrar en perfiles
   try { if (A.inicioLimpio()) localStorage.removeItem('fam-nav'); } catch (e) {}
 
+  // Botón atrás del móvil: Android llama aquí y la app hace lo mismo que con su propia flecha
+  // (cierra la ventana o menú de encima o vuelve a la pantalla anterior), sin depender del historial
+  // del visor, que a veces se saltaba pasos y sacaba de la app. Devuelve 'salir' en la pantalla de perfiles.
+  window.__entrenoAtras = function () {
+    var hecho = false, ps = history.pushState;
+    history.pushState = function () { hecho = true; return ps.apply(history, arguments); };
+    try { window.dispatchEvent(new PopStateEvent('popstate', { state: null })); } catch (e) {}
+    finally { history.pushState = ps; }
+    return hecho ? 'ok' : 'salir';
+  };
+
   // Permiso de notificaciones: el de Android
   var waiting = [];
   window.__entrenoPermiso = function (p) { var w = waiting; waiting = []; w.forEach(function (f) { f(p); }); };

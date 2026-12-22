@@ -112,10 +112,17 @@ public class MainActivity extends Activity {
     @Override protected void onResume() { super.onResume(); visible = true; web.onResume(); Rest.cancelFin(this); }
     @Override protected void onPause() { visible = false; web.onPause(); super.onPause(); }
 
+    private long salirAt = 0;
+
     @Override
     public void onBackPressed() {
-        if (web.canGoBack()) web.goBack();
-        else moveTaskToBack(true);
+        // Atrás del móvil = flecha de la app. En perfiles, la app avisa y el segundo atrás sale.
+        web.evaluateJavascript("window.__entrenoAtras?__entrenoAtras():'salir'", r -> {
+            if (r != null && r.contains("ok")) return;
+            long now = System.currentTimeMillis();
+            if (now - salirAt < 2500) { salirAt = 0; moveTaskToBack(true); }
+            else salirAt = now;
+        });
     }
 
     @Override
