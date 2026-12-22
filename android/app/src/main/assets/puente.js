@@ -10,17 +10,14 @@
   // App abierta de cero (quitada de recientes): olvidar la pantalla donde se quedó para entrar en perfiles
   try { if (A.inicioLimpio()) localStorage.removeItem('fam-nav'); } catch (e) {}
 
-  // Avisar a Android cuando la web cambia su pantalla de carga por una de verdad (perfiles), ya con sus fotos:
-  // hasta entonces deja puesta la mancuerna del arranque
-  function cargada() {
-    var v = document.getElementById('view');
-    return v && v.children.length && !v.querySelector('.splash');
-  }
-  function avisar() {
-    var fotos = [].map.call(document.querySelectorAll('#view img'), function (i) { return i.decode ? i.decode().catch(function () {}) : 0; });
-    Promise.race([Promise.all(fotos), new Promise(function (r) { setTimeout(r, 600); })]).then(function () { try { A.listo(); } catch (e) {} });
-  }
-  var mira = new MutationObserver(function () { if (cargada()) { mira.disconnect(); avisar(); } });
+  // Arranque: poner el círculo de la carga en el mismo sitio que el de Android y avisar en cuanto la web
+  // tenga algo que enseñar. Android retira entonces el suyo y llama a __introYa (la mancuerna se monta).
+  var dy = null;
+  var mira = new MutationObserver(function () {
+    var r = document.documentElement, v = document.getElementById('view');
+    if (r && dy === null) { dy = A.centro ? A.centro() : 0; r.style.setProperty('--dy', dy + 'px'); }
+    if (v && v.children.length) { mira.disconnect(); setTimeout(function () { try { A.listo(); } catch (e) {} }, 0); }
+  });
   mira.observe(document, { childList: true, subtree: true });
 
   // Botón atrás del móvil: Android llama aquí y la app hace lo mismo que con su propia flecha

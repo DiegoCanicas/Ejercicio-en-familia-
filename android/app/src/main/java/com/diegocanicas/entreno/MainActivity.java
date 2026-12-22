@@ -44,7 +44,7 @@ public class MainActivity extends Activity {
     private boolean listo = false, visto = false;
     private View arranque; // pantalla de arranque de Android 12+, que se deja puesta encima hasta que la web esté lista
 
-    /** La web ya enseña una pantalla de verdad (no la de carga): esperar a que esté dibujada y descubrirla. */
+    /** La web ya tiene su primera pantalla: esperar a que esté dibujada y descubrirla. */
     private void listo() {
         if (listo) return;
         listo = true;
@@ -54,7 +54,7 @@ public class MainActivity extends Activity {
         web.postDelayed(this::aparecer, 500); // por si ese aviso no llega
     }
 
-    /** Un solo fundido: la mancuerna del arranque no se mueve ni se quita hasta que la web la ha tapado del todo. */
+    /** Un solo fundido: el círculo del arranque no se quita hasta que la web, con el mismo círculo en el mismo sitio, lo ha tapado. */
     private void aparecer() {
         if (visto) return;
         visto = true;
@@ -62,8 +62,11 @@ public class MainActivity extends Activity {
             web.setAlpha(1f);
             limpiarFondo();
             quitarArranque();
-        } else web.animate().alpha(1f).setDuration(250).withEndAction(this::limpiarFondo).start();
+        } else web.animate().alpha(1f).setDuration(150).withEndAction(() -> { limpiarFondo(); montar(); }).start();
     }
+
+    /** Ya no hay nada encima: la web empieza a montar la mancuerna píxel a píxel. */
+    private void montar() { web.evaluateJavascript("window.__introYa&&__introYa()", null); }
 
     private void limpiarFondo() {
         getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0xFF6B1424));
@@ -72,7 +75,7 @@ public class MainActivity extends Activity {
     private void quitarArranque() {
         View v = arranque;
         arranque = null;
-        v.animate().alpha(0f).setDuration(250).withEndAction(() -> Arranque.quitar(v)).start();
+        v.animate().alpha(0f).setDuration(150).withEndAction(() -> { Arranque.quitar(v); montar(); }).start();
     }
 
     /** Aparte para que Android anterior a 12 no cargue estas clases. */
@@ -93,8 +96,8 @@ public class MainActivity extends Activity {
         Rest.channels(this);
         puente = leerPuente();
 
-        // Entrada sin parpadeo: la mancuerna del arranque se queda fija hasta que la web avisa (puente.js)
-        // de que ya enseña perfiles; si tarda (sin cobertura), a los 3 s se ve la carga de la web.
+        // Entrada sin parpadeo: el círculo del arranque se queda fijo hasta que la web avisa (puente.js)
+        // de que ya tiene el suyo pintado; si tarda (sin cobertura), a los 3 s se descubre igual.
         if (Build.VERSION.SDK_INT >= 31) Arranque.retener(this);
         web = new WebView(this);
         web.setBackgroundColor(0xFF6B1424);
@@ -177,7 +180,15 @@ public class MainActivity extends Activity {
         /** true solo la primera vez tras abrir la app de cero */
         @JavascriptInterface public boolean inicioLimpio() { boolean r = empezarEnPerfiles; empezarEnPerfiles = false; return r; }
 
-        /** La web ya ha quitado su pantalla de carga */
+        /** Cuánto (en dp) hay que mover el centro de la web para que caiga en el centro de la pantalla, como el arranque */
+        @JavascriptInterface public float centro() {
+            if (Build.VERSION.SDK_INT < 30) return 0;
+            android.graphics.Insets b = getWindowManager().getCurrentWindowMetrics().getWindowInsets().getInsetsIgnoringVisibility(
+                    android.view.WindowInsets.Type.systemBars() | android.view.WindowInsets.Type.displayCutout());
+            return (b.bottom - b.top) / 2f / getResources().getDisplayMetrics().density;
+        }
+
+        /** La web ya tiene su primera pantalla */
         @JavascriptInterface public void listo() { runOnUiThread(MainActivity.this::listo); }
 
         @JavascriptInterface public String permission() { return permiso(); }
