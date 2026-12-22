@@ -13,6 +13,7 @@ import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.provider.MediaStore;
 import android.util.Base64;
+import android.view.View;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
@@ -40,13 +41,53 @@ public class MainActivity extends Activity {
     private String puente;
     private boolean puenteTemprano = false;
     private volatile boolean empezarEnPerfiles = false;
-    private boolean visto = false;
+    private boolean listo = false, visto = false;
+    private View arranque; // pantalla de arranque de Android 12+, que se deja puesta encima hasta que la web esté lista
 
+    /** La web ya tiene su primera pantalla: esperar a que esté dibujada y descubrirla. */
+    private void listo() {
+        if (listo) return;
+        listo = true;
+        web.postVisualStateCallback(1, new WebView.VisualStateCallback() {
+            @Override public void onComplete(long id) { aparecer(); }
+        });
+        web.postDelayed(this::aparecer, 500); // por si ese aviso no llega
+    }
+
+    /** Un solo fundido: el círculo del arranque no se quita hasta que la web, con el mismo círculo en el mismo sitio, lo ha tapado. */
     private void aparecer() {
         if (visto) return;
         visto = true;
-        web.animate().alpha(1f).setDuration(300).start();
+        if (arranque != null) {
+            web.setAlpha(1f);
+            limpiarFondo();
+            quitarArranque();
+        } else web.animate().alpha(1f).setDuration(150).withEndAction(() -> { limpiarFondo(); montar(); }).start();
+    }
+
+    /** Ya no hay nada encima: la web empieza a montar la mancuerna píxel a píxel. */
+    private void montar() { web.evaluateJavascript("window.__introYa&&__introYa()", null); }
+
+    private void limpiarFondo() {
         getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0xFF6B1424));
+    }
+
+    private void quitarArranque() {
+        View v = arranque;
+        arranque = null;
+        v.animate().alpha(0f).setDuration(150).withEndAction(() -> { Arranque.quitar(v); montar(); }).start();
+    }
+
+    /** Aparte para que Android anterior a 12 no cargue estas clases. */
+    @android.annotation.TargetApi(31)
+    private static class Arranque {
+        static void retener(MainActivity a) {
+            a.getSplashScreen().setOnExitAnimationListener(v -> {
+                a.arranque = v;
+                if (a.visto) a.quitarArranque();
+            });
+        }
+        static void quitar(View v) { ((android.window.SplashScreenView) v).remove(); }
     }
 
     @Override
@@ -55,11 +96,13 @@ public class MainActivity extends Activity {
         Rest.channels(this);
         puente = leerPuente();
 
-        // Entrada suave: fondo granate con la mancuerna (el de la ventana) y la web aparece con un fundido
-        // cuando ya tiene algo pintado, en vez de una pantalla negra.
+        // Entrada sin parpadeo: el círculo del arranque se queda fijo hasta que la web avisa (puente.js)
+        // de que ya tiene el suyo pintado; si tarda (sin cobertura), a los 3 s se descubre igual.
+        if (Build.VERSION.SDK_INT >= 31) Arranque.retener(this);
         web = new WebView(this);
         web.setBackgroundColor(0xFF6B1424);
-        web.setAlpha(0f);
+        web.setAlpha(0.01f); // con 0 Android no la dibuja y no estaría preparada al descubrirla
+        web.postDelayed(this::listo, 3000);
         setContentView(web);
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
@@ -79,12 +122,6 @@ public class MainActivity extends Activity {
             public void onPageStarted(WebView v, String url, android.graphics.Bitmap f) {
                 if (!puenteTemprano) v.evaluateJavascript(puente, null);
             }
-
-            @Override
-            public void onPageCommitVisible(WebView v, String url) { aparecer(); }
-
-            @Override
-            public void onPageFinished(WebView v, String url) { aparecer(); }
 
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
@@ -142,6 +179,17 @@ public class MainActivity extends Activity {
     class Puente {
         /** true solo la primera vez tras abrir la app de cero */
         @JavascriptInterface public boolean inicioLimpio() { boolean r = empezarEnPerfiles; empezarEnPerfiles = false; return r; }
+
+        /** Cuánto (en dp) hay que mover el centro de la web para que caiga en el centro de la pantalla, como el arranque */
+        @JavascriptInterface public float centro() {
+            if (Build.VERSION.SDK_INT < 30) return 0;
+            android.graphics.Insets b = getWindowManager().getCurrentWindowMetrics().getWindowInsets().getInsetsIgnoringVisibility(
+                    android.view.WindowInsets.Type.systemBars() | android.view.WindowInsets.Type.displayCutout());
+            return (b.bottom - b.top) / 2f / getResources().getDisplayMetrics().density;
+        }
+
+        /** La web ya tiene su primera pantalla */
+        @JavascriptInterface public void listo() { runOnUiThread(MainActivity.this::listo); }
 
         @JavascriptInterface public String permission() { return permiso(); }
 

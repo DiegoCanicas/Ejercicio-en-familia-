@@ -10,6 +10,16 @@
   // App abierta de cero (quitada de recientes): olvidar la pantalla donde se quedó para entrar en perfiles
   try { if (A.inicioLimpio()) localStorage.removeItem('fam-nav'); } catch (e) {}
 
+  // Arranque: poner el círculo de la carga en el mismo sitio que el de Android y avisar en cuanto la web
+  // tenga algo que enseñar. Android retira entonces el suyo y llama a __introYa (la mancuerna se monta).
+  var dy = null;
+  var mira = new MutationObserver(function () {
+    var r = document.documentElement, v = document.getElementById('view');
+    if (r && dy === null) { dy = A.centro ? A.centro() : 0; r.style.setProperty('--dy', dy + 'px'); }
+    if (v && v.children.length) { mira.disconnect(); setTimeout(function () { try { A.listo(); } catch (e) {} }, 0); }
+  });
+  mira.observe(document, { childList: true, subtree: true });
+
   // Botón atrás del móvil: Android llama aquí y la app hace lo mismo que con su propia flecha
   // (cierra la ventana o menú de encima o vuelve a la pantalla anterior), sin depender del historial
   // del visor, que a veces se saltaba pasos y sacaba de la app. Devuelve 'salir' en la pantalla de perfiles.
