@@ -10,6 +10,19 @@
   // App abierta de cero (quitada de recientes): olvidar la pantalla donde se quedó para entrar en perfiles
   try { if (A.inicioLimpio()) localStorage.removeItem('fam-nav'); } catch (e) {}
 
+  // Avisar a Android cuando la web cambia su pantalla de carga por una de verdad (perfiles), ya con sus fotos:
+  // hasta entonces deja puesta la mancuerna del arranque
+  function cargada() {
+    var v = document.getElementById('view');
+    return v && v.children.length && !v.querySelector('.splash');
+  }
+  function avisar() {
+    var fotos = [].map.call(document.querySelectorAll('#view img'), function (i) { return i.decode ? i.decode().catch(function () {}) : 0; });
+    Promise.race([Promise.all(fotos), new Promise(function (r) { setTimeout(r, 600); })]).then(function () { try { A.listo(); } catch (e) {} });
+  }
+  var mira = new MutationObserver(function () { if (cargada()) { mira.disconnect(); avisar(); } });
+  mira.observe(document, { childList: true, subtree: true });
+
   // Botón atrás del móvil: Android llama aquí y la app hace lo mismo que con su propia flecha
   // (cierra la ventana o menú de encima o vuelve a la pantalla anterior), sin depender del historial
   // del visor, que a veces se saltaba pasos y sacaba de la app. Devuelve 'salir' en la pantalla de perfiles.

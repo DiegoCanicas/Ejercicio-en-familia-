@@ -13,6 +13,7 @@ import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.provider.MediaStore;
 import android.util.Base64;
+import android.view.View;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
@@ -40,13 +41,50 @@ public class MainActivity extends Activity {
     private String puente;
     private boolean puenteTemprano = false;
     private volatile boolean empezarEnPerfiles = false;
-    private boolean visto = false;
+    private boolean listo = false, visto = false;
+    private View arranque; // pantalla de arranque de Android 12+, que se deja puesta encima hasta que la web esté lista
 
+    /** La web ya enseña una pantalla de verdad (no la de carga): esperar a que esté dibujada y descubrirla. */
+    private void listo() {
+        if (listo) return;
+        listo = true;
+        web.postVisualStateCallback(1, new WebView.VisualStateCallback() {
+            @Override public void onComplete(long id) { aparecer(); }
+        });
+        web.postDelayed(this::aparecer, 500); // por si ese aviso no llega
+    }
+
+    /** Un solo fundido: la mancuerna del arranque no se mueve ni se quita hasta que la web la ha tapado del todo. */
     private void aparecer() {
         if (visto) return;
         visto = true;
-        web.animate().alpha(1f).setDuration(300).start();
+        if (arranque != null) {
+            web.setAlpha(1f);
+            limpiarFondo();
+            quitarArranque();
+        } else web.animate().alpha(1f).setDuration(250).withEndAction(this::limpiarFondo).start();
+    }
+
+    private void limpiarFondo() {
         getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0xFF6B1424));
+    }
+
+    private void quitarArranque() {
+        View v = arranque;
+        arranque = null;
+        v.animate().alpha(0f).setDuration(250).withEndAction(() -> Arranque.quitar(v)).start();
+    }
+
+    /** Aparte para que Android anterior a 12 no cargue estas clases. */
+    @android.annotation.TargetApi(31)
+    private static class Arranque {
+        static void retener(MainActivity a) {
+            a.getSplashScreen().setOnExitAnimationListener(v -> {
+                a.arranque = v;
+                if (a.visto) a.quitarArranque();
+            });
+        }
+        static void quitar(View v) { ((android.window.SplashScreenView) v).remove(); }
     }
 
     @Override
@@ -55,11 +93,13 @@ public class MainActivity extends Activity {
         Rest.channels(this);
         puente = leerPuente();
 
-        // Entrada suave: fondo granate con la mancuerna (el de la ventana) y la web aparece con un fundido
-        // cuando ya tiene algo pintado, en vez de una pantalla negra.
+        // Entrada sin parpadeo: la mancuerna del arranque se queda fija hasta que la web avisa (puente.js)
+        // de que ya enseña perfiles; si tarda (sin cobertura), a los 3 s se ve la carga de la web.
+        if (Build.VERSION.SDK_INT >= 31) Arranque.retener(this);
         web = new WebView(this);
         web.setBackgroundColor(0xFF6B1424);
-        web.setAlpha(0f);
+        web.setAlpha(0.01f); // con 0 Android no la dibuja y no estaría preparada al descubrirla
+        web.postDelayed(this::listo, 3000);
         setContentView(web);
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
@@ -79,12 +119,6 @@ public class MainActivity extends Activity {
             public void onPageStarted(WebView v, String url, android.graphics.Bitmap f) {
                 if (!puenteTemprano) v.evaluateJavascript(puente, null);
             }
-
-            @Override
-            public void onPageCommitVisible(WebView v, String url) { aparecer(); }
-
-            @Override
-            public void onPageFinished(WebView v, String url) { aparecer(); }
 
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
@@ -142,6 +176,9 @@ public class MainActivity extends Activity {
     class Puente {
         /** true solo la primera vez tras abrir la app de cero */
         @JavascriptInterface public boolean inicioLimpio() { boolean r = empezarEnPerfiles; empezarEnPerfiles = false; return r; }
+
+        /** La web ya ha quitado su pantalla de carga */
+        @JavascriptInterface public void listo() { runOnUiThread(MainActivity.this::listo); }
 
         @JavascriptInterface public String permission() { return permiso(); }
 
