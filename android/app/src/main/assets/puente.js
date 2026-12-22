@@ -1,7 +1,7 @@
-// Puente entre la web de Entreno y la app de Android.
+// Puente entre la web de Nerve y la app de Android.
 // Se inyecta antes que el código de la página. La web no cambia: aquí se recogen
 // los avisos del descanso que la web manda a su ayudante (sw.js) y se pasan a Android,
-// que enseña su propia notificación (solo «Entreno», sin la dirección de la web).
+// que enseña su propia notificación (solo «Nerve», sin la dirección de la web).
 (function () {
   var A = window.EntrenoAndroid;
   if (!A || window.__entrenoPuente) return;
