@@ -1,5 +1,5 @@
 // Guarda la app en el móvil para que abra sin cobertura.
-const V = 'entreno-v54';
+const V = 'entreno-v55';
 const SHELL = ['./', 'index.html', 'firebase.js', 'firebase-config.js', 'manifest.webmanifest',
   'favicon.png', 'badge.png', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png',
   'img/perfiles/atleta.webp', 'img/perfiles/bailarina.webp', 'img/perfiles/fontanero.webp', 'img/perfiles/esqueleto.webp'];
