@@ -583,7 +583,8 @@ html.cy .b.danger{background:var(--red);color:#fff}
 .gps.on{border-color:var(--gold)}
 .gvals{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .gvals div{background:rgba(246,237,217,.06);padding:8px 10px}
-.gvals b{display:block;font:700 24px/1.15 'JetBrains Mono',ui-monospace,monospace;color:var(--cream);font-variant-numeric:tabular-nums}
+.gvals div:first-child:nth-last-child(odd){grid-column:1/-1}
+.gvals b{display:block;white-space:nowrap;font:700 21px/1.15 'JetBrains Mono',ui-monospace,monospace;color:var(--cream);font-variant-numeric:tabular-nums}
 .gvals span{font-size:12px;color:var(--mute)}
 .gps p{margin:8px 0 0;font-size:13px;line-height:1.4;color:var(--mute)}
 .gps p:empty{display:none}
@@ -1916,6 +1917,7 @@ function cleanItems(items){
    Cada punto pasa por gpsAdd(), que guarda solo totales, así el recorrido no ocupa sitio en el móvil. */
 const GPS_EX=new Set(['correr','caminar','senderismo','trail-running','sprints','ciclismo','bicicleta-de-montana','patinaje','skateboard','esqui','esqui-de-fondo','snowboard','paddle-surf','kayak','remo-en-barco','rafting','vela','windsurf','kitesurf','wakeboard','equitacion','golf','atletismo','triatlon','duatlon','orientacion']);
 const GPS_SKI=new Set(['esqui','snowboard']); // los remontes no cuentan como kilómetros
+const GPS_ALT=new Set(['esqui','snowboard','esqui-de-fondo','senderismo','trail-running','bicicleta-de-montana','ciclismo','orientacion']); // se apunta la altura máxima (lista de Diego)
 const gpsCan=id=>GPS_EX.has(EX_ALIAS[id]||id)||(isCustom(id)&&exById(id).kind==='C');
 const GKEY='fam-gps',GA=window.EntrenoAndroid,GNAT=!!(GA&&GA.gpsEmpezar);
 let G=null;try{G=JSON.parse(ls.get(GKEY)||'null')}catch(e){}
@@ -1925,6 +1927,13 @@ const gSave=()=>{gSaved=Date.now();ls.set(GKEY,JSON.stringify(G))};
 const gSecs=()=>G?(G.acc+(G.on?Date.now()-G.t0:0))/1000:0;
 const gDist=(a,b,c,d)=>{const q=Math.PI/180,x=(d-b)*q*Math.cos((a+c)/2*q),y=(c-a)*q;return Math.hypot(x,y)*6371008.8};
 const gNew=()=>({n:0,all:0,v:0,gap:0,dir:0,dn:{m:0,z:0,n:0,v:0},up:{m:0,z:0}});
+/* Android da la altura sobre el elipsoide (en España, unos 50 m más que sobre el mar) y el iPhone ya la da sobre el mar.
+   Diferencia en metros + 128 cada 5 grados, desde 90 N 180 O (modelo EGM96); entre puntos se interpola: error de unos pocos metros. */
+const GEOIDE=atob('jo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6OiImJioqKioqLi4uMjY2Ojo+QkJGSk5SVlpaVlZaYmJmampmZmZmZmZiYl5WUk5KRkI+Ojo2NjIyMi4uKiYmIh4mJh4eGhoeHhISDgoGAgH9+fn1+f4OEgoOIi4iPjYeLkpicn6KlpKGgn6CioqOjoZ6bmJaSkI2LiYeEhIKBgoKCgoB/f4B/f4CCg4KBgYKCgoKDgH57fHx5d3x2dHVzcnV5fIKGjpKSk5mgo6Wpra6srq6trKypqJ+alZGMiISCgX17enl5eXd3d3p7fH5+f4CBgYGCgoOCg4CBgH+Af359fHh1cW5nZGRmZmpueIOKl5yep662ubq8u7izsa2qpp6YlI+Lh4N/fXl3dnNyc3Jxc3d1d3Z6fX+AgoKDhISEhYWEh4mKi4yLiIJ1cGpkXlhYW11gZ3N+kJqhsKy4u8DDwry1s6yooJmSkpGNiIaAf3ZybmxraWdoam1ub3B8gISJh4iKi4mGgIaJjI+PjYyKh4B5cGhhXFZQUVNWYml4hZGdqbG4wL+9vLe2sK2onZOSkJCLioaAfHFrZmFgXl9eYWRmb3qBhYyOkJCOjYl+f4WJkJGKi4aAeXl2cW1nY19YU1JUW2ZweI2Zp7K8vL29urq3rqmoopuYk5CLhoJ6dmxmX1xbWlpYXmJud4CJj5CQk5WWgYV+en+FiYeFgHt0b25vcHJvbWhiXVhYXGZpc4iYoK22vr++ubq1ra+wraigm5CLgHRvbWNfWlNVVlJWWGJte4mPlZaTlJiGhYOBent9fXx4c25oZWZlbXJ5cWllXl1bYGZqcX6RnKezvcG9ubOtr7Onrqyln5aNgXVsY1tWUVhBRUtPVGBxgIuXnZyajoyFfX15c3R1dXNwa2ZhXVteaW1ub2dgX15eXl1eZXGBkKCuu7q0sLG2s62urqKop6KdlHBxZFxXXUg+PUVJU2N1g5GXnqaRkYZ+eHV0dnRzc3FvamVfWlhXXmJoamRgZGFgVVNZYWl4iZuprKuprqussqWlopeUh5OUhoZ3b2pgZGddWFZYWWBwhJSepKKXj4V+d3R2eXl7end0cGtkXlhVVl1iaGljZWNgUkxTV19ugZCZnp6ip6uuo5qcnpqVkJGKfG56cWVZUl1kXlpgVmh1h5eepKqek4uDfHl5fYCHhIN+dW9nX1dSUVVda3BgZWVkVUxNT1dmeIGJkpafoqaem6OhmZaPjYyKfmVfYFZSTERCSk1ZYGt8j5yhpa6mnJOKg398hIWJiYiMeXFpYVlTUFVea3ltdXFtZVFBUVVfbnaCkZeZop6bn5ublI6OioaCdmFcVUlDPTxBRE1bZHOFlaGmqrGvqZyWjomFiYiIioWBfHZvZlxWU1dga3V2goN6bmJYSU9aZm97iJSXn56clpWUjoqJhIB8eGteSj0vLSktQE5ea32SqaqwsrS3rKOdl5CMjYqMj4qGgXx1a2NcWVtjbHR7gYqBe3VkVlNVYHB5g4uRnqGcl5eWjYJ/e3x2bGBNRjQlHyAoQVJnd4ugtMG7vL23ramjnJmTkI+MjpCOiYN8c2xmYmJmbXN5f4aNl353bV5cYW58h4yRlJualJWUiXh2dXNrXk9KQjMiGxYmRFZzg5esvsDGxMK/t7StopyWlZKPj5CQjYiBeXNtaWlsbnJ1fIGOlI5+c2dmaW14goqNk5OTkZCJf29tdnBlVU9MQTUnHBknQV55jqK2urPNyMjFv7uxqaCZmJORkY6MioaBe3ZycHBycnJydn6Rj5SGeGxoZ3R5e3+Hj5KRkYmGgnZwcW1iVlVXSj4yJiMtQFZtjZyrtri3xMzG0sC7r6efo5uVj4uHhX99end2dXZ4d3R1d3x/m5uSg3ZtcHR0dnqEio2Ni4qNkYZ7c3FlX2BeWk1DNzQ5P1Flen6LpKG0v8XHzse/urOpsaqajomGgX15dnZ3eXx9e3l5en2Hnq+akH53c3V1eXqAh4uNjY6Qlo2EeHRsZnFqaGFXTEdDRk9YZHJ/j6CnsLbBv7/Au8G6srSaj4mEf3p3dXV3en1+fXx9f4GIkKKqlIR4eXl4enp/h4yNkJOXmpaNh3x2enV1dnRrYFhRUFBSXWZ0hI6Yoa63ube5u8C9spyZjoiCfXl1c3V2eXt7fX6AgoSIkaSdlYaEenV5e3+Eio2QlJqYoJyYlYuDiIGBgIB7cmhgWlVWWl5ud3yDjZqirquwsLW0sJ+XjoaBf3p3dHN1dnd4enx+gYOIj6WYkouDeXeAg4aKjo+RlZeaoKKgnpSOk46Pj4qGgHduZ2BaWVhjaW5ygI2WoJ2hpKytnJmRioWAfHh2dXV1dHV2eHp8foGHjZ6UkY2Aenl9h4yRk5GSkpSYmaCamp2aoZ+elpWPioR6cWhgWFldXV9kdYGKlI+TmqCmlY2Gg4F+eXZ0c3N0c3R2d3l9f4GHipePjoV9enl+ho6VmJeUkZSZnJ2ioaGmq6ijnZqXko2GfnRrZF9eXmFla3F+foKFjJONg4B6d3h4dHNxcXJ0dXZ2d3l8f4OHjZGMiYB9fXt+h4+WmpqYlZaanKChoqyurq2qpKCfm5WPiH93b2llZWVobG9xdHd5fYiGb21tbm5ucG9vbnB0dnZ1dnd5fYCFjYuLjIiCg4OGi5CUmZubmZmZnqGjpqmtra2rpqiooZuUjYZ+d3FsaWhqbG1vb29ydHZ0Xl5gYmVnaWpsbm5xc3Nzc3V2en2Cg42MkY+PkJCViI+Ulpibm5qYm6Cio6esrKmnpaOjoZmTjYeAenRuamdnaGlramlmZWJfUlNVWFteYGFiY2VnaGlpbG9ydXl8gomRlJSUkJaXmIqVk5GPj5GUmJmbnaCioqGhoZ+dm5mRiYN9eHJsZ2RhX19hYmFdWFRRTE1NTk9RUlVWV1pdYGJkZ2lscXV6gIaPkpONjo6NjIqJiYmLjpGRlJOTlZianJ6enJuYlJCNh4N/d29sY19dWVRTUlRUUU5MQkBBQkNER0lMUVRYW11fYWZna3R2fISNhYGAgoOCgYKChImLjo+OkZCVlZWVm5ubmpyRkZCNiIN6c25oY2BbVlRNSUhIR0VFQkFBQUBBQkpQVFZaXF1iZWdqbW9xdHp3dnZ3eXx9fn9/hIqLiYuNj5CRkJCPkJCPjY2JiIeGgnt1b2dhXFlVUE1JRkZIRkVFS0tLS0xLTU5QUlZXWVpbX2RnampnaWpra2psb25vb3FzdHZ3eXt9f4GDhIKEhYaIiIWFhoSBfnhybWhiXllXU09OTk1KTE1NW1hZV1ZWVVdYWlpbXl5eYmNlZmNiZGdqZ2dnZ21vbW5vcHBwcXBwcnJzdXZ3dnZ2dnZ1dHJwbmxqaGZjYF5dXFxbXFtcXFpdYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJi');
+function geoide(la,lo){
+ const y=(90-la)/5,x=((lo+180)%360+360)%360/5,i=Math.min(35,Math.floor(y)),j=Math.floor(x),v=y-i,u=x-j,q=(a,b)=>GEOIDE.charCodeAt(a*72+b%72)-128;
+ return (q(i,j)*(1-u)+q(i,j+1)*u)*(1-v)+(q(i+1,j)*(1-u)+q(i+1,j+1)*u)*v;
+}
 const GZ=15; // metros de altura que tiene que cambiar para dar por hecho que se sube o se baja
 /* cierra el tramo de subida o bajada en curso */
 function gClose(s){const z=Math.abs(s.zs-s.zx);if(s.dir<0){s.dn.z+=z;if(z>=GZ&&s.sm>=100)s.dn.n++}else if(s.dir>0)s.up.z+=z}
@@ -1933,6 +1942,11 @@ function gpsAdd(s,p){
  if(!(p.acc<=50)||(s.tl&&p.t<=s.tl))return false;
  const gap=s.tl?(p.t-s.tl)/1000:0;
  const sp=p.spd!=null&&p.spd>=0?p.spd:null,has=p.alt!=null&&isFinite(p.alt);
+ if(has&&p.acc<=30){ // altura máxima: media de los últimos segundos, para que un pico falso no la suba
+  const a=p.alt-(IOS?0:geoide(p.lat,p.lon));
+  if(s.az==null||gap>60||s.brk){s.az=a;s.an=0}else s.az+=(a-s.az)*(1-Math.exp(-gap/15));
+  if(++s.an>=10)s.am=Math.max(s.am??s.az,s.az);
+ }
  if(s.la==null||s.brk){ // primer punto o vuelta de una pausa: no se suma el salto
   Object.assign(s,{la:p.lat,lo:p.lon,t:p.t,tl:p.t,brk:false,n:s.n+1,vs:[]});if(has)s.z=p.alt;return true}
  const d=gDist(s.la,s.lo,p.lat,p.lon),dt=(p.t-s.t)/1000;
@@ -1955,23 +1969,25 @@ function gpsAdd(s,p){
  return true;
 }
 /* totales hasta ahora, con el tramo sin cerrar incluido */
-function gTot(s,ski){
+function gTot(s,ex){
+ const ski=GPS_SKI.has(ex);
  const o=clone(s);if(o.dir)gClose(o);
  if(o.pm){if(o.dir>0)o.up.m+=o.pm;else{o.dn.m+=o.pm;o.dn.v=Math.max(o.dn.v,o.pv||0)}}
- const R=Math.round,k=m=>R(m/10)/100,x={km:k(ski?o.dn.m:o.all),max:R((ski?o.dn.v:o.v)*36)/10,bajado:R(o.dn.z),subido:R(o.up.z)};
+ const R=Math.round,k=m=>R(m/10)/100,x={km:k(ski?o.dn.m:o.all),max:R((ski?o.dn.v:o.v)*36)/10};
+ if(GPS_ALT.has(ex)&&o.am!=null)x.alt=R(o.am);
  if(ski){x.bajadas=o.dn.n;x.remonte=k(o.up.m)}
  if(o.gap>60)x.hueco=R(o.gap/60);
  return x;
 }
 const nf=(n,d)=>Number(n||0).toLocaleString('es-ES',{maximumFractionDigits:d??0,minimumFractionDigits:d===2?2:0,useGrouping:'always'});
-const gLine=g=>[g.bajadas!=null?g.bajadas+(g.bajadas===1?' bajada':' bajadas'):'',g.bajadas!=null?nf(g.bajado)+' m de desnivel':(g.subido||g.bajado)?'↑ '+nf(g.subido)+' m · ↓ '+nf(g.bajado)+' m':'',g.max?'máx. '+nf(g.max,1)+' km/h':'',g.remonte?'remontes '+nf(g.remonte,2)+' km (no cuentan)':'',g.hueco?'⚠ '+g.hueco+' min sin GPS':''].filter(Boolean).join(' · ');
+const gLine=g=>[g.bajadas!=null?g.bajadas+(g.bajadas===1?' bajada':' bajadas'):'',g.alt!=null?'altura máx. '+nf(g.alt)+' m':'',g.max?'velocidad máx. '+nf(g.max,1)+' km/h':'',g.remonte?'remontes '+nf(g.remonte,2)+' km (no cuentan)':'',g.hueco?'⚠ '+g.hueco+' min sin GPS':''].filter(Boolean).join(' · ');
 const gDraft=()=>G&&WOS[G.p]||null;
 const gItem=()=>{const d=gDraft();return d&&!d.id?(d.items||[]).find(it=>it.gps):null};
 const gMine=(d,it)=>!!(G&&d&&!d.id&&G.p===d.p&&it.gps);
 
 function gpsVals(){
- const it=gItem(),ski=it&&GPS_SKI.has(it.ex),x=gTot(G.s,ski),c=(v,t)=>`<div><b>${v}</b><span>${t}</span></div>`;
- return c(nf(x.km,2),ski?'km de bajada':'km')+c(clock(gSecs()),'tiempo')+(ski?c(x.bajadas,x.bajadas===1?'bajada':'bajadas'):c(nf(x.subido)+' m','subida'))+c(nf(x.max,1),'km/h máx.');
+ const it=gItem(),ski=it&&GPS_SKI.has(it.ex),ex=it&&it.ex,x=gTot(G.s,ex),c=(v,t)=>`<div><b>${v}</b><span>${t}</span></div>`;
+ return c(nf(x.km,2),ski?'km de bajada':'km')+c(clock(gSecs()),'tiempo')+(ski?c(x.bajadas,x.bajadas===1?'bajada':'bajadas')+c(nf(x.remonte,2),'km de remontes (no cuentan)'):'')+c(nf(x.max,1),'km/h máx.')+(GPS_ALT.has(ex)?c(x.alt!=null?nf(x.alt)+' m':'—','altura máx.'):'');
 }
 function gpsState(){
  if(!G.on)return 'En pausa';
@@ -1983,15 +1999,14 @@ function gpsState(){
 function gpsHtml(d,it,i){
  if(d.id||!gpsCan(it.ex))return '';
  if(!gMine(d,it))return `<button class="addset gpsgo" data-gpsgo="${i}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Contar km con GPS</button>`;
- const x=gTot(G.s,GPS_SKI.has(it.ex));
  return `<div class="gps${G.on?' on':''}"><div class="gvals" id="gVals">${gpsVals()}</div><p id="gState" role="status">${esc(gpsState())}</p><p id="gLift">${esc(gpsExtra())}</p><div class="gbt"><button class="b l" data-gps="${G.on?'pause':'go'}">${G.on?'Pausar':'Seguir'}</button><button class="b" data-gps="end">Terminar</button></div>${!GNAT&&G.on?'<button class="addset" data-gps="pocket">Modo bolsillo (pantalla negra)</button>':''}</div>`;
 }
-function gpsExtra(){const it=gItem();if(!it)return '';const x=gTot(G.s,GPS_SKI.has(it.ex));return [x.remonte?'Remontes: '+nf(x.remonte,2)+' km (no cuentan)':'',x.hueco?'⚠ '+x.hueco+' min sin GPS: pueden faltar km':''].filter(Boolean).join(' · ')}
+function gpsExtra(){const it=gItem();if(!it)return '';const x=gTot(G.s,it.ex);return x.hueco?'⚠ '+x.hueco+' min sin GPS: pueden faltar km':''}
 function gpsPaint(){
  if(!G)return;
  const set=(id,h,txt)=>{const e=$(id);if(e&&e.dataset.h!==h){e.dataset.h=h;txt?e.textContent=h:e.innerHTML=h}};
  if($('gVals')){set('gVals',gpsVals());set('gState',gpsState(),1);set('gLift',gpsExtra(),1)}
- const k=$('gPk');if(k){const it=gItem();k.textContent=nf(gTot(G.s,it&&GPS_SKI.has(it.ex)).km,2);$('gPt').textContent=clock(gSecs())}
+ const k=$('gPk');if(k){const it=gItem();k.textContent=nf(gTot(G.s,it&&it.ex).km,2);$('gPt').textContent=clock(gSecs())}
 }
 /* recoge los puntos que ha apuntado Android mientras la web dormía */
 function gpsPull(){
@@ -2052,7 +2067,7 @@ function gpsPause(){
 function gpsEnd(){
  if(!G)return;gpsPause();
  const it=gItem();
- if(it){const x=gTot(G.s,GPS_SKI.has(it.ex)),km=x.km;delete x.km;
+ if(it){const x=gTot(G.s,it.ex),km=x.km;delete x.km;
   let s=it.sets.find(s=>!s.ok&&(s.val===''||s.val==null)&&(s.km===''||s.km==null));if(!s){s={};it.sets.push(s)}
   Object.assign(s,{val:Math.max(1,Math.round(gSecs()/60)),km:(km>=10?Math.round(km*10)/10:km)||'',ok:true,okAt:Date.now(),gps:x});delete it.gps;
   if(!km)toast('El GPS no ha detectado recorrido. Se han apuntado los minutos.');
