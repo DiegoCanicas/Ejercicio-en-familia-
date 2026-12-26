@@ -105,7 +105,7 @@ AGENDA
 
 RUTINAS
 - Usa solo ids del catálogo, copiados tal cual. Cada línea del catálogo es: id | tipo | músculos | nombre (si hace falta).
-- Cada serie es un texto. Tipo F (fuerza): "60kgx8"; si no sabes el peso, "x8" (o usa el de su historial). Tipo M: cantidad con su unidad, "45s". Tipo C (deporte o cardio): una sola serie en minutos, "20min" o "20min 3km".
+- Cada serie es un texto. Tipo F (fuerza): "60kgx8" solo si el peso sale de su historial, de sus rutinas o lo ha dicho la persona; si no, "x8" sin peso. No inventes pesos. Tipo M: cantidad con su unidad, "45s". Tipo C (deporte o cardio): una sola serie en minutos, "20min" o "20min 3km".
 - Una serie de fuerza con su descanso son unos 3 minutos: ajusta el número de ejercicios al tiempo que tenga.
 - rutina_crear: nombre y ejercicios. rutina_editar: id y la lista COMPLETA de ejercicios como tiene que quedar (deja igual lo que no cambie); nombre solo si cambia. rutina_borrar: id.
 

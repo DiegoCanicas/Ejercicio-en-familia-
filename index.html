@@ -2787,8 +2787,10 @@ async function asSend(t,wav){
   let cs=j.cambios||[],dicho='';
   /* «sí», «no» o «deshazlo» actúan sobre lo que estaba propuesto al hacer la pregunta */
   if(j.accion==='aplicar'&&pend){if(pend.st==='pend')await asApply(pend);dicho=pend.st==='ok'?'Hecho.':pend.aviso||'No se ha aplicado.';if(asEq(cs,pend.raw))cs=[]}
+  else if(j.accion==='aplicar'&&!cs.length)dicho='No hay ningún cambio pendiente de aplicar.';
   else if(j.accion==='cancelar'&&pend&&pend.st==='pend'){pend.st='no';dicho='Vale, no cambio nada.'}
   else if(j.accion==='deshacer'&&ult&&ult.st==='ok'){await asApply(ult,true);dicho=ult.st==='des'?'Deshecho, todo está como antes.':ult.aviso}
+  else if(j.accion==='deshacer'&&!cs.length)dicho='No hay nada que deshacer.';
   const {ops,errs}=asPrep(cs,pid),m={r:'a',t:[dicho||j.respuesta||(ops.length?'Te propongo esto:':'No te he entendido bien. ¿Me lo dices de otra forma?'),...errs].join('\n')};
   if(ops.length){a.msgs.forEach(x=>{if(x.st==='pend')x.st='no'});m.ops=ops;m.raw=cs;m.st='pend'}
   a.msgs.push(m);
