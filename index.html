@@ -1920,8 +1920,8 @@ const GPS_EX=new Set(['correr','caminar','senderismo','trail-running','sprints',
 const GPS_SKI=new Set(['esqui','snowboard']); // los remontes no cuentan como kilómetros
 const GPS_ALT=new Set(['esqui','snowboard','esqui-de-fondo','senderismo','trail-running','bicicleta-de-montana','ciclismo','orientacion']); // se apunta la altura máxima (lista de Diego)
 /* ritmo: se calcula con los minutos y los km de la serie, los ponga el GPS o se escriban a mano.
-   Número = metros a los que se refiere (min/km, min/500 m, min/100 m); 0 = velocidad media en km/h */
-const PACE={correr:1000,caminar:1000,'cinta-inclinada-caminando':1000,senderismo:1000,'trail-running':1000,atletismo:1000,orientacion:1000,'esqui-de-fondo':1000,'remo-ergometro':500,'remo-en-barco':500,natacion:100,'natacion-aguas-abiertas':100,ciclismo:0,'bicicleta-de-montana':0,'bicicleta-estatica':0,spinning:0};
+   Número = metros a los que se refiere (min/km, min/500 m); 0 = velocidad media en km/h */
+const PACE={correr:1000,caminar:1000,'cinta-inclinada-caminando':1000,senderismo:1000,'trail-running':1000,atletismo:1000,orientacion:1000,'esqui-de-fondo':1000,'remo-ergometro':500,'remo-en-barco':500,ciclismo:0,'bicicleta-de-montana':0,'bicicleta-estatica':0,spinning:0};
 const pBase=id=>PACE[EX_ALIAS[id]||id];
 const pUnit=b=>b?'min/'+(b===1000?'km':b+' m'):'km/h';
 /* solo la cifra; vacío si falta algo o sale un disparate */
