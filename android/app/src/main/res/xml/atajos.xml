@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Al mantener pulsado el icono: abre la copia de prueba de la web, cuando la hay -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="prueba" android:enabled="true" android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/prueba" android:shortcutLongLabel="@string/prueba">
+        <intent android:action="com.diegocanicas.entreno.PRUEBA"
+            android:targetPackage="com.diegocanicas.entreno"
+            android:targetClass="com.diegocanicas.entreno.MainActivity" />
+    </shortcut>
+</shortcuts>
