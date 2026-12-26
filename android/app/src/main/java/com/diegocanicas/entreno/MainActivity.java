@@ -35,6 +35,7 @@ import java.util.Collections;
 public class MainActivity extends Activity {
     static final String HOST = "diegocanicas.github.io";
     static final String URL = "https://" + HOST + "/Ejercicio-en-familia-/";
+    static final String PRUEBA = "com.diegocanicas.entreno.PRUEBA";
     static volatile boolean visible = false;
 
     private WebView web;
@@ -136,7 +137,22 @@ public class MainActivity extends Activity {
         // Si Android la cerró por su cuenta, vuelve con estado guardado (b != null) y sigue donde estaba.
         empezarEnPerfiles = (b == null);
         if (b != null) web.restoreState(b);
-        else web.loadUrl(URL);
+        else web.loadUrl(direccion(getIntent()));
+    }
+
+    /** Copia de prueba de la web: al entrar por el atajo «Versión de prueba», o si se dejó contando kilómetros en ella */
+    private String direccion(Intent i) {
+        boolean contando = GpsService.activo && getSharedPreferences("e", MODE_PRIVATE).getBoolean("gpsPrueba", false);
+        return contando || i != null && PRUEBA.equals(i.getAction()) ? URL + "prueba/" : URL;
+    }
+
+    private boolean enPrueba() { String u = web.getUrl(); return u != null && u.startsWith(URL + "prueba/"); }
+
+    @Override
+    protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        // de la prueba se sale cerrando la app (quitarla de recientes), para no cortar un recorrido a medias
+        if (PRUEBA.equals(i.getAction()) && !enPrueba()) web.loadUrl(direccion(i));
     }
 
     private String leerPuente() {
@@ -165,8 +181,25 @@ public class MainActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int code, String[] perms, int[] res) {
         super.onRequestPermissionsResult(code, perms, res);
+        if (code == 2) { gps(gpsNuevo); return; }
         String p = permiso();
         web.evaluateJavascript("window.__entrenoPermiso&&__entrenoPermiso('" + p + "')", null);
+    }
+
+    private boolean gpsNuevo = false;
+
+    /** Empieza a apuntar el recorrido y contesta a la web: ok, ahorro, aprox, no o apagado */
+    private void gps(boolean nuevo) {
+        String r;
+        if (!GpsService.permiso(this))
+            r = checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED ? "aprox" : "no";
+        else if (!GpsService.encendido(this)) r = "apagado";
+        else {
+            getSharedPreferences("e", MODE_PRIVATE).edit().putBoolean("gpsPrueba", enPrueba()).apply();
+            try { GpsService.empezar(this, nuevo); r = GpsService.ahorro(this) ? "ahorro" : "ok"; }
+            catch (Exception e) { r = "no"; }
+        }
+        web.evaluateJavascript("window.__entrenoGps&&__entrenoGps('" + r + "')", null);
     }
 
     String permiso() {
@@ -201,6 +234,19 @@ public class MainActivity extends Activity {
                 } else onRequestPermissionsResult(1, new String[0], new int[0]);
             });
         }
+
+        /** Contar kilómetros: nuevo = recorrido desde cero; si no, sigue el que había */
+        @JavascriptInterface public void gpsEmpezar(boolean nuevo) {
+            runOnUiThread(() -> {
+                gpsNuevo = nuevo;
+                if (GpsService.permiso(MainActivity.this)) gps(nuevo);
+                else requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION}, 2);
+            });
+        }
+        @JavascriptInterface public void gpsParar() { GpsService.parar(MainActivity.this); }
+        @JavascriptInterface public boolean gpsActivo() { return GpsService.activo; }
+        /** Líneas «ms,lat,lon,altura,precisión,velocidad» a partir de esa posición */
+        @JavascriptInterface public String gpsPuntos(int desde) { return GpsService.puntos(MainActivity.this, desde); }
 
         @JavascriptInterface public void rest(String json) {
             try {
