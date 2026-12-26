@@ -1,90 +1,209 @@
 [
  {
   "pide": "Ponme pierna el martes a las seis de la tarde",
-  "estado": 502,
-  "seg": 0.448,
-  "error": "gemini",
-  "msg": "La IA no responde ahora mismo. Inténtalo otra vez en un momento.",
-  "detalle": "400 INVALID_ARGUMENT: The specified schema produces a constraint that has too many states for serving. Typical causes of this error are schemas with lots of text (for example, very long property or enum names), schemas with long array length limits (especially when nested), or schemas using complex valu"
+  "estado": 200,
+  "seg": 1.864,
+  "ok": true,
+  "respuesta": "Te propongo añadir Pierna el martes a las seis de la tarde.",
+  "cambios": [
+   {
+    "tipo": "agenda_crear",
+    "nombre": "Pierna",
+    "categoria": "ent",
+    "fecha": "2026-12-29",
+    "inicio": "18:00",
+    "fin": "19:00",
+    "repetir": false
+   }
+  ]
  },
  {
   "pide": "Hazme una rutina de espalda de 40 minutos",
-  "estado": 502,
-  "seg": 0.392,
-  "error": "gemini",
-  "msg": "La IA no responde ahora mismo. Inténtalo otra vez en un momento.",
-  "detalle": "400 INVALID_ARGUMENT: The specified schema produces a constraint that has too many states for serving. Typical causes of this error are schemas with lots of text (for example, very long property or enum names), schemas with long array length limits (especially when nested), or schemas using complex valu"
+  "estado": 200,
+  "seg": 2.581,
+  "ok": true,
+  "respuesta": "Te propongo esta rutina de espalda para unos cuarenta minutos.",
+  "cambios": [
+   {
+    "tipo": "rutina_crear",
+    "nombre": "Espalda",
+    "ejercicios": [
+     {
+      "ex": "dominadas",
+      "series": [
+       "x8",
+       "x8",
+       "x8"
+      ]
+     },
+     {
+      "ex": "remo",
+      "series": [
+       "x10",
+       "x10",
+       "x10"
+      ]
+     },
+     {
+      "ex": "jalon-al-pecho-en-polea",
+      "series": [
+       "x10",
+       "x10",
+       "x10"
+      ]
+     },
+     {
+      "ex": "remo-en-polea-baja-sentado",
+      "series": [
+       "x10",
+       "x10",
+       "x10"
+      ]
+     }
+    ]
+   }
+  ]
  },
  {
   "pide": "¿Cuánto he mejorado en press de banca?",
-  "estado": 502,
-  "seg": 0.528,
-  "error": "gemini",
-  "msg": "La IA no responde ahora mismo. Inténtalo otra vez en un momento.",
-  "detalle": "400 INVALID_ARGUMENT: The specified schema produces a constraint that has too many states for serving. Typical causes of this error are schemas with lots of text (for example, very long property or enum names), schemas with long array length limits (especially when nested), or schemas using complex valu"
+  "estado": 200,
+  "seg": 1.027,
+  "ok": true,
+  "respuesta": "Empezaste con 50 kilos el 6 de diciembre y tu mejor marca es de 65 kilos el 24 de diciembre.",
+  "cambios": []
  },
  {
   "pide": "¿Qué tengo esta semana?",
-  "estado": 502,
-  "seg": 0.37,
-  "error": "gemini",
-  "msg": "La IA no responde ahora mismo. Inténtalo otra vez en un momento.",
-  "detalle": "400 INVALID_ARGUMENT: The specified schema produces a constraint that has too many states for serving. Typical causes of this error are schemas with lots of text (for example, very long property or enum names), schemas with long array length limits (especially when nested), or schemas using complex valu"
+  "estado": 200,
+  "seg": 1.846,
+  "ok": true,
+  "respuesta": "Hoy tienes biblioteca de nueve a once, el lunes comes con Ana a las dos y el martes vas al dentista a las cinco.",
+  "cambios": []
  },
  {
   "pide": "Pasa el dentista a las siete",
-  "estado": 502,
-  "seg": 0.479,
-  "error": "gemini",
-  "msg": "La IA no responde ahora mismo. Inténtalo otra vez en un momento.",
-  "detalle": "400 INVALID_ARGUMENT: The specified schema produces a constraint that has too many states for serving. Typical causes of this error are schemas with lots of text (for example, very long property or enum names), schemas with long array length limits (especially when nested), or schemas using complex valu"
+  "estado": 200,
+  "seg": 1.948,
+  "ok": true,
+  "respuesta": "Te propongo cambiar el dentista a las 19:00.",
+  "cambios": [
+   {
+    "tipo": "agenda_editar",
+    "id": "g3",
+    "inicio": "19:00",
+    "fin": "20:00",
+    "solo_dia": ""
+   }
+  ]
  },
  {
   "pide": "Quita biblioteca",
-  "estado": 502,
-  "seg": 0.534,
-  "error": "gemini",
-  "msg": "La IA no responde ahora mismo. Inténtalo otra vez en un momento.",
-  "detalle": "400 INVALID_ARGUMENT: The specified schema produces a constraint that has too many states for serving. Typical causes of this error are schemas with lots of text (for example, very long property or enum names), schemas with long array length limits (especially when nested), or schemas using complex valu"
+  "estado": 200,
+  "seg": 2.397,
+  "ok": true,
+  "respuesta": "Te propongo quitar Biblioteca de la agenda.",
+  "cambios": [
+   {
+    "tipo": "agenda_borrar",
+    "id": "g1",
+    "solo_dia": ""
+   }
+  ]
  },
  {
   "pide": "Quita la biblioteca de hoy",
-  "estado": 502,
-  "seg": 0.382,
-  "error": "gemini",
-  "msg": "La IA no responde ahora mismo. Inténtalo otra vez en un momento.",
-  "detalle": "400 INVALID_ARGUMENT: The specified schema produces a constraint that has too many states for serving. Typical causes of this error are schemas with lots of text (for example, very long property or enum names), schemas with long array length limits (especially when nested), or schemas using complex valu"
+  "estado": 200,
+  "seg": 1.684,
+  "ok": true,
+  "respuesta": "Te propongo quitar la biblioteca de hoy.",
+  "cambios": [
+   {
+    "tipo": "agenda_borrar",
+    "id": "g1",
+    "solo_dia": "2026-12-26"
+   }
+  ]
  },
  {
   "pide": "Sube 2,5 kg todas las series de la rutina Pecho y añade fondos en paralelas",
-  "estado": 502,
-  "seg": 0.609,
-  "error": "gemini",
-  "msg": "La IA no responde ahora mismo. Inténtalo otra vez en un momento.",
-  "detalle": "400 INVALID_ARGUMENT: The specified schema produces a constraint that has too many states for serving. Typical causes of this error are schemas with lots of text (for example, very long property or enum names), schemas with long array length limits (especially when nested), or schemas using complex valu"
+  "estado": 200,
+  "seg": 2.167,
+  "ok": true,
+  "respuesta": "Te propongo subir 2,5 kg en el press-banca y añadir fondos en paralelas.",
+  "cambios": [
+   {
+    "tipo": "rutina_editar",
+    "id": "r1",
+    "ejercicios": [
+     {
+      "ex": "press-banca",
+      "series": [
+       "62.5kgx8",
+       "62.5kgx8"
+      ]
+     },
+     {
+      "ex": "fondos-en-paralelas",
+      "series": [
+       "x10",
+       "x10"
+      ]
+     }
+    ]
+   }
+  ]
  },
  {
   "pide": "Cambia el color de la app a azul",
-  "estado": 502,
-  "seg": 0.365,
-  "error": "gemini",
-  "msg": "La IA no responde ahora mismo. Inténtalo otra vez en un momento.",
-  "detalle": "400 INVALID_ARGUMENT: The specified schema produces a constraint that has too many states for serving. Typical causes of this error are schemas with lots of text (for example, very long property or enum names), schemas with long array length limits (especially when nested), or schemas using complex valu"
+  "estado": 200,
+  "seg": 1.082,
+  "ok": true,
+  "respuesta": "No puedo cambiar los colores de la app.",
+  "cambios": []
  },
  {
   "pide": "ponme natación los lunes y miércoles de 8 a 9 todas las semanas",
-  "estado": 502,
-  "seg": 0.364,
-  "error": "gemini",
-  "msg": "La IA no responde ahora mismo. Inténtalo otra vez en un momento.",
-  "detalle": "400 INVALID_ARGUMENT: The specified schema produces a constraint that has too many states for serving. Typical causes of this error are schemas with lots of text (for example, very long property or enum names), schemas with long array length limits (especially when nested), or schemas using complex valu"
+  "estado": 200,
+  "seg": 2.771,
+  "ok": true,
+  "respuesta": "Te propongo apuntar natación los lunes y miércoles de ocho a nueve.",
+  "cambios": [
+   {
+    "tipo": "agenda_crear",
+    "nombre": "Natación",
+    "categoria": "ent",
+    "fecha": "2026-12-28",
+    "inicio": "08:00",
+    "fin": "09:00",
+    "repetir": true
+   },
+   {
+    "tipo": "agenda_crear",
+    "nombre": "Natación",
+    "categoria": "ent",
+    "fecha": "2026-12-30",
+    "inicio": "08:00",
+    "fin": "09:00",
+    "repetir": true
+   }
+  ]
  },
  {
   "pide": "mejor a las 12 y que dure hora y media",
-  "estado": 502,
-  "seg": 0.389,
-  "error": "gemini",
-  "msg": "La IA no responde ahora mismo. Inténtalo otra vez en un momento.",
-  "detalle": "400 INVALID_ARGUMENT: The specified schema produces a constraint that has too many states for serving. Typical causes of this error are schemas with lots of text (for example, very long property or enum names), schemas with long array length limits (especially when nested), or schemas using complex valu"
+  "estado": 200,
+  "seg": 1.262,
+  "ok": true,
+  "respuesta": "Te propongo cambiar la hora a las doce y ponerle una hora y media de duración.",
+  "cambios": [
+   {
+    "tipo": "agenda_crear",
+    "nombre": "Yoga",
+    "categoria": "ent",
+    "fecha": "2026-12-27",
+    "inicio": "12:00",
+    "fin": "13:30",
+    "repetir": false
+   }
+  ]
  }
 ]
