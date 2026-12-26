@@ -647,6 +647,17 @@ html.cy .sheet .ashd h4{flex:1;margin:0;font-size:16px;color:var(--cream)}
 .asin textarea{flex:1;min-width:0;height:48px;max-height:120px;resize:none;padding:12px;font:16px/1.4 inherit;font-family:inherit;font-size:16px;line-height:1.4;background:rgba(0,0,0,.3);border:1px solid rgba(246,237,217,.22);border-radius:0;color:var(--cream)}
 .asin .b{flex:none;min-height:48px;padding:0 16px}
 .asin .b:disabled{opacity:.45}
+.sheet.as[data-modo=voz] .asin,.sheet.as[data-modo=txt] .asvoz,.sheet.as[data-modo=txt] #asK{display:none}
+.asvoz{flex:none;display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 14px 12px;border-top:1px solid var(--line)}
+.asorb{--lv:0;position:relative;width:112px;height:112px;padding:0;border-radius:50%;border:2px solid var(--gold);background:radial-gradient(circle at 50% 35%,#7d1a2d,#3d0912 75%);box-shadow:0 0 0 calc(var(--lv)*26px) rgba(242,196,109,.22),0 0 24px rgba(242,196,109,.25);transition:box-shadow .09s linear}
+.asorb[data-st=oye]{border-color:#2fbf55}
+.asorb[data-st=piensa]{animation:asPulse 1.1s ease-in-out infinite}
+.asorb[data-st=habla] .mb{animation-duration:.5s}
+.asorb[data-st=pausa]{opacity:.65}
+.asvoz p{margin:0;min-height:22px;font-size:15px;line-height:1.4;text-align:center;color:var(--cream)}
+.asin #asV{padding:0 13px}
+.asin svg{display:block;width:22px;height:22px}
+@media(prefers-reduced-motion:reduce){.asorb{animation:none!important;transition:none}}
 .aspv{flex:none;margin:0;padding:0 14px calc(10px + env(safe-area-inset-bottom));font-size:12px;line-height:1.35;color:var(--mute)}
 </style>
 </head>
@@ -2520,7 +2531,7 @@ document.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.id==='re
  if(q.has('url')||q.has('text')){history.replaceState(null,'',location.pathname);if(u){navWant=null;view='profiles';cur=null;shareUrl=u;setTimeout(()=>toast('Elige tu perfil para guardar la receta'),300)}}}catch(e){}})();
 
 /* ===================== ASISTENTE =====================
-   Muñeco abajo a la derecha, dentro de cada perfil. Se le escribe (o dicta con el teclado) y el
+   Muñeco abajo a la derecha, dentro de cada perfil. Se le habla (o se le escribe) y el
    servidor (servidor-recetas/asistente.js) devuelve una respuesta y cambios PROPUESTOS para la
    agenda y las rutinas de ese perfil. Aquí se comprueban, se enseñan y solo se guardan con «Aplicar». */
 const MUNECO=`<svg class="muneco" viewBox="0 0 64 64" aria-hidden="true"><g class="mb">
@@ -2596,6 +2607,7 @@ function asOps(c,pid){
   const b0=old||{},d=c.fecha?asFecha(c.fecha):(solo||b0.d),t=String(c.nombre||b0.t||'').trim().slice(0,60);
   const s=c.inicio?asMin(c.inicio):b0.s;let e=c.fin?asMin(c.fin):(c.inicio&&old?s+(b0.e-b0.s):old?b0.e:s==null?null:s+60);
   if(!t)return no('Al plan le falta el nombre.');
+  if(!old&&S.ags.some(b=>b.p===pid&&b.t.toLowerCase()===t.toLowerCase()&&b.d===d&&b.s===s&&b.e===e))return no('«'+t+'» ya está en tu agenda a esa hora.');
   if(!d)return no('No me queda clara la fecha de «'+t+'».');
   if(s==null||e==null||s<AG0||e>AG1||e<=s)return no('El horario de «'+t+'» no cabe en la agenda (de 7:00 a 23:00).');
   const doc={id:old&&!solo?old.id:uid(),p:pid,t,cat:AG_CATS.some(x=>x.k===c.categoria)?c.categoria:(b0.cat||'ent'),d,s,e,ts:old&&!solo?(old.ts||Date.now()):Date.now()};
@@ -2648,12 +2660,109 @@ async function asApply(m,undo){
   m.st=undo?'des':'ok';
  }finally{m.run=false;render();asPaint()}
 }
+/* ---------- conversación de voz ----------
+   Al tocar el muñeco se abre el micrófono. Cuando la persona se calla, lo grabado (WAV de 16 kHz) va al
+   servidor, la respuesta se dice con la voz del móvil y se vuelve a escuchar. Nunca escucha mientras habla.
+   Se graba aquí en vez de usar el dictado del navegador porque ese no existe en el APK ni es fiable en iPhone. */
+const VNAT=!!(GA&&GA.decir),VSEG=25,VFIN=1100,VESP=12000; // máximo de grabación, silencio que cierra la frase y espera sin que nadie hable
+const V={on:false,st:'',ctx:null,str:null,nodo:null,src:null,n:0,ruido:.006};
+const VTXT={abre:'Abriendo el micrófono…',oye:'Te escucho…',oyendo:'Te escucho… toca para enviar ya',piensa:'Pensando…',habla:'Toca para interrumpir',pausa:'Toca para seguir hablando'};
+function vSt(st,t){V.st=st;const b=$('asO'),p=$('asVt');if(b){b.dataset.st=st;b.style.setProperty('--lv',0);b.setAttribute('aria-label',VTXT[st]||'')}if(p)p.textContent=t||VTXT[st]||''}
+function vModo(m){if(asEl)asEl.dataset.modo=m}
+/* hay que llamarla dentro del toque: iPhone solo deja sonar y grabar si empieza ahí */
+async function vStart(){
+ V.on=true;const n=++V.n;vModo('voz');vSt('abre');
+ try{
+  if(GA&&!VNAT)throw {name:'apk'};
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw {name:'no'};
+  if(!V.ctx||V.ctx.state==='closed')V.ctx=new (window.AudioContext||window.webkitAudioContext)();
+  V.ctx.resume().catch(()=>{});
+  if(!VNAT&&window.speechSynthesis){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}
+  if(!await vMic(n))return;
+  if(asOf(cur).busy)vSt('piensa');else vOir();
+ }catch(e){if(n!==V.n)return;vStop();vModo('txt');
+  asAviso(e.name==='apk'?'Para hablar conmigo en esta app hace falta instalar el APK nuevo. Mientras tanto, escríbeme.':e.name==='NotAllowedError'||e.name==='SecurityError'?'No tengo permiso para usar el micrófono. Actívalo en los ajustes del móvil o escríbeme.':'No puedo usar el micrófono ahora mismo. Escríbeme.')}
+}
+async function vMic(n){
+ if(V.str&&V.str.getAudioTracks().some(t=>t.readyState==='live'))return true;
+ const s=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+ if(!V.on||n!==V.n){s.getTracks().forEach(t=>t.stop());return false}
+ V.str=s;return true;
+}
+function vSuelta(){if(V.nodo){V.nodo.onaudioprocess=null;try{V.nodo.disconnect();V.src.disconnect()}catch(e){}V.nodo=V.src=null}}
+function vCierraMic(){vSuelta();if(V.str)V.str.getTracks().forEach(t=>t.stop());V.str=null}
+function vCalla(){V.dice=null;clearTimeout(V.tDi);try{VNAT?GA.callar():window.speechSynthesis&&speechSynthesis.cancel()}catch(e){}}
+function vStop(){V.on=false;V.n++;vCalla();vCierraMic();if(V.ctx){try{V.ctx.close()}catch(e){}V.ctx=null}}
+function vPausa(t){vCalla();vCierraMic();vSt('pausa',t)}
+async function vOir(){
+ if(!V.on)return;const n=++V.n;vCalla();vSuelta();
+ try{if(!await vMic(n))return;if(V.ctx.state!=='running')await V.ctx.resume()}catch(e){if(n===V.n)vPausa();return}
+ if(!V.on||n!==V.n)return;
+ const sr=V.ctx.sampleRate,B=2048,ms=B/sr*1000;let buf=[],habla=false,alto=0,calla=0,total=0;
+ V.src=V.ctx.createMediaStreamSource(V.str);V.nodo=V.ctx.createScriptProcessor(B,1,1);V.src.connect(V.nodo);V.nodo.connect(V.ctx.destination);
+ V.envia=()=>{vSuelta();if(!habla)return vPausa();vManda(vWav(buf,sr))};
+ vSt('oye');
+ V.nodo.onaudioprocess=ev=>{
+  if(n!==V.n)return;
+  const d=ev.inputBuffer.getChannelData(0);let q=0;for(let i=0;i<d.length;i++)q+=d[i]*d[i];const r=Math.sqrt(q/d.length);
+  buf.push(new Float32Array(d));total+=ms;
+  const o=$('asO');if(o)o.style.setProperty('--lv',Math.min(1,r*9).toFixed(2));
+  if(!habla){
+   if(r>Math.max(.012,V.ruido*3)){alto+=ms;if(alto>=120){habla=true;total=buf.length*ms;calla=0;vSt('oye',VTXT.oyendo)}}
+   else{alto=0;V.ruido=Math.min(.03,V.ruido*.95+r*.05)}
+   if(!habla&&buf.length*ms>500)buf.shift(); // se guarda medio segundo de antes para no comerse la primera sílaba
+   if(!habla&&total>VESP)vPausa();
+  }else{
+   calla=r<Math.max(.008,V.ruido*2)?calla+ms:0;
+   if(calla>=VFIN||total>=VSEG*1000)V.envia();
+  }};
+}
+function vWav(buf,sr){
+ const N=buf.reduce((a,b)=>a+b.length,0),x=new Float32Array(N);let p=0;for(const b of buf){x.set(b,p);p+=b.length}
+ const k=Math.max(1,sr/16000),out=Math.round(sr/k),L=Math.floor(N/k),u=new Uint8Array(44+L*2),v=new DataView(u.buffer),s=(o,t)=>{for(let i=0;i<t.length;i++)u[o+i]=t.charCodeAt(i)};
+ s(0,'RIFF');v.setUint32(4,36+L*2,true);s(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,out,true);v.setUint32(28,out*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);s(36,'data');v.setUint32(40,L*2,true);
+ for(let i=0;i<L;i++){const a=Math.floor(i*k),b=Math.max(a+1,Math.min(N,Math.floor((i+1)*k)));let q=0;for(let j=a;j<b;j++)q+=x[j];v.setInt16(44+i*2,Math.max(-1,Math.min(1,q/(b-a)))*32767,true)}
+ let t='';for(let i=0;i<u.length;i+=32768)t+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(t);
+}
+async function vManda(wav){
+ const n=++V.n;if(IOS)vCierraMic(); // en iPhone, con el micrófono abierto la voz suena muy baja
+ vSt('piensa');const r=await asSend('',wav);
+ if(!V.on||n!==V.n)return;
+ if(!r||r.nada){V.nada=(V.nada||0)+1;return V.nada>1?vPausa('No te he entendido. Toca y prueba otra vez'):vOir()}
+ V.nada=0;vDi(r.di,()=>r.fin?asEl&&asEl.cierra():r.err?vPausa():vOir());
+}
+/* lee el texto y luego sigue; si el móvil no avisa de que ha terminado, sigue igualmente */
+function vDi(t,sigue){
+ const n=++V.n;vSt('habla');let hecho=false;const fin=()=>{if(hecho)return;hecho=true;clearTimeout(V.tDi);V.dice=null;if(V.on&&n===V.n)sigue()};
+ V.dice=fin;V.tDi=setTimeout(fin,4000+t.length*110);
+ try{
+  if(VNAT){GA.decir(t);return}
+  if(!window.speechSynthesis){V.tDi=setTimeout(fin,1500);return}
+  speechSynthesis.cancel();const u=V.u=new SpeechSynthesisUtterance(t);u.lang='es-ES'; // V.u: si no se guarda, Chrome a veces la pierde y no avisa del final
+  const vs=speechSynthesis.getVoices().filter(v=>/^es[-_]ES/i.test(v.lang));if(vs.length)u.voice=vs.find(v=>v.default)||vs.find(v=>v.localService)||vs[0];
+  u.onend=fin;u.onerror=fin;speechSynthesis.speak(u);
+ }catch(e){fin()}
+}
+window.__entrenoVoz=()=>{if(V.dice)V.dice()}; // el APK avisa de que ha terminado de hablar
+function vToca(){
+ if(V.st==='oye')return V.envia&&V.envia();
+ if(V.st==='habla')return vOir();
+ if(V.st==='pausa'){V.nada=0;return V.ctx&&V.on?(V.ctx.resume().catch(()=>{}),vOir()):vStart()}
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&V.on&&V.st!=='pausa'){V.n++;vPausa()}}); // fuera de la app no se escucha
+/* cómo se dice una propuesta en voz alta: sale de los cambios ya comprobados, no de lo que diga la IA */
+function asDi(m){
+ const h=m.ops.filter(o=>o.h),f=o=>o.h.a+': '+o.h.t+(o.k==='rts'?(o.doc?', con '+(o.doc.items.length===1?'1 ejercicio':o.doc.items.length+' ejercicios'):''):', '+o.h.s[o.h.s.length-1].replace(/ · /g,', ').replace(/(\d+:\d\d)–(\d+:\d\d)/,'de $1 a $2'))+'. '+(o.h.av?o.h.av+'. ':'');
+ return (h.length>3?'Son '+h.length+' cambios, los tienes en pantalla. ':h.map(f).join(''))+(h.length>1?'¿Los aplico?':'¿Lo aplico?');
+}
+function asAviso(t){const a=asOf(cur);a.msgs=a.msgs.filter(m=>!m.err);a.msgs.push({r:'a',t,err:1});asPaint(true)}
 /* ---------- chat ---------- */
-async function asSend(t){
- const pid=cur,a=asOf(pid);t=String(t||'').trim().slice(0,1000);if(!t||a.busy)return;
- a.msgs=a.msgs.filter(m=>!m.err);a.msgs.push({r:'u',t});a.txt='';a.busy=true;asPaint(true);asBtn();
- const fail=m=>{const u=a.msgs.pop();a.msgs.push({r:'u',t:u.t,err:1},{r:'a',t:m,err:1});a.txt=a.txt||u.t};
- let res,j={};
+/* manda un mensaje escrito (t) o hablado (wav). Devuelve lo que hay que decir en voz alta: {di, fin, err, nada} */
+async function asSend(t,wav){
+ const pid=cur,a=asOf(pid);t=String(t||'').trim().slice(0,1000);if((!t&&!wav)||a.busy)return null;
+ const yo={r:'u',t};a.msgs=a.msgs.filter(m=>!m.err);a.msgs.push(yo);if(!wav)a.txt='';a.busy=true;asPaint(true);asBtn();
+ const atras=f=>[...a.msgs].reverse().find(f),pend=atras(m=>m.st==='pend'),ult=atras(m=>m.ops);
+ let res,j={},out;
  try{
   if(navigator.onLine===false)j={msg:'Sin conexión. El asistente necesita internet.'};
   else if(!window.RECETAS_URL)j={msg:'El asistente aún no está preparado.'};
@@ -2662,20 +2771,32 @@ async function asSend(t){
    const idToken=db&&db.idToken?await db.idToken():'';
    const EST={pend:'sin aplicar todavía',ok:'aplicada',no:'cancelada',des:'aplicada y luego deshecha'};
    const msgs=a.msgs.slice(-12).map(m=>({r:m.r,t:m.t+(m.raw&&m.raw.length?'\n[Propuesta '+EST[m.st]+': '+JSON.stringify(m.raw).slice(0,2200)+']':'')}));
+   if(wav)msgs[msgs.length-1].wav=wav;
    const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),60000);
    try{res=await fetch(window.RECETAS_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({idToken,asistente:{msgs,ctx:asCtx(pid)}}),signal:ctl.signal});j=await res.json().catch(()=>({}))}
    finally{clearTimeout(tm)}
   }
  }catch(e){j={msg:'No he podido conectar con el asistente. Inténtalo otra vez.'}}
- a.busy=false;
- if(!res||!res.ok||!j.ok)fail(j.msg||'Algo ha fallado. Inténtalo otra vez.');
+ if(!res||!res.ok||!j.ok){
+  const m=j.msg||'Algo ha fallado. Inténtalo otra vez.';a.msgs=a.msgs.filter(x=>x!==yo);
+  if(t){a.msgs.push({r:'u',t,err:1});a.txt=a.txt||t}
+  a.msgs.push({r:'a',t:m,err:1});out={di:m,err:true};
+ }else if(wav&&!(j.transcripcion||'').trim()){a.msgs=a.msgs.filter(x=>x!==yo);out={nada:true}} // ruido o voces lejanas
  else{
-  const {ops,errs}=asPrep(j.cambios||[],pid),m={r:'a',t:[j.respuesta||(ops.length?'Te propongo esto:':'No te he entendido bien. ¿Me lo dices de otra forma?'),...errs].join('\n')};
-  if(ops.length){a.msgs.forEach(x=>{if(x.st==='pend')x.st='no'});m.ops=ops;m.raw=j.cambios;m.st='pend'}
+  if(wav)yo.t=j.transcripcion.trim();
+  let cs=j.cambios||[],dicho='';
+  /* «sí», «no» o «deshazlo» actúan sobre lo que estaba propuesto al hacer la pregunta */
+  if(j.accion==='aplicar'&&pend){if(pend.st==='pend')await asApply(pend);dicho=pend.st==='ok'?'Hecho.':pend.aviso||'No se ha aplicado.';if(asEq(cs,pend.raw))cs=[]}
+  else if(j.accion==='cancelar'&&pend&&pend.st==='pend'){pend.st='no';dicho='Vale, no cambio nada.'}
+  else if(j.accion==='deshacer'&&ult&&ult.st==='ok'){await asApply(ult,true);dicho=ult.st==='des'?'Deshecho, todo está como antes.':ult.aviso}
+  const {ops,errs}=asPrep(cs,pid),m={r:'a',t:[dicho||j.respuesta||(ops.length?'Te propongo esto:':'No te he entendido bien. ¿Me lo dices de otra forma?'),...errs].join('\n')};
+  if(ops.length){a.msgs.forEach(x=>{if(x.st==='pend')x.st='no'});m.ops=ops;m.raw=cs;m.st='pend'}
   a.msgs.push(m);
+  out={di:ops.length?[dicho,...errs,asDi(m)].filter(Boolean).join(' '):m.t.replace(/\n/g,' '),fin:j.accion==='terminar'&&!ops.length};
  }
- if(!asEl||cur!==pid)a.nuevo=true;
- asPaint(true);asBtn();
+ a.busy=false;
+ if(!asEl||cur!==pid)a.nuevo=!out.nada;
+ asPaint(true);asBtn();return out;
 }
 function asCard(m,i){
  const li=m.ops.filter(o=>o.h).map(({h})=>`<li class="${h.del?'del':''}"><small>${esc(h.a)}</small><b>${esc(h.t)}</b>${h.s.map(x=>`<span>${esc(x)}</span>`).join('')}${h.av?`<span class="asav">${esc(h.av)}</span>`:''}</li>`).join('');
@@ -2687,8 +2808,8 @@ function asPaint(down){
  if(!asEl||!asEl.isConnected)return;
  const a=asOf(asEl.dataset.pid),box=asEl.querySelector('.asmsgs');a.nuevo=false;
  const y=box.scrollTop;
- box.innerHTML=(a.msgs.length?'':`<div class="asm a">Hola, ${esc((person()||{}).name||'')}. Puedo organizar tu agenda, preparar tus rutinas y contarte cómo vas. ¿Qué necesitas?</div><div class="asej">${asEj.map(t=>`<button data-asej="${esc(t)}">${esc(t)}</button>`).join('')}</div>`)
-  +a.msgs.map((m,i)=>`<div class="asm ${m.r}${m.err&&m.r==='a'?' err':''}">${esc(m.t)}</div>${m.ops?asCard(m,i):''}`).join('')
+ box.innerHTML=(a.msgs.some(m=>!m.err)?'':`<div class="asm a">Hola, ${esc((person()||{}).name||'')}. Puedo organizar tu agenda, preparar tus rutinas y contarte cómo vas. ¿Qué necesitas?</div><div class="asej">${asEj.map(t=>`<button data-asej="${esc(t)}">${esc(t)}</button>`).join('')}</div>`)
+  +a.msgs.map((m,i)=>`<div class="asm ${m.r}${m.err&&m.r==='a'?' err':''}">${m.t?esc(m.t):'🎤 …'}</div>${m.ops?asCard(m,i):''}`).join('')
   +(a.busy?'<div class="asm a wait" role="status" aria-label="Pensando"><i></i><i></i><i></i></div>':'');
  box.scrollTop=down?box.scrollHeight:y;
  const ta=$('asT');if(ta&&ta.value!==a.txt)ta.value=a.txt;
@@ -2698,17 +2819,23 @@ function asOpen(){
  const p=person();if(!p||(asEl&&asEl.isConnected))return;
  const el=document.createElement('div');el.className='sheet as';el.dataset.pid=p.id;
  el.innerHTML=`<div role="dialog" aria-label="Asistente"><div class="ashd">${MUNECO}<h4>Asistente</h4><button id="asX" aria-label="Cerrar">✕</button></div><div class="asmsgs" aria-live="polite"></div>
- <form class="asin" id="asF"><textarea id="asT" rows="1" maxlength="1000" placeholder="Escribe o dicta con el teclado" aria-label="Mensaje para el asistente" enterkeyhint="send"></textarea><button class="b" id="asGo">Enviar</button></form>
- <p class="aspv">Usa la IA gratuita de Google, que recibe tu agenda, rutinas y entrenos y puede usarlos para mejorar sus productos.</p></div>`;
+ <div class="asvoz"><button class="asorb" id="asO">${MUNECO}</button><p id="asVt" role="status"></p><button class="b l" id="asK">Escribir</button></div>
+ <form class="asin" id="asF"><button type="button" class="b l" id="asV" aria-label="Hablar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><textarea id="asT" rows="1" maxlength="1000" placeholder="Escribe aquí" aria-label="Mensaje para el asistente" enterkeyhint="send"></textarea><button class="b" id="asGo">Enviar</button></form>
+ <p class="aspv">Usa la IA gratuita de Google: recibe tu voz, lo que escribes y tu agenda, rutinas y entrenos, y puede usarlos para mejorar sus productos.</p></div>`;
  document.body.appendChild(el);asEl=el;
  /* con el teclado abierto la ventana se encoge para que se siga viendo dónde se escribe (en iPhone no lo hace sola) */
  const vv=window.visualViewport,fit=()=>{if(vv){el.style.height=vv.height+'px';el.style.top=vv.offsetTop+'px'}};
  if(vv){vv.addEventListener('resize',fit);vv.addEventListener('scroll',fit);fit()}
- const close=()=>{if(vv){vv.removeEventListener('resize',fit);vv.removeEventListener('scroll',fit)}el.remove();if(asEl===el)asEl=null;blur();asBtn()};
+ const close=()=>{if(vv){vv.removeEventListener('resize',fit);vv.removeEventListener('scroll',fit)}vStop();el.remove();if(asEl===el)asEl=null;blur();asBtn()};
+ el.cierra=close;
  el.onclick=ev=>{if(ev.target===el)return close();
   const b=ev.target.closest('button');if(!b)return;const a=asOf(p.id),D=b.dataset;
   if(b.id==='asX')return close();
+  if(b.id==='asO')return vToca();
+  if(b.id==='asV'){blur();return vStart()}
+  if(b.id==='asK'){vStop();vModo('txt');$('asT').focus();return}
   if(D.asej)return asSend(D.asej);
+  if((D.asok||D.asno||D.asun)&&V.on&&V.st==='habla')vOir(); // ya ha contestado con el dedo: no hace falta que siga preguntando
   if(D.asok)return asApply(a.msgs[+D.asok]);
   if(D.asun)return asApply(a.msgs[+D.asun],true);
   if(D.asno){a.msgs[+D.asno].st='no';asPaint()}};
@@ -2716,7 +2843,7 @@ function asOpen(){
  ta.oninput=()=>{asOf(p.id).txt=ta.value;ta.style.height='48px';ta.style.height=Math.min(120,ta.scrollHeight+2)+'px'};
  ta.onkeydown=ev=>{if(ev.key==='Enter'&&!ev.shiftKey&&!ev.isComposing){ev.preventDefault();$('asF').requestSubmit()}};
  $('asF').onsubmit=ev=>{ev.preventDefault();if(asOf(p.id).busy)return;const t=ta.value;ta.style.height='48px';asSend(t)};
- asPaint(true);asBtn();
+ asPaint(true);asBtn();vStart();
  fx(el.firstElementChild,[{transform:'translateY(40px)',opacity:0},{transform:'none',opacity:1}],{duration:220,easing:'cubic-bezier(.2,.7,.3,1)'});
 }
 

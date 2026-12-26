@@ -15,6 +15,8 @@ import android.provider.MediaStore;
 import android.util.Base64;
 import android.view.View;
 import android.webkit.JavascriptInterface;
+import android.webkit.PermissionRequest;
+import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
@@ -118,6 +120,22 @@ public class MainActivity extends Activity {
             puenteTemprano = true;
         }
 
+        web.setWebChromeClient(new WebChromeClient() {
+            /** El asistente pide el micrófono: solo para la web de Nerve y solo audio */
+            @Override
+            public void onPermissionRequest(PermissionRequest r) {
+                boolean audio = r.getResources().length == 1 && PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(r.getResources()[0]);
+                if (!audio || !HOST.equals(r.getOrigin().getHost())) { r.deny(); return; }
+                if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) { r.grant(r.getResources()); return; }
+                if (micro != null) micro.deny();
+                micro = r;
+                requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 3);
+            }
+
+            @Override
+            public void onPermissionRequestCanceled(PermissionRequest r) { if (micro == r) micro = null; }
+        });
+        voz = new Voz(this, () -> web.evaluateJavascript("window.__entrenoVoz&&__entrenoVoz()", null));
         web.setWebViewClient(new WebViewClient() {
             @Override
             public void onPageStarted(WebView v, String url, android.graphics.Bitmap f) {
@@ -163,7 +181,7 @@ public class MainActivity extends Activity {
 
     @Override protected void onSaveInstanceState(Bundle o) { super.onSaveInstanceState(o); web.saveState(o); }
     @Override protected void onResume() { super.onResume(); visible = true; web.onResume(); Rest.cancelFin(this); }
-    @Override protected void onPause() { visible = false; web.onPause(); super.onPause(); }
+    @Override protected void onPause() { visible = false; voz.callar(); web.onPause(); super.onPause(); }
 
     private long salirAt = 0;
 
@@ -182,9 +200,21 @@ public class MainActivity extends Activity {
     public void onRequestPermissionsResult(int code, String[] perms, int[] res) {
         super.onRequestPermissionsResult(code, perms, res);
         if (code == 2) { gps(gpsNuevo); return; }
+        if (code == 3) {
+            PermissionRequest m = micro;
+            micro = null;
+            if (m == null) return;
+            if (res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED) m.grant(m.getResources()); else m.deny();
+            return;
+        }
         String p = permiso();
         web.evaluateJavascript("window.__entrenoPermiso&&__entrenoPermiso('" + p + "')", null);
     }
+
+    private PermissionRequest micro; // petición de la web que espera a que se conteste el permiso
+    private Voz voz;
+
+    @Override protected void onDestroy() { voz.cerrar(); super.onDestroy(); }
 
     private boolean gpsNuevo = false;
 
@@ -247,6 +277,10 @@ public class MainActivity extends Activity {
         @JavascriptInterface public boolean gpsActivo() { return GpsService.activo; }
         /** Líneas «ms,lat,lon,altura,precisión,velocidad» a partir de esa posición */
         @JavascriptInterface public String gpsPuntos(int desde) { return GpsService.puntos(MainActivity.this, desde); }
+
+        /** Voz del asistente: el visor de Android no trae la de la web. Al terminar llama a __entrenoVoz() */
+        @JavascriptInterface public void decir(String t) { runOnUiThread(() -> voz.decir(t)); }
+        @JavascriptInterface public void callar() { runOnUiThread(voz::callar); }
 
         @JavascriptInterface public void rest(String json) {
             try {

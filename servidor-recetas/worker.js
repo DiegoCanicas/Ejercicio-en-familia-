@@ -17,7 +17,7 @@ import { asistente } from './asistente.js';
 const G = 'https://generativelanguage.googleapis.com';
 const MAX_BYTES = 90 * 1024 * 1024;   // vídeos más grandes no caben en la memoria del Worker
 const PER_DAY = 30;                    // freno: recetas por usuario y día (por instancia)
-const PER_DAY_ASIS = 80;               // freno: mensajes al asistente por usuario y día (por instancia)
+const PER_DAY_ASIS = 200;              // freno: mensajes al asistente por usuario y día (por instancia)
 const used = new Map();
 
 const CORS = {
