@@ -26,8 +26,13 @@ await js(`window.AVISOS_URL='${SRV}'`);
 await js("document.querySelector('[data-p]').click()"); await w(1);
 await js("document.getElementById('goTar').click()"); await w(3);
 check(await js("/Activar/.test(document.getElementById('avBox').textContent)"), 'sale el botón Activar');
-await js("document.getElementById('avBtn').click()");
-const alta = await hasta(() => js("JSON.parse(localStorage.getItem('fam-avisos')).on"), 45);
+// un emulador recién arrancado tarda unos minutos en darse de alta en los servicios de Google (AUTHENTICATION_FAILED)
+let alta = null;
+for (let i = 1; !alta && i <= 12; i++) {
+  await js("document.getElementById('avBtn').click()");
+  alta = await hasta(() => js("JSON.parse(localStorage.getItem('fam-avisos')).on"), 20);
+  console.log('intento', i, !!alta);
+}
 check(alta, 'avisos activados' + (alta ? '' : ': ' + await js("document.getElementById('toastTxt').textContent")));
 if (!alta) console.log(adb('shell', 'logcat -d').split('\n').filter(l => /UP-FCMD|C2mReq|UnifiedPush|Messenger/.test(l)).map(l => l.replace(/[\w-]{60,}/g, '…')).slice(-25).join('\n'));
 check(await hasta(() => /Avisos activados/.test(avisos()), 60), 'llega el aviso de comprobación');
