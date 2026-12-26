@@ -1564,8 +1564,8 @@ function vMenu(){
  return `<div class="me"><span class="av" style="background:${faceBg(p)}">${face(p)}</span><h2>${esc(p.name)}</h2></div>
  <div class="sec area">
   <button class="plus big2" id="goAg"><span class="pc" aria-hidden="true">${IC.cal}</span><span><b>Agenda</b><span>${na?na+(na===1?' plan hoy':' planes hoy'):'Planifica tu semana'}</span></span><span class="chev">${IC.chev}</span></button>
-  <button class="plus big2" id="goCmp"><span class="pc" aria-hidden="true">🛒</span><span><b>Compra</b><span>${nc?nc+(nc===1?' cosa por comprar':' cosas por comprar'):'Lista de toda la familia'}</span></span><span class="chev">${IC.chev}</span></button>
   <button class="plus big2${w?' live':''}" id="goEj"><span class="pc">${w&&!w.id?'<span class="spin"></span>':''}${IC.F}</span><span><b>Ejercicio</b><span>${w?(w.id?'Editando un entrenamiento':'Entrenamiento en curso'):days?days+(days===1?' día':' días')+' esta semana':'Entrenamientos, rutinas e historial'}</span></span><span class="chev">${IC.chev}</span></button>
+  <button class="plus big2" id="goCmp"><span class="pc" aria-hidden="true">🛒</span><span><b>Compra</b><span>${nc?nc+(nc===1?' cosa por comprar':' cosas por comprar'):'Lista de toda la familia'}</span></span><span class="chev">${IC.chev}</span></button>
   <button class="plus big2" id="goRec"><span class="pc" aria-hidden="true">🍳</span><span><b>Recetas</b><span>${job?'Sacando una receta…':nr?nr+(nr===1?' receta guardada':' recetas guardadas'):'Saca recetas de vídeos'}</span></span><span class="chev">${IC.chev}</span></button>
  </div>`;
 }
