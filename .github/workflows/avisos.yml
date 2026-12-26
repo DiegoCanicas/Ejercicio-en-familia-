@@ -1,0 +1,29 @@
+name: Servidor de avisos
+# Despliega el servidor de avisos de tareas en Cloudflare. Usa las mismas claves de Cloudflare que el de recetas.
+on:
+  push:
+    paths: ['servidor-avisos/**', '.github/workflows/avisos.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: avisos-${{ github.ref }}
+jobs:
+  desplegar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Desplegar en Cloudflare
+        id: cf
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: servidor-avisos
+          # main despliega el servidor de verdad; cualquier otra rama, la copia de pruebas (entorno «prueba»)
+          environment: ${{ github.ref_name != 'main' && 'prueba' || '' }}
+      - name: Mandar un aviso de verdad a un Chrome y comprobar que llega
+        env:
+          URL: ${{ steps.cf.outputs.deployment-url }}
+        run: |
+          cd servidor-avisos/prueba && npm init -y >/dev/null && npm i --no-save playwright-core@1.56 >/dev/null
+          xvfb-run -a node chrome.mjs "$URL"

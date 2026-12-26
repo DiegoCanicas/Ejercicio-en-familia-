@@ -7,7 +7,7 @@ android {
         applicationId 'com.diegocanicas.entreno'
         minSdk 26
         targetSdk 34 // 35 obliga a dibujar bajo la barra de estado
-        versionCode 10
+        versionCode 11
         versionName '1.0'
     }
     signingConfigs {
@@ -27,4 +27,9 @@ android {
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
 
-dependencies { implementation 'androidx.webkit:webkit:1.12.1' }
+dependencies {
+    implementation 'androidx.webkit:webkit:1.12.1'
+    // Avisos de tareas nuevas: Web Push por los servicios de Google del móvil, sin proyecto de Firebase
+    implementation 'org.unifiedpush.android:connector:3.3.6'
+    implementation 'org.unifiedpush.android:embedded-fcm-distributor:3.1.0'
+}
