@@ -1,5 +1,5 @@
 // Guarda la app en el móvil para que abra sin cobertura.
-const V = 'entreno-v63';
+const V = 'entreno-v64';
 const SHELL = ['./', 'index.html', 'firebase.js', 'firebase-config.js', 'manifest.webmanifest',
   'favicon.png', 'badge.png', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png',
   'img/perfiles/atleta.webp', 'img/perfiles/bailarina.webp', 'img/perfiles/fontanero.webp', 'img/perfiles/esqueleto.webp'];
@@ -76,6 +76,13 @@ self.addEventListener('message', e => {
   const gen = ++restGen;
   if (m.on) e.waitUntil(closeFin().then(() => restLoop(m, gen)));
   else e.waitUntil(closeRest());
+});
+// Tareas nuevas de casa: el aviso llega del servidor (servidor-avisos/) aunque la app esté cerrada
+self.addEventListener('push', e => {
+  let m = {};
+  try { m = e.data.json(); } catch (x) {}
+  e.waitUntil(self.registration.showNotification(m.title || 'Tareas nuevas', { // siempre se enseña algo: si no, el iPhone quita el permiso
+    body: m.body || '', tag: m.tag || 'tareas', icon: 'icon-192.png', badge: 'badge.png', data: { url: './' } }));
 });
 self.addEventListener('notificationclick', e => {
   e.notification.close();

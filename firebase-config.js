@@ -10,3 +10,6 @@ window.FIREBASE_CONFIG = {
 
 // Servidor de recetas (Cloudflare Worker, ver servidor-recetas/). Vacío = apartado de recetas sin servidor.
 window.RECETAS_URL = "https://entreno-recetas.dcq05-5a.workers.dev";
+
+// Servidor de avisos de tareas nuevas (Cloudflare Worker, ver servidor-avisos/). Vacío = sin avisos.
+window.AVISOS_URL = "https://nerve-avisos.dcq05-5a.workers.dev";

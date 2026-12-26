@@ -26,11 +26,13 @@ import androidx.webkit.WebViewFeature;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
+import org.unifiedpush.android.connector.UnifiedPush;
 
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Collections;
+import java.util.function.Consumer;
 
 public class MainActivity extends Activity {
     static final String HOST = "diegocanicas.github.io";
@@ -95,6 +97,8 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         Rest.channels(this);
+        AvisosReceiver.canal(this);
+        AvisosReceiver.alListo = avisosListos;
         puente = leerPuente();
 
         // Entrada sin parpadeo: el círculo del arranque se queda fijo hasta que la web avisa (puente.js)
@@ -186,6 +190,12 @@ public class MainActivity extends Activity {
         web.evaluateJavascript("window.__entrenoPermiso&&__entrenoPermiso('" + p + "')", null);
     }
 
+    @Override protected void onDestroy() { if (AvisosReceiver.alListo == avisosListos) AvisosReceiver.alListo = null; super.onDestroy(); }
+
+    /** Contesta a la web con la dirección de este móvil para los avisos, o null si no se pudo */
+    private final Consumer<String> avisosListos = sub ->
+            runOnUiThread(() -> this.web.evaluateJavascript("window.__entrenoAviso&&__entrenoAviso(" + sub + ")", null));
+
     private boolean gpsNuevo = false;
 
     /** Empieza a apuntar el recorrido y contesta a la web: ok, ahorro, aprox, no o apagado */
@@ -243,6 +253,17 @@ public class MainActivity extends Activity {
                 else requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION}, 2);
             });
         }
+        /** Avisos de tareas nuevas: la web pasa la clave del servidor y recibe la dirección en __entrenoAviso */
+        @JavascriptInterface public void avisosAlta(String clave) {
+            try {
+                UnifiedPush.saveDistributor(MainActivity.this, getPackageName());
+                UnifiedPush.register(MainActivity.this, AvisosReceiver.CUAL, null, clave);
+            } catch (Exception e) { avisosListos.accept("null"); }
+        }
+        @JavascriptInterface public void avisosBaja() {
+            try { UnifiedPush.unregister(MainActivity.this, AvisosReceiver.CUAL); } catch (Exception e) { }
+        }
+
         @JavascriptInterface public void gpsParar() { GpsService.parar(MainActivity.this); }
         @JavascriptInterface public boolean gpsActivo() { return GpsService.activo; }
         /** Líneas «ms,lat,lon,altura,precisión,velocidad» a partir de esa posición */

@@ -546,6 +546,14 @@ html.cy .b.danger{background:var(--red);color:#fff}
 .crow.on .ct i svg{opacity:1}
 html.cy .cform input{border-radius:0;background:rgba(0,0,0,.25);border:1px solid var(--line);color:var(--cream)}
 html.cy .crow .ct i{border-radius:0}
+/* avisos de tareas nuevas */
+.avrow{display:flex;align-items:center;gap:12px;min-height:44px;margin-top:12px}
+.avrow svg{flex:none;width:22px;height:22px;color:var(--mute)}
+.avrow.on svg{color:var(--gold)}
+.avrow span{flex:1;min-width:0;line-height:1.3}
+.avrow b{display:block}
+.avrow small{display:block;color:var(--mute);font-size:13px}
+.avrow .b{flex:none}
 /* ===== agenda semanal ===== */
 .agh{display:flex;align-items:center;gap:8px;margin:4px 0 10px}
 .agh b{flex:1;text-align:center;font-size:17px;color:var(--cream);letter-spacing:.06em;text-transform:uppercase}
@@ -2226,6 +2234,7 @@ document.addEventListener('click',async ev=>{
  if(t.id==='goCmp'||t.id==='goTar'){const v=t.id==='goCmp'?'compra':'tareas';LTXT={};return go(v)}
  if(D.lst)return lsTick(lsNow(),D.lst);
  if(D.lsx)return lsDel(lsNow(),[S[lsNow()].find(x=>x.id===D.lsx)]);
+ if(t.id==='avBtn')return avCambiar();
  if(t.id==='lsClear')return lsDel(lsNow(),lsDone(lsNow()));
  if(await recClick(t,D))return;
  if(t.id==='manage'){manage=!manage;adding=false;return render()}
@@ -2591,7 +2600,7 @@ function lsListHtml(k){
 }
 function vList(){
  const k=lsNow(),L=LISTS[k];
- return `<div class="sec"><form class="cform" id="lsF"><input id="lsT" maxlength="80" autocomplete="off" enterkeyhint="done" placeholder="${L.ph}" aria-label="${L.ph}" value="${esc(LTXT[k]||'')}"><button class="b" id="lsAdd">Añadir</button></form></div><div id="lsList">${lsListHtml(k)}</div>`;
+ return `<div class="sec"><form class="cform" id="lsF"><input id="lsT" maxlength="80" autocomplete="off" enterkeyhint="done" placeholder="${L.ph}" aria-label="${L.ph}" value="${esc(LTXT[k]||'')}"><button class="b" id="lsAdd">Añadir</button></form><div id="avBox">${k==='tar'?avHtml():''}</div></div><div id="lsList">${lsListHtml(k)}</div>`;
 }
 /* se ve al momento y se guarda detrás; si la nube lo rechaza, se deja como estaba */
 async function lsSave(k,n){
@@ -2605,7 +2614,9 @@ async function lsAdd(k){
  LTXT[k]='';const i=$('lsT');if(i)i.value='';
  if(same&&!same.ok)return toast('«'+same.t+'» ya está en la lista');
  const n={id:same?same.id:uid(),t,by:cur,ts:Date.now(),ok:0,okBy:''}; // si ya se había comprado o hecho, vuelve a la lista
- if(!await lsSave(k,n)&&!LTXT[k]){LTXT[k]=t;const j=$('lsT');if(j&&lsNow()===k)j.value=t}
+ if(k==='tar')avNueva(n.id);
+ const va=await lsSave(k,n);if(k==='tar')avMandar();
+ if(!va&&!LTXT[k]){LTXT[k]=t;const j=$('lsT');if(j&&lsNow()===k)j.value=t}
 }
 function lsTick(k,id){
  const x=S[k].find(o=>o.id===id);if(!x)return;
@@ -2623,6 +2634,80 @@ document.addEventListener('input',ev=>{if(ev.target.id==='lsT'&&lsNow())LTXT[lsN
 document.addEventListener('submit',ev=>{if(ev.target.id==='lsF'){ev.preventDefault();if(lsNow())lsAdd(lsNow())}});
 /* al tocar «Añadir» el teclado sigue abierto para apuntar la siguiente cosa */
 document.addEventListener('mousedown',ev=>{if(ev.target.closest&&ev.target.closest('#lsAdd'))ev.preventDefault()});
+
+/* ---------- avisos de tareas nuevas ----------
+   Cada móvil los activa una vez. Al apuntar tareas se mandan sus ids al servidor de avisos (servidor-avisos/), que espera
+   un par de minutos por si se apuntan más y manda un solo aviso a los demás móviles. Quien las apunta no lo recibe.
+   iPhone y Chrome: Web Push del navegador. APK de Android: lo mismo, pero lo lleva la parte nativa (EntrenoAndroid.avisosAlta). */
+let AV={on:false,dev:'',sub:'',ts:0,clave:'',cola:[]},avYa=false,avCl=null;
+try{AV={...AV,...JSON.parse(ls.get('fam-avisos')||'{}')}}catch(e){}
+if(!AV.dev)AV.dev=uid();
+const avSave=()=>ls.set('fam-avisos',JSON.stringify(AV));avSave();
+const avApk=()=>window.EntrenoAndroid;
+const avPuede=()=>avApk()?(avApk().avisosAlta?'ok':'apk'):'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window?'ok':IOS?'ios':'no';
+const avPermiso=()=>'Notification' in window?Notification.permission:'denied';
+const avOn=()=>AV.on&&avPuede()==='ok'&&avPermiso()==='granted';
+const IC_AV='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7M10 20a2.2 2.2 0 0 0 4 0"/></svg>';
+function avHtml(){
+ const c=avPuede();if(!window.AVISOS_URL||mode==='local'||c==='no')return '';
+ const on=avOn();if(c==='ok'&&!on)avClave().catch(()=>{}); // tenerla ya: el iPhone quiere que se active en el mismo toque
+ const sub=c==='apk'?'Instala la última versión de Nerve para recibirlos.':c==='ios'?'Añade Nerve a la pantalla de inicio y ábrela desde ahí (iOS 16.4 o posterior).':on?'Te llegan a este móvil.':'Este móvil no los recibe.';
+ return `<div class="avrow${on?' on':''}">${IC_AV}<span><b>Avisos de tareas nuevas</b><small>${sub}</small></span>${c==='ok'?`<button class="b l" id="avBtn"${avYa?' disabled':''}>${avYa?'Un momento…':on?'Desactivar':'Activar'}</button>`:''}</div>`;
+}
+const avPinta=()=>{const b=$('avBox');if(b&&lsNow()==='tar')b.innerHTML=avHtml()};
+async function avPide(ruta,o){
+ const r=await withTimeout(fetch(window.AVISOS_URL+ruta,o?{method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({...o,dev:AV.dev,idToken:await db.idToken()})}:{}),15000);
+ const j=await r.json();if(!r.ok||j.error)throw Object.assign(new Error('avisos '+(j.error||r.status)),{malo:r.status===400});return j;
+}
+function avClave(){return AV.clave?Promise.resolve(AV.clave):avCl||(avCl=avPide('/clave').then(j=>{AV.clave=j.clave;avSave();return j.clave}).finally(()=>{avCl=null}))}
+/* apunta este móvil en Apple o Google y devuelve la dirección a la que mandarle los avisos */
+async function avSub(clave){
+ if(avApk())return withTimeout(new Promise((res,rej)=>{window.__entrenoAviso=s=>s?res(s):rej(new Error('apk'));avApk().avisosAlta(clave)}),30000);
+ const pm=(await withTimeout(navigator.serviceWorker.ready,10000)).pushManager,op={userVisibleOnly:true,applicationServerKey:clave};
+ let s;try{s=await pm.subscribe(op)}catch(e){if(e.name!=='InvalidStateError')throw e;const v=await pm.getSubscription();if(v)await v.unsubscribe();s=await pm.subscribe(op)} // estaba apuntado con otra clave
+ const j=s.toJSON();return {endpoint:j.endpoint,keys:{p256dh:j.keys.p256dh,auth:j.keys.auth}};
+}
+async function avCambiar(){
+ if(avYa)return;
+ if(avOn()){
+  AV.on=false;AV.sub='';avSave();avPinta();toast('Avisos desactivados en este móvil');
+  avPide('/baja',{}).catch(()=>{});
+  try{if(avApk())avApk().avisosBaja();else{const s=await(await navigator.serviceWorker.ready).pushManager.getSubscription();if(s)await s.unsubscribe()}}catch(e){}
+  return;
+ }
+ avYa=true;avPinta();
+ try{
+  const p=await Notification.requestPermission();
+  if(p!=='granted'){toast(IOS?'Actívalos en Ajustes > Notificaciones > Nerve':'Actívalos en los ajustes del móvil: Aplicaciones > Nerve > Notificaciones');return}
+  if(!db)throw new Error('sin conexión');
+  const sub=await avSub(await avClave());
+  await avPide('/alta',{sub,hola:true});
+  Object.assign(AV,{on:true,sub:sub.endpoint,ts:Date.now()});avSave();toast('Avisos activados. Te llega uno de prueba');
+ }catch(e){console.error(e);AV.clave='';avSave();toast('No se pudieron activar. Comprueba la conexión e inténtalo otra vez')}
+ finally{avYa=false;avPinta()}
+}
+/* al abrir la app: si Apple o Google han cambiado la dirección de este móvil (o hace una semana), se vuelve a apuntar */
+async function avPoner(){
+ if(!window.AVISOS_URL||!avOn())return;
+ try{
+  const sub=await avSub(await avClave());
+  if(sub.endpoint===AV.sub&&Date.now()-AV.ts<7*864e5)return;
+  await avPide('/alta',{sub});AV.sub=sub.endpoint;AV.ts=Date.now();avSave();
+ }catch(e){console.error(e)}
+}
+/* tareas recién apuntadas: esperan en la cola hasta que la tarea esté en la nube y haya cobertura */
+function avNueva(id){if(!window.AVISOS_URL||mode==='local')return;AV.cola=[...AV.cola.filter(x=>x!==id),id].slice(-50);avSave()}
+let avEnvio=false;
+async function avMandar(){
+ if(avEnvio||!db||!window.AVISOS_URL||navigator.onLine===false)return;
+ const ids=AV.cola.filter(id=>!OB.some(o=>o.k==='tar'&&o.id===id));if(!ids.length)return;
+ avEnvio=true;let listo=false;
+ try{await avPide('/tareas',{ids});listo=true}catch(e){listo=!!e.malo}finally{avEnvio=false}
+ if(listo){AV.cola=AV.cola.filter(id=>!ids.includes(id));avSave();if(AV.cola.length)setTimeout(avMandar,1000)}
+}
+setInterval(avMandar,20000);
+addEventListener('online',()=>setTimeout(avMandar,3000));
+document.addEventListener('visibilitychange',()=>{if(document.hidden)avMandar()}); // por si se cierra la app nada más apuntar
 
 let toastT;
 function toast(t,undo){$('toastTxt').textContent=t;$('undo').classList.toggle('hide',!undo);$('toast').classList.remove('hide');pending=undo||null;clearTimeout(toastT);toastT=setTimeout(()=>{$('toast').classList.add('hide');pending=null},6000)}
@@ -2659,7 +2744,7 @@ if(INTRO.on)INTRO.alAcabar(()=>{render();if(!$('view').querySelector('.splash'))
  }
  if(!d){clearTimeout(timer);mode='local';loadLocal();$('status').textContent='Guardado solo en este navegador.';render();return}
  db=d;mode='db';
- showSync();flush();
+ showSync();flush();avPoner();avMandar();
  const listen=key=>{
   let seen=false; // ¿ha contestado ya el servidor?
   db.collection(COL[key]).onSnapshot(snap=>{
