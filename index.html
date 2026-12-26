@@ -579,6 +579,7 @@ html.cy .b.danger{background:var(--red);color:#fff}
 .gpsgo svg{width:20px;height:20px;flex:none}
 .gline{display:block;font-size:12px;line-height:1.45;color:var(--mute);font-weight:400;padding-top:3px}
 .erow .gline{flex-basis:100%;grid-column:1/-1;padding:4px 6px}
+.gline.pace{color:var(--gold);font-weight:600}.gline:empty{display:none}
 .gps{margin:10px 16px 6px;padding:12px;background:rgba(0,0,0,.25);border:1px solid var(--line)}
 .gps.on{border-color:var(--gold)}
 .gvals{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -1729,7 +1730,7 @@ function vDetail(){
  return `<div class="paper"><div class="dh"><small>${esc(whenTxt(w))}</small><h2>${esc(w.name||'Entrenamiento')}</h2><span class="dur">${w.dur?'Duración: '+esc(durTxt(w.dur))+' · ':''}${esc(setsTxt(w))}</span></div>${w.note?`<div class="wnote">${esc(w.note)}</div>`:''}`+
  (w.items||[]).map((it,i)=>{const e=exById(it.ex);let n=0;return `<section class="ex"><div class="exh"><span class="ico">${thumb(e)}</span><h3>${esc(e.name)}</h3></div>${howto(e)}
  <div class="cols"><span>SERIE</span><span>${e.kind==='C'?'TIEMPO Y DISTANCIA':e.kind==='M'?'RESULTADO':'PESO Y REPS'}</span></div>
- <div>${(it.sets||[]).map((s,j)=>`<div class="set"><span class="n">${s.d?'D':++n}</span><span>${esc(setText(e,s))}${s.gps?`<small class="gline">${esc(gLine(s.gps))}</small>`:''}${rec.has(i+':'+j)?`<br><span class="badge">${IC.cup}Récord</span>`:''}</span></div>`).join('')}</div></section>`}).join('')+`</div>`;
+ <div>${(it.sets||[]).map((s,j)=>`<div class="set"><span class="n">${s.d?'D':++n}</span><span>${esc(setText(e,s))}${paceTxt(it.ex,s)?`<small class="gline pace">${esc(paceTxt(it.ex,s))}</small>`:''}${s.gps?`<small class="gline">${esc(gLine(s.gps))}</small>`:''}${rec.has(i+':'+j)?`<br><span class="badge">${IC.cup}Récord</span>`:''}</span></div>`).join('')}</div></section>`}).join('')+`</div>`;
 }
 /* anillo de progreso: series hechas de cada ejercicio */
 const ring=(dn,tot,k)=>`<span class="pring${tot&&dn===tot?' full':''}" role="img" aria-label="${dn} de ${tot} series hechas"><svg viewBox="0 0 36 36" aria-hidden="true"><circle class="bg" cx="18" cy="18" r="15" pathLength="100"/><circle class="fg" cx="18" cy="18" r="15" pathLength="100" data-pk="${esc(k)}" style="stroke-dashoffset:${tot?Math.round(100-100*dn/tot):100}"/></svg>${dn}/${tot}</span>`;
@@ -1749,7 +1750,7 @@ function vEdit(){
   (e.kind==='C'?`<div class="inp"><input inputmode="decimal" data-f="${i}:${j}:val" value="${esc(s.val??'')}" placeholder="${esc(s.pv??'')}" aria-label="Minutos"><span>min</span><input inputmode="decimal" data-f="${i}:${j}:km" value="${esc(s.km??'')}" placeholder="${esc(s.pkm??'')}" aria-label="Kilómetros (opcional)"><span>km</span></div>`
   :e.kind==='M'?`<div class="inp"><input inputmode="decimal" data-f="${i}:${j}:val" value="${esc(s.val??'')}" placeholder="${esc(s.pv??'')}" aria-label="Resultado"><span>${esc(UNIT[e.unit]||'')}</span></div>`
   :`<div class="inp"><input inputmode="decimal" data-f="${i}:${j}:kg" value="${esc(s.kg??'')}" placeholder="${esc(s.pk??0)}" aria-label="Peso en kg"><span>kg ×</span><input inputmode="numeric" data-f="${i}:${j}:reps" value="${esc(s.reps??'')}" placeholder="${esc(s.pr??'')}" aria-label="Repeticiones"></div>`)+
-  `<button class="rm" data-rmset="${i}:${j}" aria-label="Quitar serie">${IC.x}</button>`+`${s.gps?`<small class="gline">${esc(gLine(s.gps))}</small>`:''}</div>`).join('')}</div>${rt?'':gpsHtml(d,it,i)}
+  `<button class="rm" data-rmset="${i}:${j}" aria-label="Quitar serie">${IC.x}</button>`+(pBase(it.ex)!=null?`<small class="gline pace" data-pace="${i}:${j}">${esc(paceTxt(it.ex,s))}</small>`:'')+`${s.gps?`<small class="gline">${esc(gLine(s.gps))}</small>`:''}</div>`).join('')}</div>${rt?'':gpsHtml(d,it,i)}
  <button class="addset" data-addset="${i}">+ Añadir serie</button></section>`}).join('')+
  `${d.items.length?'<p class="hint" style="padding-top:12px">Toca el número de una serie para marcarla como descendente (D).</p>':'<p class="hint" style="padding:16px">Añade el primer ejercicio.</p>'}</div>
  <button class="big sec2" id="addEx">+ Añadir ejercicio</button>
@@ -1918,6 +1919,21 @@ function cleanItems(items){
 const GPS_EX=new Set(['correr','caminar','senderismo','trail-running','sprints','ciclismo','bicicleta-de-montana','patinaje','skateboard','esqui','esqui-de-fondo','snowboard','paddle-surf','kayak','remo-en-barco','rafting','vela','windsurf','kitesurf','wakeboard','equitacion','golf','atletismo','triatlon','duatlon','orientacion']);
 const GPS_SKI=new Set(['esqui','snowboard']); // los remontes no cuentan como kilómetros
 const GPS_ALT=new Set(['esqui','snowboard','esqui-de-fondo','senderismo','trail-running','bicicleta-de-montana','ciclismo','orientacion']); // se apunta la altura máxima (lista de Diego)
+/* ritmo: se calcula con los minutos y los km de la serie, los ponga el GPS o se escriban a mano.
+   Número = metros a los que se refiere (min/km, min/500 m, min/100 m); 0 = velocidad media en km/h */
+const PACE={correr:1000,caminar:1000,'cinta-inclinada-caminando':1000,senderismo:1000,'trail-running':1000,atletismo:1000,orientacion:1000,'esqui-de-fondo':1000,'remo-ergometro':500,'remo-en-barco':500,natacion:100,'natacion-aguas-abiertas':100,ciclismo:0,'bicicleta-de-montana':0,'bicicleta-estatica':0,spinning:0};
+const pBase=id=>PACE[EX_ALIAS[id]||id];
+const pUnit=b=>b?'min/'+(b===1000?'km':b+' m'):'km/h';
+/* solo la cifra; vacío si falta algo o sale un disparate */
+function pNum(b,secs,km){
+ if(b==null||!(secs>0)||!(km>0))return '';
+ if(!b)return nf(km/secs*3600,1);
+ const x=Math.round(secs/km*b/1000);return x<5999?clock(x):'';
+}
+function paceTxt(id,x){
+ const b=pBase(id),v=num(x.val),g=x.gps&&x.gps.s,n=pNum(b,g&&Math.max(1,Math.round(g/60))===v?g:v*60,num(x.km)); // con GPS se saben los segundos exactos
+ return n?(b?'Ritmo ':'Velocidad media ')+n+' '+pUnit(b):'';
+}
 const gpsCan=id=>GPS_EX.has(EX_ALIAS[id]||id)||(isCustom(id)&&exById(id).kind==='C');
 const GKEY='fam-gps',GA=window.EntrenoAndroid,GNAT=!!(GA&&GA.gpsEmpezar);
 let G=null;try{G=JSON.parse(ls.get(GKEY)||'null')}catch(e){}
@@ -1989,6 +2005,7 @@ function gpsAdd(s,p){
  if(jump){s.la=p.lat;s.lo=p.lon;s.t=p.t;return true}
  if(d<Math.max(8,p.acc*.7)||(sp!=null&&sp<.3&&gap<60))return true; // parado: el GPS baila unos metros
  s.la=p.lat;s.lo=p.lon;s.t=p.t;s.all+=d;
+ if(gap>60)s.rc=[];s.rc=[...(s.rc||[]).filter(o=>o[0]>p.t-30000),[p.t,Math.round(s.all)]]; // últimos 30 s, para el ritmo de ahora
  if(gap<=60&&p.acc<=20){s.vs=[...(s.vs||[]),sp!=null?sp:d/dt].slice(-3);if(s.vs.length===3){const v=[...s.vs].sort((a,b)=>a-b)[1];s.v=Math.max(s.v,v)}}
  if(!s.ski)return true;
  if(has)s.z=s.z==null||gap>60?p.alt:s.z+(p.alt-s.z)*(1-Math.exp(-dt/10));
@@ -2014,9 +2031,10 @@ const gDraft=()=>G&&WOS[G.p]||null;
 const gItem=()=>{const d=gDraft();return d&&!d.id?(d.items||[]).find(it=>it.gps):null};
 const gMine=(d,it)=>!!(G&&d&&!d.id&&G.p===d.p&&it.gps);
 
+const pNow=(s,b)=>{const q=s.rc||[],a=q[0],z=q[q.length-1];return q.length>2&&z[0]-a[0]>=10000&&G.on&&Date.now()-z[0]<15000?pNum(b,(z[0]-a[0])/1000,(z[1]-a[1])/1000):''};
 function gpsVals(){
- const it=gItem(),ski=it&&GPS_SKI.has(it.ex),ex=it&&it.ex,x=gTot(G.s,ex),c=(v,t)=>`<div><b>${v}</b><span>${t}</span></div>`;
- return c(nf(x.km,2),ski?'km de bajada':'km')+c(clock(gSecs()),'tiempo')+(ski?c(x.bajadas,x.bajadas===1?'bajada':'bajadas')+c(nf(x.remonte,2),'km de remontes (no cuentan)'):'')+c(nf(x.max,1),'km/h máx.')+(GPS_ALT.has(ex)?c(x.alt!=null?nf(x.alt)+' m':'—','altura máx.'):'');
+ const it=gItem(),ski=it&&GPS_SKI.has(it.ex),ex=it&&it.ex,b=pBase(ex),x=gTot(G.s,ex),c=(v,t)=>`<div><b>${v}</b><span>${t}</span></div>`;
+ return c(nf(x.km,2),ski?'km de bajada':'km')+c(clock(gSecs()),'tiempo')+(ski?c(x.bajadas,x.bajadas===1?'bajada':'bajadas')+c(nf(x.remonte,2),'km de remontes (no cuentan)'):'')+(b!=null?c(pNum(b,gSecs(),x.km)||'—',(b?'ritmo medio ':'media ')+pUnit(b)):'')+(b?c(pNow(G.s,b)||'—','ritmo ahora '+pUnit(b)):'')+c(nf(x.max,1),'km/h máx.')+(GPS_ALT.has(ex)?c(x.alt!=null?nf(x.alt)+' m':'—','altura máx.'):'');
 }
 function gpsState(){
  if(!G.on)return 'En pausa';
@@ -2068,7 +2086,7 @@ const GPS_NO=GNAT?'Nerve no tiene permiso de ubicación. Actívalo en Ajustes > 
 function gpsStarted(){ // ya hay permiso
  const w=gWait;gWait=null;if(!w)return;
  if(w.it){G={p:w.d.p,on:true,t0:Date.now(),acc:0,src:GNAT?'nat':'web',off:0,s:gNew(w.it.ex)};(w.d.items||[]).forEach(x=>delete x.gps);w.it.gps=true;saveDraft()}
- else if(G){G.on=true;G.t0=G.cut=Date.now();G.s.brk=true}
+ else if(G){G.on=true;G.t0=G.cut=Date.now();G.s.brk=true;G.s.rc=[]}
  gMsg='';gSave();if(!GNAT)gpsWatch();
  if(view==='edit'){redraw();const e=document.querySelector('.gps');if(e)e.scrollIntoView({block:'center',behavior:calm()?'auto':'smooth'})}
 }
@@ -2096,7 +2114,7 @@ function gpsPause(){
 function gpsEnd(){
  if(!G)return;gpsPause();
  const it=gItem();
- if(it){const x=gTot(G.s,it.ex,true),km=x.km;delete x.km;
+ if(it){const x=gTot(G.s,it.ex,true),km=x.km;delete x.km;if(pBase(it.ex)!=null)x.s=Math.round(gSecs());
   let s=it.sets.find(s=>!s.ok&&(s.val===''||s.val==null)&&(s.km===''||s.km==null));if(!s){s={};it.sets.push(s)}
   Object.assign(s,{val:Math.max(1,Math.round(gSecs()/60)),km:(km>=10?Math.round(km*10)/10:km)||'',ok:true,okAt:Date.now(),gps:x});delete it.gps;
   if(!km)toast('El GPS no ha detectado recorrido. Se han apuntado los minutos.');
@@ -2225,7 +2243,7 @@ document.addEventListener('click',async ev=>{
 document.addEventListener('input',ev=>{
  const el=ev.target,f=el.dataset&&el.dataset.f,d=draft();
  if(!d||view!=='edit')return;
- if(f){const [i,j,k]=f.split(':');d.items[+i].sets[+j][k]=el.value;return saveDraft()}
+ if(f){const [i,j,k]=f.split(':');const it=d.items[+i];it.sets[+j][k]=el.value;const pe=document.querySelector(`[data-pace="${i}:${j}"]`);if(pe)pe.textContent=paceTxt(it.ex,it.sets[+j]);return saveDraft()}
  if(el.id==='dName')d.name=el.value;
  else if(el.id==='dDate')d.date=el.value;
  else if(el.id==='dNote')d.note=el.value;
