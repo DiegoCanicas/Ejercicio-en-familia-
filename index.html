@@ -2592,7 +2592,7 @@ function asOps(c,pid){
   const solo=old&&old.rep?asFecha(c.solo_dia):null;
   if(old&&old.rep&&c.solo_dia&&(!solo||!agOn(pid,solo).some(b=>b.id===old.id)))return no('«'+old.t+'» no está ese día.');
   const salta=()=>({...clone(old),skip:[...(old.skip||[]),solo]});
-  if(c.tipo==='agenda_borrar')return solo?[{k:'ags',id:old.id,old:clone(old),doc:salta(),h:{a:'Quitar solo un día',t:old.t,s:[asDia(solo)+' · '+hm(old.s)+'–'+hm(old.e)],del:1}}]:[{k:'ags',id:old.id,old:clone(old),doc:null,h:{a:'Borrar plan',t:old.t,s:[asPlan(old)],del:1}}];
+  if(c.tipo==='agenda_borrar')return solo?[{k:'ags',id:old.id,old:clone(old),doc:salta(),h:{a:'Quitar solo un día',t:old.t,s:[asDia(solo)+' · '+hm(old.s)+'–'+hm(old.e)],del:1}}]:[{k:'ags',id:old.id,old:clone(old),doc:null,h:{a:old.rep?'Borrar plan de todas las semanas':'Borrar plan',t:old.t,s:[asPlan(old)],del:1}}];
   const b0=old||{},d=c.fecha?asFecha(c.fecha):(solo||b0.d),t=String(c.nombre||b0.t||'').trim().slice(0,60);
   const s=c.inicio?asMin(c.inicio):b0.s;let e=c.fin?asMin(c.fin):(c.inicio&&old?s+(b0.e-b0.s):old?b0.e:s==null?null:s+60);
   if(!t)return no('Al plan le falta el nombre.');
