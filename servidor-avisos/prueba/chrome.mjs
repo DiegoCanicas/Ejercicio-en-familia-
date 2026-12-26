@@ -46,8 +46,9 @@ let mal = 0;
 const check = (c, m) => { console.log(c ? 'OK   ' : 'FALLO', m); if (!c) mal++; };
 const dev = 'ci-' + Date.now();
 check((await post(URL_AV + '/alta', { dev, sub, idToken: 'malo' })).st === 401, 'sin carnet no se puede');
+const t0 = Date.now();
 const a = await post(URL_AV + '/alta', { dev, sub, idToken, hola: true });
-check(a.j.ok, 'alta ' + JSON.stringify(a));
+check(a.j.ok, 'alta en ' + Math.round((Date.now() - t0) / 1000) + ' s ' + JSON.stringify(a));
 check(await llega(/^Avisos activados$/), 'llega el aviso de comprobación');
 if (!real) {
   const r = await fetch(`https://firestore.googleapis.com/v1/projects/${PROY}/databases/(default)/documents/tareas?pageSize=100`, { headers: { Authorization: 'Bearer ' + idToken } });

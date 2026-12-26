@@ -2655,8 +2655,8 @@ function avHtml(){
  return `<div class="avrow${on?' on':''}">${IC_AV}<span><b>Avisos de tareas nuevas</b><small>${sub}</small></span>${c==='ok'?`<button class="b l" id="avBtn"${avYa?' disabled':''}>${avYa?'Un momento…':on?'Quitar':'Activar'}</button>`:''}</div>`;
 }
 const avPinta=()=>{const b=$('avBox');if(b&&lsNow()==='tar')b.innerHTML=avHtml()};
-async function avPide(ruta,o){
- const r=await withTimeout(fetch(window.AVISOS_URL+ruta,o?{method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({...o,dev:AV.dev,idToken:await db.idToken()})}:{}),15000);
+async function avPide(ruta,o,ms=15000){
+ const r=await withTimeout(fetch(window.AVISOS_URL+ruta,o?{method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({...o,dev:AV.dev,idToken:await db.idToken()})}:{}),ms);
  const j=await r.json();if(!r.ok||j.error)throw Object.assign(new Error('avisos '+(j.error||r.status)),{malo:r.status===400});return j;
 }
 function avClave(){return AV.clave?Promise.resolve(AV.clave):avCl||(avCl=avPide('/clave').then(j=>{AV.clave=j.clave;avSave();return j.clave}).finally(()=>{avCl=null}))}
@@ -2667,31 +2667,33 @@ async function avSub(clave){
  let s;try{s=await pm.subscribe(op)}catch(e){if(e.name!=='InvalidStateError')throw e;const v=await pm.getSubscription();if(v)await v.unsubscribe();s=await pm.subscribe(op)} // estaba apuntado con otra clave
  const j=s.toJSON();return {endpoint:j.endpoint,keys:{p256dh:j.keys.p256dh,auth:j.keys.auth}};
 }
+async function avFuera(){try{if(avApk())avApk().avisosBaja();else{const s=await(await navigator.serviceWorker.ready).pushManager.getSubscription();if(s)await s.unsubscribe()}}catch(e){}}
 async function avCambiar(){
  if(avYa)return;
  if(avOn()){
   AV.on=false;AV.sub='';avSave();avPinta();toast('Avisos desactivados en este móvil');
   avPide('/baja',{}).catch(()=>{});
-  try{if(avApk())avApk().avisosBaja();else{const s=await(await navigator.serviceWorker.ready).pushManager.getSubscription();if(s)await s.unsubscribe()}}catch(e){}
-  return;
+  await avFuera();return;
  }
  avYa=true;avPinta();
  try{
   const p=await Notification.requestPermission();
   if(p!=='granted'){toast(IOS?'Actívalos en Ajustes > Notificaciones > Nerve':'Actívalos en los ajustes del móvil: Aplicaciones > Nerve > Notificaciones');return}
   if(!db)throw new Error('sin conexión');
-  const sub=await avSub(await avClave());
-  await avPide('/alta',{sub,hola:true});
+  const clave=await avClave();let sub=await avSub(clave);
+  if(!(await avPide('/alta',{sub,hola:true},40000)).ok){ // Apple o Google no aceptan esa dirección: se pide otra
+   await avFuera();sub=await avSub(clave);if(!(await avPide('/alta',{sub,hola:true},40000)).ok)throw new Error('rechazado');
+  }
   Object.assign(AV,{on:true,sub:sub.endpoint,ts:Date.now()});avSave();toast('Avisos activados. Te llega uno de prueba');
  }catch(e){console.error(e);AV.clave='';avSave();toast('No se pudieron activar. Comprueba la conexión e inténtalo otra vez')}
  finally{avYa=false;avPinta()}
 }
-/* al abrir la app: si Apple o Google han cambiado la dirección de este móvil (o hace una semana), se vuelve a apuntar */
+/* al abrir la app: si Apple o Google han cambiado la dirección de este móvil (o han pasado 12 horas), se vuelve a apuntar */
 async function avPoner(){
  if(!window.AVISOS_URL||!avOn())return;
  try{
   const sub=await avSub(await avClave());
-  if(sub.endpoint===AV.sub&&Date.now()-AV.ts<7*864e5)return;
+  if(sub.endpoint===AV.sub&&Date.now()-AV.ts<432e5)return;
   await avPide('/alta',{sub});AV.sub=sub.endpoint;AV.ts=Date.now();avSave();
  }catch(e){console.error(e)}
 }
