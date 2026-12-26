@@ -1,0 +1,90 @@
+[
+ {
+  "pide": "Ponme pierna el martes a las seis de la tarde",
+  "estado": 502,
+  "seg": 0.448,
+  "error": "gemini",
+  "msg": "La IA no responde ahora mismo. Inténtalo otra vez en un momento.",
+  "detalle": "400 INVALID_ARGUMENT: The specified schema produces a constraint that has too many states for serving. Typical causes of this error are schemas with lots of text (for example, very long property or enum names), schemas with long array length limits (especially when nested), or schemas using complex valu"
+ },
+ {
+  "pide": "Hazme una rutina de espalda de 40 minutos",
+  "estado": 502,
+  "seg": 0.392,
+  "error": "gemini",
+  "msg": "La IA no responde ahora mismo. Inténtalo otra vez en un momento.",
+  "detalle": "400 INVALID_ARGUMENT: The specified schema produces a constraint that has too many states for serving. Typical causes of this error are schemas with lots of text (for example, very long property or enum names), schemas with long array length limits (especially when nested), or schemas using complex valu"
+ },
+ {
+  "pide": "¿Cuánto he mejorado en press de banca?",
+  "estado": 502,
+  "seg": 0.528,
+  "error": "gemini",
+  "msg": "La IA no responde ahora mismo. Inténtalo otra vez en un momento.",
+  "detalle": "400 INVALID_ARGUMENT: The specified schema produces a constraint that has too many states for serving. Typical causes of this error are schemas with lots of text (for example, very long property or enum names), schemas with long array length limits (especially when nested), or schemas using complex valu"
+ },
+ {
+  "pide": "¿Qué tengo esta semana?",
+  "estado": 502,
+  "seg": 0.37,
+  "error": "gemini",
+  "msg": "La IA no responde ahora mismo. Inténtalo otra vez en un momento.",
+  "detalle": "400 INVALID_ARGUMENT: The specified schema produces a constraint that has too many states for serving. Typical causes of this error are schemas with lots of text (for example, very long property or enum names), schemas with long array length limits (especially when nested), or schemas using complex valu"
+ },
+ {
+  "pide": "Pasa el dentista a las siete",
+  "estado": 502,
+  "seg": 0.479,
+  "error": "gemini",
+  "msg": "La IA no responde ahora mismo. Inténtalo otra vez en un momento.",
+  "detalle": "400 INVALID_ARGUMENT: The specified schema produces a constraint that has too many states for serving. Typical causes of this error are schemas with lots of text (for example, very long property or enum names), schemas with long array length limits (especially when nested), or schemas using complex valu"
+ },
+ {
+  "pide": "Quita biblioteca",
+  "estado": 502,
+  "seg": 0.534,
+  "error": "gemini",
+  "msg": "La IA no responde ahora mismo. Inténtalo otra vez en un momento.",
+  "detalle": "400 INVALID_ARGUMENT: The specified schema produces a constraint that has too many states for serving. Typical causes of this error are schemas with lots of text (for example, very long property or enum names), schemas with long array length limits (especially when nested), or schemas using complex valu"
+ },
+ {
+  "pide": "Quita la biblioteca de hoy",
+  "estado": 502,
+  "seg": 0.382,
+  "error": "gemini",
+  "msg": "La IA no responde ahora mismo. Inténtalo otra vez en un momento.",
+  "detalle": "400 INVALID_ARGUMENT: The specified schema produces a constraint that has too many states for serving. Typical causes of this error are schemas with lots of text (for example, very long property or enum names), schemas with long array length limits (especially when nested), or schemas using complex valu"
+ },
+ {
+  "pide": "Sube 2,5 kg todas las series de la rutina Pecho y añade fondos en paralelas",
+  "estado": 502,
+  "seg": 0.609,
+  "error": "gemini",
+  "msg": "La IA no responde ahora mismo. Inténtalo otra vez en un momento.",
+  "detalle": "400 INVALID_ARGUMENT: The specified schema produces a constraint that has too many states for serving. Typical causes of this error are schemas with lots of text (for example, very long property or enum names), schemas with long array length limits (especially when nested), or schemas using complex valu"
+ },
+ {
+  "pide": "Cambia el color de la app a azul",
+  "estado": 502,
+  "seg": 0.365,
+  "error": "gemini",
+  "msg": "La IA no responde ahora mismo. Inténtalo otra vez en un momento.",
+  "detalle": "400 INVALID_ARGUMENT: The specified schema produces a constraint that has too many states for serving. Typical causes of this error are schemas with lots of text (for example, very long property or enum names), schemas with long array length limits (especially when nested), or schemas using complex valu"
+ },
+ {
+  "pide": "ponme natación los lunes y miércoles de 8 a 9 todas las semanas",
+  "estado": 502,
+  "seg": 0.364,
+  "error": "gemini",
+  "msg": "La IA no responde ahora mismo. Inténtalo otra vez en un momento.",
+  "detalle": "400 INVALID_ARGUMENT: The specified schema produces a constraint that has too many states for serving. Typical causes of this error are schemas with lots of text (for example, very long property or enum names), schemas with long array length limits (especially when nested), or schemas using complex valu"
+ },
+ {
+  "pide": "mejor a las 12 y que dure hora y media",
+  "estado": 502,
+  "seg": 0.389,
+  "error": "gemini",
+  "msg": "La IA no responde ahora mismo. Inténtalo otra vez en un momento.",
+  "detalle": "400 INVALID_ARGUMENT: The specified schema produces a constraint that has too many states for serving. Typical causes of this error are schemas with lots of text (for example, very long property or enum names), schemas with long array length limits (especially when nested), or schemas using complex valu"
+ }
+]
