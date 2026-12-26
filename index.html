@@ -1323,7 +1323,8 @@ const $=id=>document.getElementById(id);
 /* ---------- microanimaciones ---------- */
 const RM=window.matchMedia?matchMedia('(prefers-reduced-motion: reduce)'):{matches:false};
 const calm=()=>RM.matches||!Element.prototype.animate;
-function fx(el,k,o){if(!el||calm())return null;try{return el.animate(k,o)}catch(e){return null}}
+let NOFX=false; // el móvil ya anima el paso (gesto de iPhone): no se anima dos veces
+function fx(el,k,o){if(!el||NOFX||calm())return null;try{return el.animate(k,o)}catch(e){return null}}
 let FX=[];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -1797,7 +1798,7 @@ function restoreNav(){
  if(!DEPTH[view])view='hub';
 }
 window.appView=()=>view;
-function saveNav(){if(!navWant)ls.set(NKEY,JSON.stringify({view,cur,detailId,ed,rec:recId,ag:[AGW,AGD],t:Date.now()}))}
+function saveNav(){if(navWant)return;ls.set(NKEY,JSON.stringify({view,cur,detailId,ed,rec:recId,ag:[AGW,AGD],t:Date.now()}));histSync()}
 function render(){
  closeBub();
  restoreNav();
@@ -1867,7 +1868,8 @@ function prAnim(row){
 }
 /* paso suave entre pantallas: hacia dentro entra desde la derecha, al volver desde la izquierda */
 const DEPTH={profiles:0,menu:1,hub:2,recs:2,agenda:2,compra:2,detail:3,edit:3,rec:3,agday:3};
-function go(v){blur();const dir=Math.sign((DEPTH[v]??1)-(DEPTH[view]??1));view=v;render();window.scrollTo(0,0);
+const SCR={}; // altura a la que se dejó cada pantalla, para volver al mismo sitio
+function go(v,back){blur();const dir=Math.sign((DEPTH[v]??1)-(DEPTH[view]??1));if(dir>0)SCR[view]=scrollY;view=v;render();window.scrollTo(0,back&&SCR[v]||0);
  fx($('view'),[{opacity:0,transform:`translateX(${dir*14}px)`},{opacity:1,transform:'none'}],{duration:220,easing:'cubic-bezier(.2,.7,.3,1)'})}
 /* ejercicio terminado: su anillo da un pequeño salto y el siguiente pendiente se ilumina un momento */
 function exDone(i,d){
@@ -2309,19 +2311,86 @@ function backStep(){
  if(view==='agday'){agBackWeek();return true}
  const pv=parentView();
  if(!pv){if(adding||manage){adding=false;manage=false;redraw();return true}return false}
- go(pv);return true;
+ go(pv,true);return true;
 }
-/* una entrada "de reserva" en el historial: el atrás del móvil la gasta y la app decide qué cerrar */
-let armed=false;
-function arm(){if(armed)return;armed=true;try{history.pushState({entreno:1},'')}catch(e){}}
-document.addEventListener('click',arm,true);
-document.addEventListener('touchend',arm,true);
-window.addEventListener('popstate',()=>{
- armed=false;
- if(backStep())arm();
- else toast('Pulsa atrás otra vez para salir');
+/* ---------- adelante y atrás del móvil o del navegador ----------
+   El historial copia el camino de pantallas: [reserva, perfiles, menú, apartado, detalle…], una entrada por pantalla.
+   histSync() lo iguala a la pantalla que se ve, se llegue como se llegue; atrás y adelante solo se mueven por él.
+   La reserva (posición 0) es la que avisa antes de salir. Cerrar una ventana no cambia de pantalla: se vuelve a la entrada de antes.
+   Nunca se crean entradas sin que haya un toque, porque Chrome se las salta y sacaría de la app. */
+const NAVAPK=!!window.__entrenoAtras; // la app de Android trae su propio atrás (puente.js)
+const HKEY='fam-hist:'+location.pathname;
+let HS=[{k:'#'}],HI=0,HLIVE=false,HBUSY=0;
+(()=>{if(NAVAPK)return;try{history.scrollRestoration='manual';const n=(history.state||{}).nv;
+ if(n>0){HI=n;HLIVE=true;const h=JSON.parse(sessionStorage.getItem(HKEY)||'null');if(Array.isArray(h)&&h.length)HS=h} // recarga: el historial sigue ahí
+ else history.replaceState({nv:0},'')}catch(e){}})();
+function navPath(){
+ const L=[],d=draft(),did=d&&d.id||'';let v=view,det=detailId;
+ while(v){
+  const id=v==='detail'?det:v==='rec'?recId:v==='edit'?ed+':'+did:'';
+  L.unshift({k:v==='profiles'?v:[v,cur,id].join('|'),v,cur,det,ed,did,rec:recId,ag:[AGW,AGD]});
+  if(v==='profiles')break;
+  if(v==='edit'&&ed==='wo'&&did&&workouts(cur).some(w=>w.id===did)){det=did;v='detail'}
+  else v={menu:'profiles',agday:'agenda',rec:'recs',edit:'hub',detail:'hub'}[v]||'menu';
+ }
+ return [{k:'#'},...L];
+}
+function histJump(n){
+ history.go(n);
+ HBUSY=setTimeout(()=>{HBUSY=0;HI=(history.state||{}).nv||0;histSync()},1000); // por si el navegador no contesta
+}
+function histSync(){
+ if(NAVAPK||!HLIVE||HBUSY)return;
+ try{
+  const P=navPath(),n=P.length;let c=0;
+  while(c<n&&HS[c]&&HS[c].k===P[c].k){HS[c]=P[c];c++}
+  if(c===n){if(HI!==n-1)histJump(n-1-HI)}
+  else if(HI>c||HI<c-1)histJump((HI>c?c:c-1)-HI);
+  else{
+   if(HI===c){history.replaceState({nv:c},'');HS.length=c;HS[c]=P[c];c++}
+   for(;c<n;c++){history.pushState({nv:c},'');HS.length=c;HS[c]=P[c];HI=c}
+  }
+  sessionStorage.setItem(HKEY,JSON.stringify(HS));
+ }catch(e){}
+}
+/* ¿se puede volver a enseñar esa pantalla? (el entreno, la receta o el borrador pueden haberse borrado) */
+function navCan(h){
+ if(!h||!h.v)return false;if(h.v==='profiles')return true;
+ if(!S.people.some(p=>p.id===h.cur))return false;
+ if(h.v==='detail')return workouts(h.cur).some(w=>w.id===h.det);
+ if(h.v==='rec')return S.recs.some(r=>r.id===h.rec&&r.p===h.cur);
+ if(h.v==='edit'){const d=DR[h.ed];return !!d&&d.p===h.cur&&(d.id||'')===h.did}
+ return !!DEPTH[h.v];
+}
+function navShow(h){
+ if(h.v!=='profiles'&&cur!==h.cur){cur=h.cur;useDraft()}
+ adding=manage=false;exMenu=null;tmMenu=false;recEd=null;
+ if(h.det)detailId=h.det;if(h.v==='edit')ed=h.ed;if(h.v==='rec')recId=h.rec;
+ if(h.v==='agenda'||h.v==='agday'){AGW=h.ag[0];AGD=h.ag[1]}
+ go(h.v);if(h.v==='agday')agScroll();
+}
+function histArm(e){if(e.isTrusted&&!HLIVE&&!NAVAPK){HLIVE=true;histSync()}}
+document.addEventListener('click',histArm,true);
+document.addEventListener('touchend',histArm,true);
+const byeMsg=()=>{if(!IOS)toast('Pulsa atrás otra vez para salir')}; // en iPhone atrás no sale de la app
+window.addEventListener('popstate',e=>{
+ if(NAVAPK){if(backStep())try{history.pushState({nv:0},'')}catch(x){}else byeMsg();return} // puente.js mira si hay pushState para saber si la app se ha movido
+ const from=HI,to=(e.state||{}).nv||0;HI=to;
+ if(HBUSY){clearTimeout(HBUSY);HBUSY=0;return histSync()}
+ if(to===from)return;
+ NOFX=!!e.hasUAVisualTransition;
+ try{
+  if(to===from-1){if(!backStep()){HLIVE=false;byeMsg()}}
+  else if(document.querySelector('.gpocket')){}                      // contando km con la pantalla bloqueada: no se mueve
+  else if(to>0&&!navCan(HS[to]))histJump(from-to) // ya no existe (borrado o descartado): se queda donde estaba
+  else{
+   for(let k;(k=[...document.querySelectorAll('.sheet')].pop());){k.click();if(k.isConnected)k.remove()}
+   HLIVE=to>0;navShow(to>0?HS[to]:{v:'profiles'});if(!to)byeMsg();
+  }
+ }finally{NOFX=false}
+ histSync();
 });
-$('back').onclick=()=>{if(view==='rec'&&recEd){recEd=null;return redraw()}if(view==='agday')return agBackWeek();go(parentView()||'profiles')};
+$('back').onclick=()=>{if(view==='rec'&&recEd){recEd=null;return redraw()}if(view==='agday')return agBackWeek();go(parentView()||'profiles',true)};
 $('more').onclick=()=>$('menu').classList.toggle('hide');
 const curW=()=>workouts(cur).find(x=>x.id===detailId);
 $('mEdit').onclick=()=>{const w=curW();if(!w)return;ed='wo';DR.wo={id:w.id,dur:w.dur||0,legacy:w.legacy,p:w.p,date:w.date,name:w.name||'',note:w.note||'',ts:w.ts,items:clone(w.items||[])};saveDraft();go('edit')};
