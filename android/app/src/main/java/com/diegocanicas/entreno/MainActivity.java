@@ -140,16 +140,19 @@ public class MainActivity extends Activity {
         else web.loadUrl(direccion(getIntent()));
     }
 
-    /** Copia de prueba de la web, solo al entrar por el atajo «Versión de prueba» del icono */
-    private static String direccion(Intent i) { return i != null && PRUEBA.equals(i.getAction()) ? URL + "prueba/" : URL; }
+    /** Copia de prueba de la web: al entrar por el atajo «Versión de prueba», o si se dejó contando kilómetros en ella */
+    private String direccion(Intent i) {
+        boolean contando = GpsService.activo && getSharedPreferences("e", MODE_PRIVATE).getBoolean("gpsPrueba", false);
+        return contando || i != null && PRUEBA.equals(i.getAction()) ? URL + "prueba/" : URL;
+    }
+
+    private boolean enPrueba() { String u = web.getUrl(); return u != null && u.startsWith(URL + "prueba/"); }
 
     @Override
     protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
-        String u = web.getUrl();
-        boolean enPrueba = u != null && u.startsWith(URL + "prueba/");
-        // el atajo lleva a la prueba y el icono normal a la de siempre; tocar una notificación no cambia nada
-        if (PRUEBA.equals(i.getAction()) ? !enPrueba : enPrueba && Intent.ACTION_MAIN.equals(i.getAction())) web.loadUrl(direccion(i));
+        // de la prueba se sale cerrando la app (quitarla de recientes), para no cortar un recorrido a medias
+        if (PRUEBA.equals(i.getAction()) && !enPrueba()) web.loadUrl(direccion(i));
     }
 
     private String leerPuente() {
@@ -192,6 +195,7 @@ public class MainActivity extends Activity {
             r = checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED ? "aprox" : "no";
         else if (!GpsService.encendido(this)) r = "apagado";
         else {
+            getSharedPreferences("e", MODE_PRIVATE).edit().putBoolean("gpsPrueba", enPrueba()).apply();
             try { GpsService.empezar(this, nuevo); r = GpsService.ahorro(this) ? "ahorro" : "ok"; }
             catch (Exception e) { r = "no"; }
         }
