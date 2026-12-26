@@ -2,7 +2,7 @@
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 const PK = 'com.diegocanicas.entreno', SRV = 'https://nerve-avisos-prueba.dcq05-5a.workers.dev';
-const adb = (...a) => execFileSync('adb', a, { encoding: 'utf8' });
+const adb = (...a) => execFileSync('adb', a, { encoding: 'utf8', maxBuffer: 1 << 28 });
 const w = s => new Promise(r => setTimeout(r, s * 1000));
 let mal = 0;
 const check = (c, m) => { console.log(c ? 'OK   ' : 'FALLO', m); if (!c) mal++; };
@@ -16,10 +16,12 @@ adb('forward', 'tcp:9333', 'localabstract:webview_devtools_remote_' + pid);
 const dir = await hasta(async () => (await (await fetch('http://127.0.0.1:9333/json')).json()).find(x => /diegocanicas/.test(x.url))?.webSocketDebuggerUrl, 60);
 const ws = new WebSocket(dir);
 await new Promise((r, x) => { ws.onopen = r; ws.onerror = x; });
+console.log(adb('shell', 'dumpsys package com.google.android.webview').match(/versionName=\S+/)?.[0]);
 let n = 0; const esp = {};
 ws.onmessage = m => { const j = JSON.parse(m.data); if (esp[j.id]) esp[j.id](j); };
-const js = expression => new Promise(r => { esp[++n] = j => r(j.result?.result?.value); ws.send(JSON.stringify({ id: n, method: 'Runtime.evaluate', params: { expression, awaitPromise: true, returnByValue: true } })); });
+const js = expression => new Promise(r => { esp[++n] = j => { if (j.error || j.result?.exceptionDetails) console.log('js:', JSON.stringify(j.error || j.result.exceptionDetails.exception?.description || j.result.exceptionDetails.text).slice(0, 200)); r(j.result?.result?.value); }; ws.send(JSON.stringify({ id: n, method: 'Runtime.evaluate', params: { expression, awaitPromise: true, returnByValue: true } })); });
 check(await hasta(() => js("!!document.querySelector('[data-p]')"), 60), 'la app abre y salen los perfiles');
+if (mal) { console.log(await js("location.href+' '+document.readyState+' '+document.getElementById('view')?.innerHTML.length+' '+(document.getElementById('status')?.textContent)")); console.log(adb('shell', 'logcat -d').split('\n').filter(l => /chromium|CONSOLE/.test(l)).slice(-15).join('\n').slice(0, 3000)); process.exit(1); }
 await js(`window.AVISOS_URL='${SRV}'`);
 await js("document.querySelector('[data-p]').click()"); await w(1);
 await js("document.getElementById('goTar').click()"); await w(3);
