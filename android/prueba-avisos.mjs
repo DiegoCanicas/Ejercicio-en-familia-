@@ -9,7 +9,6 @@ const check = (c, m) => { console.log(c ? 'OK   ' : 'FALLO', m); if (!c) mal++; 
 const hasta = async (f, s) => { for (let i = 0; i < s; i++) { try { const v = await f(); if (v) return v; } catch (e) {} await w(1); } return null; };
 const avisos = () => adb('shell', 'dumpsys notification --noredact').split('\n').filter(l => /android\.title=/.test(l)).join('\n');
 adb('install', '-r', process.argv[2]);
-adb('shell', `pm grant ${PK} android.permission.POST_NOTIFICATIONS`);
 await hasta(() => /VALIDATED/.test(adb('shell', 'dumpsys connectivity').match(/NetworkAgentInfo[^\n]*/g)?.join('') || ''), 90); // con red
 adb('shell', `am start -W -n ${PK}/.MainActivity`);
 const pid = await hasta(() => adb('shell', 'pidof ' + PK).trim(), 30);
@@ -25,17 +24,22 @@ await hasta(async () => { if (await js("location.protocol==='https:'")) return t
 check(await hasta(() => js("!!document.querySelector('[data-p]')"), 60), 'la app abre y salen los perfiles');
 if (mal) { console.log(await js("location.href+' '+document.readyState+' '+document.getElementById('view')?.innerHTML.length+' '+(document.getElementById('status')?.textContent)")); console.log(adb('shell', 'logcat -d').split('\n').filter(l => /chromium|CONSOLE/.test(l)).slice(-15).join('\n').slice(0, 3000)); process.exit(1); }
 await js(`window.AVISOS_URL='${SRV}'`);
-await js("document.querySelector('[data-p]').click()"); await w(1);
-await js("document.getElementById('goTar').click()"); await w(3);
-check(await js("/Activar/.test(document.getElementById('avBox').textContent)"), 'sale el botón Activar');
-// un emulador recién arrancado tarda unos minutos en darse de alta en los servicios de Google (AUTHENTICATION_FAILED)
+// el permiso sale solo al abrir; hasta aceptarlo la app no habla con ningún servidor de avisos
+const permitir = await hasta(() => {
+  adb('shell', 'uiautomator dump /sdcard/v.xml');
+  return adb('shell', 'cat /sdcard/v.xml').match(/resource-id="[^"]*permission_allow_button"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);
+}, 30);
+check(permitir, 'sale el permiso al abrir');
+if (!permitir) process.exit(1);
+adb('shell', `input tap ${(+permitir[1] + +permitir[3]) / 2} ${(+permitir[2] + +permitir[4]) / 2}`);
+// un emulador recién arrancado tarda un poco en darse de alta en los servicios de Google (AUTHENTICATION_FAILED): la app reintenta al volver a ella
 let alta = null;
 for (let i = 1; !alta && i <= 12; i++) {
-  await js("document.getElementById('avBtn').click()");
   alta = await hasta(() => js("JSON.parse(localStorage.getItem('fam-avisos')).on"), 20);
   console.log('intento', i, !!alta);
+  if (!alta) await js("document.dispatchEvent(new Event('visibilitychange'))");
 }
-check(alta, 'avisos activados' + (alta ? '' : ': ' + await js("document.getElementById('toastTxt').textContent")));
+check(alta, 'avisos activados');
 if (!alta) console.log(adb('shell', 'logcat -d').split('\n').filter(l => /UP-FCMD|C2mReq|UnifiedPush|Messenger/.test(l)).map(l => l.replace(/[\w-]{60,}/g, '…')).slice(-25).join('\n'));
 check(await hasta(() => /Avisos activados/.test(avisos()), 60), 'llega el aviso de comprobación');
 // app cerrada por el sistema: proceso muerto
