@@ -579,6 +579,7 @@ html.cy .b.danger{background:var(--red);color:#fff}
 .gpsgo svg{width:20px;height:20px;flex:none}
 .gline{display:block;font-size:12px;line-height:1.45;color:var(--mute);font-weight:400;padding-top:3px}
 .erow .gline{flex-basis:100%;grid-column:1/-1;padding:4px 6px}
+.gline.pace{color:var(--gold);font-weight:600}.gline:empty{display:none}
 .gps{margin:10px 16px 6px;padding:12px;background:rgba(0,0,0,.25);border:1px solid var(--line)}
 .gps.on{border-color:var(--gold)}
 .gvals{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -1729,7 +1730,7 @@ function vDetail(){
  return `<div class="paper"><div class="dh"><small>${esc(whenTxt(w))}</small><h2>${esc(w.name||'Entrenamiento')}</h2><span class="dur">${w.dur?'Duración: '+esc(durTxt(w.dur))+' · ':''}${esc(setsTxt(w))}</span></div>${w.note?`<div class="wnote">${esc(w.note)}</div>`:''}`+
  (w.items||[]).map((it,i)=>{const e=exById(it.ex);let n=0;return `<section class="ex"><div class="exh"><span class="ico">${thumb(e)}</span><h3>${esc(e.name)}</h3></div>${howto(e)}
  <div class="cols"><span>SERIE</span><span>${e.kind==='C'?'TIEMPO Y DISTANCIA':e.kind==='M'?'RESULTADO':'PESO Y REPS'}</span></div>
- <div>${(it.sets||[]).map((s,j)=>`<div class="set"><span class="n">${s.d?'D':++n}</span><span>${esc(setText(e,s))}${s.gps?`<small class="gline">${esc(gLine(s.gps))}</small>`:''}${rec.has(i+':'+j)?`<br><span class="badge">${IC.cup}Récord</span>`:''}</span></div>`).join('')}</div></section>`}).join('')+`</div>`;
+ <div>${(it.sets||[]).map((s,j)=>`<div class="set"><span class="n">${s.d?'D':++n}</span><span>${esc(setText(e,s))}${paceTxt(it.ex,s)?`<small class="gline pace">${esc(paceTxt(it.ex,s))}</small>`:''}${s.gps?`<small class="gline">${esc(gLine(s.gps))}</small>`:''}${rec.has(i+':'+j)?`<br><span class="badge">${IC.cup}Récord</span>`:''}</span></div>`).join('')}</div></section>`}).join('')+`</div>`;
 }
 /* anillo de progreso: series hechas de cada ejercicio */
 const ring=(dn,tot,k)=>`<span class="pring${tot&&dn===tot?' full':''}" role="img" aria-label="${dn} de ${tot} series hechas"><svg viewBox="0 0 36 36" aria-hidden="true"><circle class="bg" cx="18" cy="18" r="15" pathLength="100"/><circle class="fg" cx="18" cy="18" r="15" pathLength="100" data-pk="${esc(k)}" style="stroke-dashoffset:${tot?Math.round(100-100*dn/tot):100}"/></svg>${dn}/${tot}</span>`;
@@ -1749,7 +1750,7 @@ function vEdit(){
   (e.kind==='C'?`<div class="inp"><input inputmode="decimal" data-f="${i}:${j}:val" value="${esc(s.val??'')}" placeholder="${esc(s.pv??'')}" aria-label="Minutos"><span>min</span><input inputmode="decimal" data-f="${i}:${j}:km" value="${esc(s.km??'')}" placeholder="${esc(s.pkm??'')}" aria-label="Kilómetros (opcional)"><span>km</span></div>`
   :e.kind==='M'?`<div class="inp"><input inputmode="decimal" data-f="${i}:${j}:val" value="${esc(s.val??'')}" placeholder="${esc(s.pv??'')}" aria-label="Resultado"><span>${esc(UNIT[e.unit]||'')}</span></div>`
   :`<div class="inp"><input inputmode="decimal" data-f="${i}:${j}:kg" value="${esc(s.kg??'')}" placeholder="${esc(s.pk??0)}" aria-label="Peso en kg"><span>kg ×</span><input inputmode="numeric" data-f="${i}:${j}:reps" value="${esc(s.reps??'')}" placeholder="${esc(s.pr??'')}" aria-label="Repeticiones"></div>`)+
-  `<button class="rm" data-rmset="${i}:${j}" aria-label="Quitar serie">${IC.x}</button>`+`${s.gps?`<small class="gline">${esc(gLine(s.gps))}</small>`:''}</div>`).join('')}</div>${rt?'':gpsHtml(d,it,i)}
+  `<button class="rm" data-rmset="${i}:${j}" aria-label="Quitar serie">${IC.x}</button>`+(pBase(it.ex)!=null?`<small class="gline pace" data-pace="${i}:${j}">${esc(paceTxt(it.ex,s))}</small>`:'')+`${s.gps?`<small class="gline">${esc(gLine(s.gps))}</small>`:''}</div>`).join('')}</div>${rt?'':gpsHtml(d,it,i)}
  <button class="addset" data-addset="${i}">+ Añadir serie</button></section>`}).join('')+
  `${d.items.length?'<p class="hint" style="padding-top:12px">Toca el número de una serie para marcarla como descendente (D).</p>':'<p class="hint" style="padding:16px">Añade el primer ejercicio.</p>'}</div>
  <button class="big sec2" id="addEx">+ Añadir ejercicio</button>
@@ -1918,6 +1919,21 @@ function cleanItems(items){
 const GPS_EX=new Set(['correr','caminar','senderismo','trail-running','sprints','ciclismo','bicicleta-de-montana','patinaje','skateboard','esqui','esqui-de-fondo','snowboard','paddle-surf','kayak','remo-en-barco','rafting','vela','windsurf','kitesurf','wakeboard','equitacion','golf','atletismo','triatlon','duatlon','orientacion']);
 const GPS_SKI=new Set(['esqui','snowboard']); // los remontes no cuentan como kilómetros
 const GPS_ALT=new Set(['esqui','snowboard','esqui-de-fondo','senderismo','trail-running','bicicleta-de-montana','ciclismo','orientacion']); // se apunta la altura máxima (lista de Diego)
+/* ritmo: se calcula con los minutos y los km de la serie, los ponga el GPS o se escriban a mano.
+   Número = metros a los que se refiere (min/km, min/500 m); 0 = velocidad media en km/h */
+const PACE={correr:1000,caminar:1000,'cinta-inclinada-caminando':1000,senderismo:1000,'trail-running':1000,atletismo:1000,orientacion:1000,'esqui-de-fondo':1000,'remo-ergometro':500,'remo-en-barco':500,ciclismo:0,'bicicleta-de-montana':0,'bicicleta-estatica':0,spinning:0};
+const pBase=id=>PACE[EX_ALIAS[id]||id];
+const pUnit=b=>b?'min/'+(b===1000?'km':b+' m'):'km/h';
+/* solo la cifra; vacío si falta algo o sale un disparate */
+function pNum(b,secs,km){
+ if(b==null||!(secs>0)||!(km>0))return '';
+ if(!b)return nf(km/secs*3600,1);
+ const x=Math.round(secs/km*b/1000);return x<5999?clock(x):'';
+}
+function paceTxt(id,x){
+ const b=pBase(id),v=num(x.val),g=x.gps&&x.gps.s,n=pNum(b,g&&Math.max(1,Math.round(g/60))===v?g:v*60,num(x.km)); // con GPS se saben los segundos exactos
+ return n?(b?'Ritmo ':'Velocidad media ')+n+' '+pUnit(b):'';
+}
 const gpsCan=id=>GPS_EX.has(EX_ALIAS[id]||id)||(isCustom(id)&&exById(id).kind==='C');
 const GKEY='fam-gps',GA=window.EntrenoAndroid,GNAT=!!(GA&&GA.gpsEmpezar);
 let G=null;try{G=JSON.parse(ls.get(GKEY)||'null')}catch(e){}
@@ -1926,7 +1942,7 @@ window.gpsOn=()=>!!(G&&G.on);
 const gSave=()=>{gSaved=Date.now();ls.set(GKEY,JSON.stringify(G))};
 const gSecs=()=>G?(G.acc+(G.on?Date.now()-G.t0:0))/1000:0;
 const gDist=(a,b,c,d)=>{const q=Math.PI/180,x=(d-b)*q*Math.cos((a+c)/2*q),y=(c-a)*q;return Math.hypot(x,y)*6371008.8};
-const gNew=()=>({n:0,all:0,v:0,gap:0,dir:0,dn:{m:0,z:0,n:0,v:0},up:{m:0,z:0}});
+const gNew=ex=>({ski:GPS_SKI.has(ex),n:0,all:0,v:0,gap:0,dir:0,dn:{m:0,z:0,n:0,v:0},up:{m:0,z:0},pie:0,q:[]});
 /* Android da la altura sobre el elipsoide (en España, unos 50 m más que sobre el mar) y el iPhone ya la da sobre el mar.
    Diferencia en metros + 128 cada 5 grados, desde 90 N 180 O (modelo EGM96); entre puntos se interpola: error de unos pocos metros. */
 const GEOIDE=atob('jo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6OiImJioqKioqLi4uMjY2Ojo+QkJGSk5SVlpaVlZaYmJmampmZmZmZmZiYl5WUk5KRkI+Ojo2NjIyMi4uKiYmIh4mJh4eGhoeHhISDgoGAgH9+fn1+f4OEgoOIi4iPjYeLkpicn6KlpKGgn6CioqOjoZ6bmJaSkI2LiYeEhIKBgoKCgoB/f4B/f4CCg4KBgYKCgoKDgH57fHx5d3x2dHVzcnV5fIKGjpKSk5mgo6Wpra6srq6trKypqJ+alZGMiISCgX17enl5eXd3d3p7fH5+f4CBgYGCgoOCg4CBgH+Af359fHh1cW5nZGRmZmpueIOKl5yep662ubq8u7izsa2qpp6YlI+Lh4N/fXl3dnNyc3Jxc3d1d3Z6fX+AgoKDhISEhYWEh4mKi4yLiIJ1cGpkXlhYW11gZ3N+kJqhsKy4u8DDwry1s6yooJmSkpGNiIaAf3ZybmxraWdoam1ub3B8gISJh4iKi4mGgIaJjI+PjYyKh4B5cGhhXFZQUVNWYml4hZGdqbG4wL+9vLe2sK2onZOSkJCLioaAfHFrZmFgXl9eYWRmb3qBhYyOkJCOjYl+f4WJkJGKi4aAeXl2cW1nY19YU1JUW2ZweI2Zp7K8vL29urq3rqmoopuYk5CLhoJ6dmxmX1xbWlpYXmJud4CJj5CQk5WWgYV+en+FiYeFgHt0b25vcHJvbWhiXVhYXGZpc4iYoK22vr++ubq1ra+wraigm5CLgHRvbWNfWlNVVlJWWGJte4mPlZaTlJiGhYOBent9fXx4c25oZWZlbXJ5cWllXl1bYGZqcX6RnKezvcG9ubOtr7Onrqyln5aNgXVsY1tWUVhBRUtPVGBxgIuXnZyajoyFfX15c3R1dXNwa2ZhXVteaW1ub2dgX15eXl1eZXGBkKCuu7q0sLG2s62urqKop6KdlHBxZFxXXUg+PUVJU2N1g5GXnqaRkYZ+eHV0dnRzc3FvamVfWlhXXmJoamRgZGFgVVNZYWl4iZuprKuprqussqWlopeUh5OUhoZ3b2pgZGddWFZYWWBwhJSepKKXj4V+d3R2eXl7end0cGtkXlhVVl1iaGljZWNgUkxTV19ugZCZnp6ip6uuo5qcnpqVkJGKfG56cWVZUl1kXlpgVmh1h5eepKqek4uDfHl5fYCHhIN+dW9nX1dSUVVda3BgZWVkVUxNT1dmeIGJkpafoqaem6OhmZaPjYyKfmVfYFZSTERCSk1ZYGt8j5yhpa6mnJOKg398hIWJiYiMeXFpYVlTUFVea3ltdXFtZVFBUVVfbnaCkZeZop6bn5ublI6OioaCdmFcVUlDPTxBRE1bZHOFlaGmqrGvqZyWjomFiYiIioWBfHZvZlxWU1dga3V2goN6bmJYSU9aZm97iJSXn56clpWUjoqJhIB8eGteSj0vLSktQE5ea32SqaqwsrS3rKOdl5CMjYqMj4qGgXx1a2NcWVtjbHR7gYqBe3VkVlNVYHB5g4uRnqGcl5eWjYJ/e3x2bGBNRjQlHyAoQVJnd4ugtMG7vL23ramjnJmTkI+MjpCOiYN8c2xmYmJmbXN5f4aNl353bV5cYW58h4yRlJualJWUiXh2dXNrXk9KQjMiGxYmRFZzg5esvsDGxMK/t7StopyWlZKPj5CQjYiBeXNtaWlsbnJ1fIGOlI5+c2dmaW14goqNk5OTkZCJf29tdnBlVU9MQTUnHBknQV55jqK2urPNyMjFv7uxqaCZmJORkY6MioaBe3ZycHBycnJydn6Rj5SGeGxoZ3R5e3+Hj5KRkYmGgnZwcW1iVlVXSj4yJiMtQFZtjZyrtri3xMzG0sC7r6efo5uVj4uHhX99end2dXZ4d3R1d3x/m5uSg3ZtcHR0dnqEio2Ni4qNkYZ7c3FlX2BeWk1DNzQ5P1Flen6LpKG0v8XHzse/urOpsaqajomGgX15dnZ3eXx9e3l5en2Hnq+akH53c3V1eXqAh4uNjY6Qlo2EeHRsZnFqaGFXTEdDRk9YZHJ/j6CnsLbBv7/Au8G6srSaj4mEf3p3dXV3en1+fXx9f4GIkKKqlIR4eXl4enp/h4yNkJOXmpaNh3x2enV1dnRrYFhRUFBSXWZ0hI6Yoa63ube5u8C9spyZjoiCfXl1c3V2eXt7fX6AgoSIkaSdlYaEenV5e3+Eio2QlJqYoJyYlYuDiIGBgIB7cmhgWlVWWl5ud3yDjZqirquwsLW0sJ+XjoaBf3p3dHN1dnd4enx+gYOIj6WYkouDeXeAg4aKjo+RlZeaoKKgnpSOk46Pj4qGgHduZ2BaWVhjaW5ygI2WoJ2hpKytnJmRioWAfHh2dXV1dHV2eHp8foGHjZ6UkY2Aenl9h4yRk5GSkpSYmaCamp2aoZ+elpWPioR6cWhgWFldXV9kdYGKlI+TmqCmlY2Gg4F+eXZ0c3N0c3R2d3l9f4GHipePjoV9enl+ho6VmJeUkZSZnJ2ioaGmq6ijnZqXko2GfnRrZF9eXmFla3F+foKFjJONg4B6d3h4dHNxcXJ0dXZ2d3l8f4OHjZGMiYB9fXt+h4+WmpqYlZaanKChoqyurq2qpKCfm5WPiH93b2llZWVobG9xdHd5fYiGb21tbm5ucG9vbnB0dnZ1dnd5fYCFjYuLjIiCg4OGi5CUmZubmZmZnqGjpqmtra2rpqiooZuUjYZ+d3FsaWhqbG1vb29ydHZ0Xl5gYmVnaWpsbm5xc3Nzc3V2en2Cg42MkY+PkJCViI+Ulpibm5qYm6Cio6esrKmnpaOjoZmTjYeAenRuamdnaGlramlmZWJfUlNVWFteYGFiY2VnaGlpbG9ydXl8gomRlJSUkJaXmIqVk5GPj5GUmJmbnaCioqGhoZ+dm5mRiYN9eHJsZ2RhX19hYmFdWFRRTE1NTk9RUlVWV1pdYGJkZ2lscXV6gIaPkpONjo6NjIqJiYmLjpGRlJOTlZianJ6enJuYlJCNh4N/d29sY19dWVRTUlRUUU5MQkBBQkNER0lMUVRYW11fYWZna3R2fISNhYGAgoOCgYKChImLjo+OkZCVlZWVm5ubmpyRkZCNiIN6c25oY2BbVlRNSUhIR0VFQkFBQUBBQkpQVFZaXF1iZWdqbW9xdHp3dnZ3eXx9fn9/hIqLiYuNj5CRkJCPkJCPjY2JiIeGgnt1b2dhXFlVUE1JRkZIRkVFS0tLS0xLTU5QUlZXWVpbX2RnampnaWpra2psb25vb3FzdHZ3eXt9f4GDhIKEhYaIiIWFhoSBfnhybWhiXllXU09OTk1KTE1NW1hZV1ZWVVdYWlpbXl5eYmNlZmNiZGdqZ2dnZ21vbW5vcHBwcXBwcnJzdXZ3dnZ2dnZ1dHJwbmxqaGZjYF5dXFxbXFtcXFpdYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJi');
@@ -1935,8 +1951,41 @@ function geoide(la,lo){
  return (q(i,j)*(1-u)+q(i,j+1)*u)*(1-v)+(q(i+1,j)*(1-u)+q(i+1,j+1)*u)*v;
 }
 const GZ=15; // metros de altura que tiene que cambiar para dar por hecho que se sube o se baja
-/* cierra el tramo de subida o bajada en curso */
-function gClose(s){const z=Math.abs(s.zs-s.zx);if(s.dir<0){s.dn.z+=z;if(z>=GZ&&s.sm>=100)s.dn.n++}else if(s.dir>0)s.up.z+=z}
+/* Esquí: ¿bajada o remonte? Se combinan altura y velocidad.
+   1. Un remonte va a velocidad casi constante y en línea recta. Si eso dura más de minuto y medio es un remonte,
+      suba, vaya llano o baje (sillas con un tramo de bajada, bajar en telecabina).
+   2. Lo demás se decide por la altura (GZ metros): lo que baja es bajada; lo que sube deprisa, remonte, y lo que sube
+      despacio (andando, remando) no cuenta en ningún lado. Los llanos esquiando van con la bajada.
+   Los pasos esperan en una cola (GQ) hasta saber si eran de un remonte. */
+const GQ=150,GW=40,GLARGO=90,GPIE=1.8; // segundos de cola, de ventana y de remonte seguro; m/s por debajo de los que se va a pie
+/* paso: t (s), d metros, v m/s, z altura, x/y metros, m velocidad fiable para la máxima */
+function gStep(s,e){
+ const q=s.q=s.q||[];q.push(e);
+ const w=q.filter(o=>o.t>e.t-GW),n=w.length;let rem=false;
+ if(n>=8&&e.t-w[0].t>=GW*.6){
+  const m=w.reduce((a,o)=>a+o.v,0)/n,sd=Math.sqrt(w.reduce((a,o)=>a+(o.v-m)**2,0)/n),len=w.slice(1).reduce((a,o)=>a+o.d,0);
+  rem=m>=GPIE&&m<=12&&sd<m*.1&&Math.hypot(e.x-w[0].x,e.y-w[0].y)>len*.93;
+ }
+ if(rem){if(s.r0==null)s.r0=w[0].t;s.r1=e.t}
+ else if(s.r0!=null&&e.t-s.r1>10)s.r0=null;
+ if(rem&&e.t-s.r0>=GLARGO)for(const o of q)if(o.t>=s.r0)o.l=1;
+ while(q.length&&q[0].t<e.t-GQ)gClas(s,q.shift());
+}
+const gDown=(s,d)=>{s.dn.m+=d;s.sm=(s.sm||0)+d};
+/* lo que quedaba por decidir al empezar a subir: esquiando en llano es bajada; despacio, a pie */
+function gFlat(s){gDown(s,s.pm||0);s.dn.v=Math.max(s.dn.v,s.pv||0);s.pie=(s.pie||0)+(s.pp||0);s.pm=s.pp=s.pv=0}
+function gEnd(s){if(s.dir<0&&Math.abs(s.zs-s.zx)>=GZ&&s.sm>=100)s.dn.n++;s.sm=0}
+function gClas(s,e){
+ if(e.l){ // remonte seguro
+  if(s.dir<0){gFlat(s);gEnd(s)}else{s.pie=(s.pie||0)+(s.pp||0);if(s.dir)s.up.m+=s.pm||0;else gDown(s,s.pm||0);s.pm=s.pp=s.pv=s.sm=0}
+  s.dir=1;s.zx=s.zs=e.z;s.up.m+=e.d;return}
+ if(e.v<GPIE)s.pp=(s.pp||0)+e.d;else{s.pm=(s.pm||0)+e.d;s.pv=Math.max(s.pv||0,e.m||0)}
+ const z=e.z,dn=()=>{gDown(s,(s.pm||0)+(s.pp||0));s.dn.v=Math.max(s.dn.v,s.pv||0);s.pm=s.pp=s.pv=0},up=()=>{s.up.m+=s.pm||0;s.pie=(s.pie||0)+(s.pp||0);s.pm=s.pp=s.pv=0};
+ if(!s.dir){s.hi=Math.max(s.hi??z,z);s.lw=Math.min(s.lw??z,z);
+  if(z<=s.hi-GZ){s.dir=-1;s.zs=s.hi;s.zx=z;dn()}else if(z>=s.lw+GZ){s.dir=1;s.zs=s.lw;s.zx=z;up()}return}
+ if(s.dir<0){if(z<=s.zx){s.zx=z;dn()}else if(z-s.zx>=GZ){gFlat(s);gEnd(s);s.dir=1;s.zs=s.zx;s.zx=z}}
+ else if(z>=s.zx){s.zx=z;up()}else if(s.zx-z>=GZ){s.dir=-1;s.zs=s.zx;s.zx=z;s.sm=0;dn()}
+}
 /* un punto del GPS: t en ms, altura y velocidad (m/s) pueden faltar */
 function gpsAdd(s,p){
  if(!(p.acc<=50)||(s.tl&&p.t<=s.tl))return false;
@@ -1956,23 +2005,20 @@ function gpsAdd(s,p){
  if(jump){s.la=p.lat;s.lo=p.lon;s.t=p.t;return true}
  if(d<Math.max(8,p.acc*.7)||(sp!=null&&sp<.3&&gap<60))return true; // parado: el GPS baila unos metros
  s.la=p.lat;s.lo=p.lon;s.t=p.t;s.all+=d;
- if(gap<=60&&p.acc<=20){s.vs=[...(s.vs||[]),sp!=null?sp:d/dt].slice(-3);if(s.vs.length===3){const v=[...s.vs].sort((a,b)=>a-b)[1];s.v=Math.max(s.v,v);s.pv=Math.max(s.pv||0,v)}}
- s.pm=(s.pm||0)+d;
- if(!has)return true;
- s.z=s.z==null||gap>60?p.alt:s.z+(p.alt-s.z)*(1-Math.exp(-dt/10));
- const z=s.z;
- const take=()=>{const o=s.dir<0?s.dn:s.up;o.m+=s.pm;s.sm=(s.sm||0)+s.pm;if(s.dir<0)s.dn.v=Math.max(s.dn.v,s.pv||0);s.pm=0;s.pv=0};
- if(!s.dir){s.hi=Math.max(s.hi??z,z);s.lw=Math.min(s.lw??z,z);
-  if(z<=s.hi-GZ){s.dir=-1;s.zs=s.hi;s.zx=z;take()}else if(z>=s.lw+GZ){s.dir=1;s.zs=s.lw;s.zx=z;take()}return true}
- if(s.dir<0?z<=s.zx:z>=s.zx){s.zx=z;take()}
- else if(Math.abs(z-s.zx)>=GZ){gClose(s);s.dir=-s.dir;s.zs=s.zx;s.zx=z;s.sm=0;take()}
+ if(gap>60)s.rc=[];s.rc=[...(s.rc||[]).filter(o=>o[0]>p.t-30000),[p.t,Math.round(s.all)]]; // últimos 30 s, para el ritmo de ahora
+ if(gap<=60&&p.acc<=20){s.vs=[...(s.vs||[]),sp!=null?sp:d/dt].slice(-3);if(s.vs.length===3){const v=[...s.vs].sort((a,b)=>a-b)[1];s.v=Math.max(s.v,v)}}
+ if(!s.ski)return true;
+ if(has)s.z=s.z==null||gap>60?p.alt:s.z+(p.alt-s.z)*(1-Math.exp(-dt/10));
+ if(s.z==null){s.dn.m+=d;return true} // sin altura no se puede separar
+ const q=Math.PI/180;if(s.x0==null){s.x0=p.lon;s.y0=p.lat}
+ const R=x=>Math.round(x*100)/100,m=gap<=60&&s.vs.length===3?[...s.vs].sort((a,b)=>a-b)[1]:0;
+ gStep(s,{t:R(p.t/1000),d:R(d),v:R(sp!=null&&gap<=60?sp:d/dt),z:R(s.z),x:R((p.lon-s.x0)*q*6371008.8*Math.cos(s.y0*q)),y:R((p.lat-s.y0)*q*6371008.8),m:R(m)});
  return true;
 }
-/* totales hasta ahora, con el tramo sin cerrar incluido */
-function gTot(s,ex){
- const ski=GPS_SKI.has(ex);
- const o=clone(s);if(o.dir)gClose(o);
- if(o.pm){if(o.dir>0)o.up.m+=o.pm;else{o.dn.m+=o.pm;o.dn.v=Math.max(o.dn.v,o.pv||0)}}
+/* totales hasta ahora; al terminar (fin) se reparte también lo que aún estaba por decidir */
+function gTot(s,ex,fin){
+ const ski=GPS_SKI.has(ex),o=clone(s);
+ if(ski){(o.q||[]).forEach(e=>gClas(o,e));if(fin&&o.dir<=0)gFlat(o);gEnd(o)}
  const R=Math.round,k=m=>R(m/10)/100,x={km:k(ski?o.dn.m:o.all),max:R((ski?o.dn.v:o.v)*36)/10};
  if(GPS_ALT.has(ex)&&o.am!=null)x.alt=R(o.am);
  if(ski){x.bajadas=o.dn.n;x.remonte=k(o.up.m)}
@@ -1985,9 +2031,10 @@ const gDraft=()=>G&&WOS[G.p]||null;
 const gItem=()=>{const d=gDraft();return d&&!d.id?(d.items||[]).find(it=>it.gps):null};
 const gMine=(d,it)=>!!(G&&d&&!d.id&&G.p===d.p&&it.gps);
 
+const pNow=(s,b)=>{const q=s.rc||[],a=q[0],z=q[q.length-1];return q.length>2&&z[0]-a[0]>=10000&&G.on&&Date.now()-z[0]<15000?pNum(b,(z[0]-a[0])/1000,(z[1]-a[1])/1000):''};
 function gpsVals(){
- const it=gItem(),ski=it&&GPS_SKI.has(it.ex),ex=it&&it.ex,x=gTot(G.s,ex),c=(v,t)=>`<div><b>${v}</b><span>${t}</span></div>`;
- return c(nf(x.km,2),ski?'km de bajada':'km')+c(clock(gSecs()),'tiempo')+(ski?c(x.bajadas,x.bajadas===1?'bajada':'bajadas')+c(nf(x.remonte,2),'km de remontes (no cuentan)'):'')+c(nf(x.max,1),'km/h máx.')+(GPS_ALT.has(ex)?c(x.alt!=null?nf(x.alt)+' m':'—','altura máx.'):'');
+ const it=gItem(),ski=it&&GPS_SKI.has(it.ex),ex=it&&it.ex,b=pBase(ex),x=gTot(G.s,ex),c=(v,t)=>`<div><b>${v}</b><span>${t}</span></div>`;
+ return c(nf(x.km,2),ski?'km de bajada':'km')+c(clock(gSecs()),'tiempo')+(ski?c(x.bajadas,x.bajadas===1?'bajada':'bajadas')+c(nf(x.remonte,2),'km de remontes (no cuentan)'):'')+(b!=null?c(pNum(b,gSecs(),x.km)||'—',(b?'ritmo medio ':'media ')+pUnit(b)):'')+(b?c(pNow(G.s,b)||'—','ritmo ahora '+pUnit(b)):'')+c(nf(x.max,1),'km/h máx.')+(GPS_ALT.has(ex)?c(x.alt!=null?nf(x.alt)+' m':'—','altura máx.'):'');
 }
 function gpsState(){
  if(!G.on)return 'En pausa';
@@ -2038,8 +2085,8 @@ const GPS_NO=GNAT?'Nerve no tiene permiso de ubicación. Actívalo en Ajustes > 
  :'Sin permiso de ubicación. Actívalo en los permisos de esta página.';
 function gpsStarted(){ // ya hay permiso
  const w=gWait;gWait=null;if(!w)return;
- if(w.it){G={p:w.d.p,on:true,t0:Date.now(),acc:0,src:GNAT?'nat':'web',off:0,s:gNew()};(w.d.items||[]).forEach(x=>delete x.gps);w.it.gps=true;saveDraft()}
- else if(G){G.on=true;G.t0=G.cut=Date.now();G.s.brk=true}
+ if(w.it){G={p:w.d.p,on:true,t0:Date.now(),acc:0,src:GNAT?'nat':'web',off:0,s:gNew(w.it.ex)};(w.d.items||[]).forEach(x=>delete x.gps);w.it.gps=true;saveDraft()}
+ else if(G){G.on=true;G.t0=G.cut=Date.now();G.s.brk=true;G.s.rc=[]}
  gMsg='';gSave();if(!GNAT)gpsWatch();
  if(view==='edit'){redraw();const e=document.querySelector('.gps');if(e)e.scrollIntoView({block:'center',behavior:calm()?'auto':'smooth'})}
 }
@@ -2067,7 +2114,7 @@ function gpsPause(){
 function gpsEnd(){
  if(!G)return;gpsPause();
  const it=gItem();
- if(it){const x=gTot(G.s,it.ex),km=x.km;delete x.km;
+ if(it){const x=gTot(G.s,it.ex,true),km=x.km;delete x.km;if(pBase(it.ex)!=null)x.s=Math.round(gSecs());
   let s=it.sets.find(s=>!s.ok&&(s.val===''||s.val==null)&&(s.km===''||s.km==null));if(!s){s={};it.sets.push(s)}
   Object.assign(s,{val:Math.max(1,Math.round(gSecs()/60)),km:(km>=10?Math.round(km*10)/10:km)||'',ok:true,okAt:Date.now(),gps:x});delete it.gps;
   if(!km)toast('El GPS no ha detectado recorrido. Se han apuntado los minutos.');
@@ -2108,6 +2155,7 @@ function gpsTick(){
  gpsPaint();
 }
 document.addEventListener('visibilitychange',()=>{if(G&&G.on&&G.src==='web'){if(document.hidden)gSave();else gpsWatch()}});
+if(G&&G.s.ski==null){const it=gItem();G.s.ski=!!it&&GPS_SKI.has(it.ex)} // recorrido empezado con la versión anterior
 if(G&&G.on&&G.src==='web'&&!GA&&navigator.geolocation)gpsWatch(); // la app se había cerrado a medias: sigue contando
 
 /* ---------- eventos ---------- */
@@ -2195,7 +2243,7 @@ document.addEventListener('click',async ev=>{
 document.addEventListener('input',ev=>{
  const el=ev.target,f=el.dataset&&el.dataset.f,d=draft();
  if(!d||view!=='edit')return;
- if(f){const [i,j,k]=f.split(':');d.items[+i].sets[+j][k]=el.value;return saveDraft()}
+ if(f){const [i,j,k]=f.split(':');const it=d.items[+i];it.sets[+j][k]=el.value;const pe=document.querySelector(`[data-pace="${i}:${j}"]`);if(pe)pe.textContent=paceTxt(it.ex,it.sets[+j]);return saveDraft()}
  if(el.id==='dName')d.name=el.value;
  else if(el.id==='dDate')d.date=el.value;
  else if(el.id==='dNote')d.note=el.value;
