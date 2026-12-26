@@ -2,7 +2,7 @@
  {
   "pide": "Ponme pierna el martes a las seis de la tarde",
   "estado": 200,
-  "seg": 1.907,
+  "seg": 1.588,
   "ok": true,
   "transcripcion": "",
   "accion": "ninguna",
@@ -22,11 +22,11 @@
  {
   "pide": "Hazme una rutina de espalda de 40 minutos",
   "estado": 200,
-  "seg": 4.955,
+  "seg": 1.719,
   "ok": true,
   "transcripcion": "",
   "accion": "ninguna",
-  "respuesta": "Te propongo una rutina de espalda con dominadas, remo con mancuerna y jalón al pecho.",
+  "respuesta": "Te propongo una rutina de espalda con dominadas, remo con mancuerna y jalón al pecho. ¿Qué te parece?",
   "cambios": [
    {
     "tipo": "rutina_crear",
@@ -43,17 +43,17 @@
      {
       "ex": "remo",
       "series": [
-       "20kgx10",
-       "20kgx10",
-       "20kgx10"
+       "x10",
+       "x10",
+       "x10"
       ]
      },
      {
       "ex": "jalon-al-pecho-en-polea",
       "series": [
-       "40kgx10",
-       "40kgx10",
-       "40kgx10"
+       "x10",
+       "x10",
+       "x10"
       ]
      }
     ]
@@ -63,11 +63,11 @@
  {
   "pide": "Sube 2,5 kg todas las series de la rutina Pecho y añade fondos en paralelas",
   "estado": 200,
-  "seg": 4.52,
+  "seg": 11.6,
   "ok": true,
   "transcripcion": "",
   "accion": "ninguna",
-  "respuesta": "Te propongo actualizar la rutina Pecho subiendo 2,5 kilos a press-banca y añadiendo fondos en paralelas.",
+  "respuesta": "Te propongo subir 2,5 kilos a las series de press-banca y añadir fondos en paralelas en la rutina Pecho.",
   "cambios": [
    {
     "tipo": "rutina_editar",
@@ -76,8 +76,8 @@
      {
       "ex": "press-banca",
       "series": [
-       "62.5kgx8",
-       "62.5kgx8"
+       "62,5kgx8",
+       "62,5kgx8"
       ]
      },
      {
@@ -94,11 +94,11 @@
  {
   "pide": "mejor a las 12 y que dure hora y media",
   "estado": 200,
-  "seg": 3.925,
+  "seg": 3.584,
   "ok": true,
   "transcripcion": "",
   "accion": "ninguna",
-  "respuesta": "Te lo cambio para mañana a las doce y media.",
+  "respuesta": "Te propongo apuntar yoga mañana de doce a una y media.",
   "cambios": [
    {
     "tipo": "agenda_crear",
@@ -114,11 +114,11 @@
  {
   "pide": "[voz] Ponme pierna el martes a las seis de la tarde",
   "estado": 200,
-  "seg": 4.814,
+  "seg": 4.042,
   "ok": true,
-  "transcripcion": "ponme pierna el martes a las seis de la tarde",
+  "transcripcion": "Ponme pierna el martes a las 6 de la tarde",
   "accion": "ninguna",
-  "respuesta": "Te propongo apuntar pierna el martes a las 18:00.",
+  "respuesta": "Te propongo apuntar pierna el martes 29 a las 18:00.",
   "cambios": [
    {
     "tipo": "agenda_crear",
@@ -134,7 +134,7 @@
  {
   "pide": "[voz] Sí, aplícalo",
   "estado": 200,
-  "seg": 7.583,
+  "seg": 3.716,
   "ok": true,
   "transcripcion": "sí, aplícalo",
   "accion": "aplicar",
@@ -144,7 +144,7 @@
  {
   "pide": "[voz] No, déjalo",
   "estado": 200,
-  "seg": 3.32,
+  "seg": 1.523,
   "ok": true,
   "transcripcion": "lo déjalo",
   "accion": "cancelar",
@@ -154,11 +154,11 @@
  {
   "pide": "[voz] No, mejor a las doce y media",
   "estado": 200,
-  "seg": 9.157,
+  "seg": 10.047,
   "ok": true,
-  "transcripcion": "lo mejoras a las doce y media",
+  "transcripcion": "lo mejoras a las 12 y media",
   "accion": "ninguna",
-  "respuesta": "Te propongo yoga mañana a las doce y media.",
+  "respuesta": "Te lo cambio a las doce y media.",
   "cambios": [
    {
     "tipo": "agenda_crear",
@@ -174,41 +174,51 @@
  {
   "pide": "[voz] Deshazlo",
   "estado": 200,
-  "seg": 4.355,
+  "seg": 1.374,
   "ok": true,
-  "transcripcion": "hazlo",
-  "accion": "aplicar",
-  "respuesta": "Te lo apunto para mañana a las diez.",
-  "cambios": []
+  "transcripcion": "Ponme yoga mañana a las 10",
+  "accion": "ninguna",
+  "respuesta": "Te propongo apuntar yoga mañana a las diez",
+  "cambios": [
+   {
+    "tipo": "agenda_crear",
+    "nombre": "Yoga",
+    "categoria": "ent",
+    "fecha": "2026-12-27",
+    "inicio": "10:00",
+    "fin": "11:00",
+    "repetir": false
+   }
+  ]
  },
  {
   "pide": "[voz] Nada más, gracias, adiós",
   "estado": 200,
-  "seg": 1.636,
+  "seg": 3.962,
   "ok": true,
-  "transcripcion": "nada más, gracias, adiós",
+  "transcripcion": "nada más gracias adiós",
   "accion": "terminar",
-  "respuesta": "¡De nada! Que vaya bien.",
+  "respuesta": "¡Adiós!",
   "cambios": []
  },
  {
   "pide": "[voz] ¿Cuánto he mejorado en press de banca?",
   "estado": 200,
-  "seg": 4.103,
+  "seg": 1.652,
   "ok": true,
   "transcripcion": "cuánto he mejorado en press de banca",
   "accion": "ninguna",
-  "respuesta": "Has pasado de 50 kilos en diciembre a 65 kilos en tu último entreno el 24 de diciembre.",
+  "respuesta": "Has pasado de 50kg por 8 repeticiones a 65kg por 6.",
   "cambios": []
  },
  {
   "pide": "[voz] Sí, y ponme también el lunes biblioteca de cinco a siete",
   "estado": 200,
-  "seg": 4.079,
+  "seg": 3.788,
   "ok": true,
-  "transcripcion": "sí y ponme también el lunes biblioteca de 5 a 7",
+  "transcripcion": "sí, y ponme también el lunes biblioteca de 5 a 7",
   "accion": "aplicar",
-  "respuesta": "Te propongo añadir el lunes biblioteca de cinco a siete.",
+  "respuesta": "Te he apuntado el yoga de mañana y te propongo la biblioteca para el lunes.",
   "cambios": [
    {
     "tipo": "agenda_crear",
