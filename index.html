@@ -470,8 +470,8 @@ html.cy .sh .sn.live{color:#fff;background:var(--ok);border-color:var(--ok);text
 html.cy .sec.fold>h3::after{display:none}
 @media(prefers-reduced-motion:reduce){.sh .sch{transition:none}}
 /* ===== recetas ===== */
-.area{display:flex;flex-direction:column;gap:16px;padding-top:44px}
-.plus.big2{min-height:120px}
+.area{display:flex;flex-direction:column;gap:10px;padding-top:16px}
+.plus.big2{min-height:86px;padding-top:10px;padding-bottom:10px}
 .plus.big2>span:nth-child(2){flex:1}
 .plus.big2 b{font-size:22px}
 .plus.big2 .pc{font-size:30px}
@@ -526,6 +526,26 @@ html.cy .rhead h2{text-transform:uppercase;letter-spacing:.03em;color:var(--crea
 html.cy ul.ring i{border-radius:0}
 html.cy .b.danger{background:var(--red);color:#fff}
 @media(prefers-reduced-motion:reduce){.rjob .spin{animation-duration:3s}}
+/* ===== listas de la familia: compra y tareas ===== */
+.cform{display:flex;gap:8px}
+.cform input{flex:1;min-width:0;min-height:48px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;font:inherit;color:inherit;background:#fffaf0}
+.cform .b{flex:none}
+.chead{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px}
+.chead h3{margin:0}
+.crow{display:flex;align-items:stretch}
+.crow+.crow{border-top:1px solid var(--line)}
+.crow .ct{flex:1;display:flex;align-items:center;gap:14px;text-align:left;padding:10px 0 10px 14px;min-height:60px;color:inherit}
+.crow .ct i{flex:none;width:26px;height:26px;border:2px solid var(--mute);border-radius:6px;display:grid;place-items:center}
+.crow .ct i svg{width:17px;height:17px;opacity:0}
+.crow .ct b{display:block;overflow-wrap:anywhere;line-height:1.3}
+.crow .ct small{display:block;color:var(--mute);font-size:13px}
+.crow .cx{flex:none;width:52px;display:grid;place-items:center;color:var(--mute)}
+.crow .cx svg{width:18px;height:18px}
+.crow.on .ct b{text-decoration:line-through;opacity:.6}
+.crow.on .ct i{background:var(--ok);border-color:var(--ok);color:#fff}
+.crow.on .ct i svg{opacity:1}
+html.cy .cform input{border-radius:0;background:rgba(0,0,0,.25);border:1px solid var(--line);color:var(--cream)}
+html.cy .crow .ct i{border-radius:0}
 /* ===== agenda semanal ===== */
 .agh{display:flex;align-items:center;gap:8px;margin:4px 0 10px}
 .agh b{flex:1;text-align:center;font-size:17px;color:var(--cream);letter-spacing:.06em;text-transform:uppercase}
@@ -1303,7 +1323,8 @@ const $=id=>document.getElementById(id);
 /* ---------- microanimaciones ---------- */
 const RM=window.matchMedia?matchMedia('(prefers-reduced-motion: reduce)'):{matches:false};
 const calm=()=>RM.matches||!Element.prototype.animate;
-function fx(el,k,o){if(!el||calm())return null;try{return el.animate(k,o)}catch(e){return null}}
+let NOFX=false; // el móvil ya anima el paso (gesto de iPhone): no se anima dos veces
+function fx(el,k,o){if(!el||NOFX||calm())return null;try{return el.animate(k,o)}catch(e){return null}}
 let FX=[];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -1340,13 +1361,13 @@ function restNotif(){try{
  navigator.serviceWorker.ready.then(r=>r.active&&r.active.postMessage({type:'rest',on,end,start,target:rest.target||0,who:p?p.name:''}));
 }catch(e){}}
 
-let S={people:[],exs:[],wos:[],logs:[],rts:[],recs:[],ags:[]};
+let S={people:[],exs:[],wos:[],logs:[],rts:[],recs:[],ags:[],cmp:[],tar:[]};
 let exMenu=null,mode='loading',db=null,cur=null,view='profiles',detailId=null,ed='wo',manage=false,adding=false,pending=null;
 const DR={wo:null,rt:null};
 let WOS={};
 try{WOS=JSON.parse(ls.get('fam-drafts')||'{}')||{};const old=JSON.parse(ls.get('fam-draft')||'null');if(old&&old.p&&!WOS[old.p])WOS[old.p]=old;DR.rt=JSON.parse(ls.get('fam-draft-rt')||'null')}catch(e){}
 const useDraft=()=>{DR.wo=WOS[cur]||null};
-const COL={people:'personas',exs:'ejercicios',wos:'entrenos',logs:'sesiones',rts:'rutinas',recs:'recetas',ags:'agenda'};
+const COL={people:'personas',exs:'ejercicios',wos:'entrenos',logs:'sesiones',rts:'rutinas',recs:'recetas',ags:'agenda',cmp:'compra',tar:'tareas'};
 const LKEY='fam-ejercicio-v1';
 function loadLocal(){try{const j=JSON.parse(ls.get(LKEY)||'{}');for(const k in COL)S[k]=j[k]||[]}catch(e){}}
 function saveLocal(){ls.set(LKEY,JSON.stringify(S))}
@@ -1535,17 +1556,19 @@ function showBub(cell){
 let OPEN=new Set();
 function secHead(k,title,extra){const o=OPEN.has(k);return `<h3><button class="sh" data-sec="${k}" aria-expanded="${o}" aria-controls="sb-${k}"><span class="st">${title}</span>${extra||''}<span class="sch">${IC.chev}</span></button></h3>`}
 const secCls=k=>'sec fold'+(OPEN.has(k)?'':' shut');
-/* al entrar en un perfil: dos apartados, Ejercicio y Recetas, cada uno con su pantalla */
+/* al entrar en un perfil: sus apartados, cada uno con su pantalla */
 function vMenu(){
  const p=person();if(!p)return vProfiles();
  const ws=workouts(p.id),w=DR.wo&&DR.wo.p===p.id?DR.wo:null,nr=recs().length,job=RJ[p.id]&&!RJ[p.id].err;
  const t=new Date();t.setHours(12,0,0,0);const mon=new Date(t);mon.setDate(t.getDate()-((t.getDay()+6)%7));const m0=ymd(mon);
- const days=new Set(ws.filter(x=>x.date>=m0).map(x=>x.date)).size,na=agOn(p.id,ymd(new Date())).length;
+ const days=new Set(ws.filter(x=>x.date>=m0).map(x=>x.date)).size,na=agOn(p.id,ymd(new Date())).length,nc=lsTodo('cmp').length,nt=lsTodo('tar').length;
  return `<div class="me"><span class="av" style="background:${faceBg(p)}">${face(p)}</span><h2>${esc(p.name)}</h2></div>
  <div class="sec area">
-  <button class="plus big2${w?' live':''}" id="goEj"><span class="pc">${w&&!w.id?'<span class="spin"></span>':''}${IC.F}</span><span><b>Ejercicio</b><span>${w?(w.id?'Editando un entrenamiento':'Entrenamiento en curso'):days?days+(days===1?' día':' días')+' esta semana':'Entrenamientos, rutinas e historial'}</span></span><span class="chev">${IC.chev}</span></button>
-  <button class="plus big2" id="goRec"><span class="pc" aria-hidden="true">🍳</span><span><b>Recetas</b><span>${job?'Sacando una receta…':nr?nr+(nr===1?' receta guardada':' recetas guardadas'):'Saca recetas de vídeos'}</span></span><span class="chev">${IC.chev}</span></button>
   <button class="plus big2" id="goAg"><span class="pc" aria-hidden="true">${IC.cal}</span><span><b>Agenda</b><span>${na?na+(na===1?' plan hoy':' planes hoy'):'Planifica tu semana'}</span></span><span class="chev">${IC.chev}</span></button>
+  <button class="plus big2${w?' live':''}" id="goEj"><span class="pc">${w&&!w.id?'<span class="spin"></span>':''}${IC.F}</span><span><b>Ejercicio</b><span>${w?(w.id?'Editando un entrenamiento':'Entrenamiento en curso'):days?days+(days===1?' día':' días')+' esta semana':'Entrenos, rutinas e historial'}</span></span><span class="chev">${IC.chev}</span></button>
+  <button class="plus big2" id="goCmp"><span class="pc" aria-hidden="true">🛒</span><span><b>Compra</b><span>${nc?nc+(nc===1?' cosa por comprar':' cosas por comprar'):'Lista de toda la familia'}</span></span><span class="chev">${IC.chev}</span></button>
+  <button class="plus big2" id="goTar"><span class="pc" aria-hidden="true">🧹</span><span><b>Tareas</b><span>${nt?nt+(nt===1?' tarea por hacer':' tareas por hacer'):'Tareas de casa'}</span></span><span class="chev">${IC.chev}</span></button>
+  <button class="plus big2" id="goRec"><span class="pc" aria-hidden="true">🍳</span><span><b>Recetas</b><span>${job?'Sacando una receta…':nr?nr+(nr===1?' receta guardada':' recetas guardadas'):'Saca recetas de vídeos'}</span></span><span class="chev">${IC.chev}</span></button>
  </div>`;
 }
 /* ===== agenda semanal =====
@@ -1776,7 +1799,7 @@ function restoreNav(){
  if(!DEPTH[view])view='hub';
 }
 window.appView=()=>view;
-function saveNav(){if(!navWant)ls.set(NKEY,JSON.stringify({view,cur,detailId,ed,rec:recId,ag:[AGW,AGD],t:Date.now()}))}
+function saveNav(){if(navWant)return;ls.set(NKEY,JSON.stringify({view,cur,detailId,ed,rec:recId,ag:[AGW,AGD],t:Date.now()}));histSync()}
 function render(){
  closeBub();
  restoreNav();
@@ -1791,12 +1814,14 @@ function render(){
  if(view==='hub')$('title').textContent='Ejercicio';
  if(view==='recs')$('title').textContent='Recetas';
  if(view==='agenda'||view==='agday')$('title').textContent='Agenda';
+ if(LISTS[lsNow()])$('title').textContent=LISTS[lsNow()].title;
  $('more').style.visibility=view==='detail'?'visible':'hidden';
  $('menu').classList.add('hide');
  const a=document.activeElement;
+ if(lsNow()&&a&&a.id==='lsT'&&$('lsList')){$('lsList').innerHTML=lsListHtml(lsNow());FX=[];return} // mientras se escribe solo se rehace la lista
  if(a&&a.tagName==='INPUT'&&a.closest('#view')&&a.id!=='recFind'){FX=[];return} // no rehacer mientras alguien escribe
  const old={};document.querySelectorAll('#view [data-pk]').forEach(e=>old[e.dataset.pk]=e.getAttribute('style'));
- const html={profiles:vProfiles,hub:vHub,detail:vDetail,edit:vEdit,menu:vMenu,recs:vRecs,rec:vRec,agenda:vAgenda,agday:vAgDay}[view]();
+ const html={profiles:vProfiles,hub:vHub,detail:vDetail,edit:vEdit,menu:vMenu,recs:vRecs,rec:vRec,agenda:vAgenda,agday:vAgDay,compra:vList,tareas:vList}[view]();
  if(html!==SPLASH||!$('view').querySelector('.splash'))$('view').innerHTML=html; // la carga no se vuelve a pintar encima de sí misma
  /* las barras se rehacen al redibujar: se ponen en su valor anterior y luego en el nuevo, y la transición CSS hace el resto */
  const ch=[...document.querySelectorAll('#view [data-pk]')].filter(e=>old[e.dataset.pk]!=null&&old[e.dataset.pk]!==e.getAttribute('style'));
@@ -1843,8 +1868,9 @@ function prAnim(row){
  if(a)a.onfinish=()=>el.remove();else el.remove();
 }
 /* paso suave entre pantallas: hacia dentro entra desde la derecha, al volver desde la izquierda */
-const DEPTH={profiles:0,menu:1,hub:2,recs:2,agenda:2,detail:3,edit:3,rec:3,agday:3};
-function go(v){blur();const dir=Math.sign((DEPTH[v]??1)-(DEPTH[view]??1));view=v;render();window.scrollTo(0,0);
+const DEPTH={profiles:0,menu:1,hub:2,recs:2,agenda:2,compra:2,tareas:2,detail:3,edit:3,rec:3,agday:3};
+const SCR={}; // altura a la que se dejó cada pantalla, para volver al mismo sitio
+function go(v,back){blur();const dir=Math.sign((DEPTH[v]??1)-(DEPTH[view]??1));if(dir>0)SCR[view]=scrollY;view=v;render();window.scrollTo(0,back&&SCR[v]||0);
  fx($('view'),[{opacity:0,transform:`translateX(${dir*14}px)`},{opacity:1,transform:'none'}],{duration:220,easing:'cubic-bezier(.2,.7,.3,1)'})}
 /* ejercicio terminado: su anillo da un pequeño salto y el siguiente pendiente se ilumina un momento */
 function exDone(i,d){
@@ -2192,6 +2218,10 @@ document.addEventListener('click',async ev=>{
  if(t.id==='agAdd'){const d=view==='agday'?AGD:(agDays(AGW).includes(ymd(new Date()))?ymd(new Date()):agDays(AGW)[0]);return agEdit({},d)}
  if(D.sec){const k=D.sec,sec=t.closest('section'),o=!OPEN.has(k);o?OPEN.add(k):OPEN.delete(k);t.setAttribute('aria-expanded',o);if(sec){sec.classList.toggle('shut',!o);if(o){const b=sec.querySelector('.sb');fx(b,[{opacity:0,transform:'translateY(-6px)'},{opacity:1,transform:'none'}],220)}}return}
  if(t.id==='addTile'){adding=true;render();const i=$('pName');if(i)i.focus();return}
+ if(t.id==='goCmp'||t.id==='goTar'){const v=t.id==='goCmp'?'compra':'tareas';LTXT={};return go(v)}
+ if(D.lst)return lsTick(lsNow(),D.lst);
+ if(D.lsx)return lsDel(lsNow(),[S[lsNow()].find(x=>x.id===D.lsx)]);
+ if(t.id==='lsClear')return lsDel(lsNow(),lsDone(lsNow()));
  if(await recClick(t,D))return;
  if(t.id==='manage'){manage=!manage;adding=false;return render()}
  if(t.id==='newWo'){ed='wo';if(!DR.wo||DR.wo.p!==cur){DR.wo={p:cur,date:today(),start:Date.now(),items:[]};saveDraft()}if(!DR.wo.id&&!DR.wo.start){DR.wo.start=Date.now();saveDraft()}return go('edit')}
@@ -2262,7 +2292,7 @@ document.addEventListener('submit',async ev=>{
 /* pantalla a la que vuelve cada una: perfiles < perfil < (detalle | editor) */
 function parentView(){
  if(view==='menu')return 'profiles';
- if(view==='hub'||view==='recs'||view==='agenda')return 'menu';
+ if(view==='hub'||view==='recs'||view==='agenda'||view==='compra'||view==='tareas')return 'menu';
  if(view==='agday')return 'agenda';
  if(view==='rec')return 'recs';
  if(view==='edit'&&ed==='wo'){const d=draft();if(d&&d.id&&workouts(cur).some(w=>w.id===d.id)){detailId=d.id;return 'detail'}}
@@ -2282,19 +2312,86 @@ function backStep(){
  if(view==='agday'){agBackWeek();return true}
  const pv=parentView();
  if(!pv){if(adding||manage){adding=false;manage=false;redraw();return true}return false}
- go(pv);return true;
+ go(pv,true);return true;
 }
-/* una entrada "de reserva" en el historial: el atrás del móvil la gasta y la app decide qué cerrar */
-let armed=false;
-function arm(){if(armed)return;armed=true;try{history.pushState({entreno:1},'')}catch(e){}}
-document.addEventListener('click',arm,true);
-document.addEventListener('touchend',arm,true);
-window.addEventListener('popstate',()=>{
- armed=false;
- if(backStep())arm();
- else toast('Pulsa atrás otra vez para salir');
+/* ---------- adelante y atrás del móvil o del navegador ----------
+   El historial copia el camino de pantallas: [reserva, perfiles, menú, apartado, detalle…], una entrada por pantalla.
+   histSync() lo iguala a la pantalla que se ve, se llegue como se llegue; atrás y adelante solo se mueven por él.
+   La reserva (posición 0) es la que avisa antes de salir. Cerrar una ventana no cambia de pantalla: se vuelve a la entrada de antes.
+   Nunca se crean entradas sin que haya un toque, porque Chrome se las salta y sacaría de la app. */
+const NAVAPK=!!window.__entrenoAtras; // la app de Android trae su propio atrás (puente.js)
+const HKEY='fam-hist:'+location.pathname;
+let HS=[{k:'#'}],HI=0,HLIVE=false,HBUSY=0;
+(()=>{if(NAVAPK)return;try{history.scrollRestoration='manual';const n=(history.state||{}).nv;
+ if(n>0){HI=n;HLIVE=true;const h=JSON.parse(sessionStorage.getItem(HKEY)||'null');if(Array.isArray(h)&&h.length)HS=h} // recarga: el historial sigue ahí
+ else history.replaceState({nv:0},'')}catch(e){}})();
+function navPath(){
+ const L=[],d=draft(),did=d&&d.id||'';let v=view,det=detailId;
+ while(v){
+  const id=v==='detail'?det:v==='rec'?recId:v==='edit'?ed+':'+did:'';
+  L.unshift({k:v==='profiles'?v:[v,cur,id].join('|'),v,cur,det,ed,did,rec:recId,ag:[AGW,AGD]});
+  if(v==='profiles')break;
+  if(v==='edit'&&ed==='wo'&&did&&workouts(cur).some(w=>w.id===did)){det=did;v='detail'}
+  else v={menu:'profiles',agday:'agenda',rec:'recs',edit:'hub',detail:'hub'}[v]||'menu';
+ }
+ return [{k:'#'},...L];
+}
+function histJump(n){
+ history.go(n);
+ HBUSY=setTimeout(()=>{HBUSY=0;HI=(history.state||{}).nv||0;histSync()},1000); // por si el navegador no contesta
+}
+function histSync(){
+ if(NAVAPK||!HLIVE||HBUSY)return;
+ try{
+  const P=navPath(),n=P.length;let c=0;
+  while(c<n&&HS[c]&&HS[c].k===P[c].k){HS[c]=P[c];c++}
+  if(c===n){if(HI!==n-1)histJump(n-1-HI)}
+  else if(HI>c||HI<c-1)histJump((HI>c?c:c-1)-HI);
+  else{
+   if(HI===c){history.replaceState({nv:c},'');HS.length=c;HS[c]=P[c];c++}
+   for(;c<n;c++){history.pushState({nv:c},'');HS.length=c;HS[c]=P[c];HI=c}
+  }
+  sessionStorage.setItem(HKEY,JSON.stringify(HS));
+ }catch(e){}
+}
+/* ¿se puede volver a enseñar esa pantalla? (el entreno, la receta o el borrador pueden haberse borrado) */
+function navCan(h){
+ if(!h||!h.v)return false;if(h.v==='profiles')return true;
+ if(!S.people.some(p=>p.id===h.cur))return false;
+ if(h.v==='detail')return workouts(h.cur).some(w=>w.id===h.det);
+ if(h.v==='rec')return S.recs.some(r=>r.id===h.rec&&r.p===h.cur);
+ if(h.v==='edit'){const d=DR[h.ed];return !!d&&d.p===h.cur&&(d.id||'')===h.did}
+ return !!DEPTH[h.v];
+}
+function navShow(h){
+ if(h.v!=='profiles'&&cur!==h.cur){cur=h.cur;useDraft()}
+ adding=manage=false;exMenu=null;tmMenu=false;recEd=null;
+ if(h.det)detailId=h.det;if(h.v==='edit')ed=h.ed;if(h.v==='rec')recId=h.rec;
+ if(h.v==='agenda'||h.v==='agday'){AGW=h.ag[0];AGD=h.ag[1]}
+ go(h.v);if(h.v==='agday')agScroll();
+}
+function histArm(e){if(e.isTrusted&&!HLIVE&&!NAVAPK){HLIVE=true;histSync()}}
+document.addEventListener('click',histArm,true);
+document.addEventListener('touchend',histArm,true);
+const byeMsg=()=>{if(!IOS)toast('Pulsa atrás otra vez para salir')}; // en iPhone atrás no sale de la app
+window.addEventListener('popstate',e=>{
+ if(NAVAPK){if(backStep())try{history.pushState({nv:0},'')}catch(x){}else byeMsg();return} // puente.js mira si hay pushState para saber si la app se ha movido
+ const from=HI,to=(e.state||{}).nv||0;HI=to;
+ if(HBUSY){clearTimeout(HBUSY);HBUSY=0;return histSync()}
+ if(to===from)return;
+ NOFX=!!e.hasUAVisualTransition;
+ try{
+  if(to===from-1){if(!backStep()){HLIVE=false;byeMsg()}}
+  else if(document.querySelector('.gpocket')){}                      // contando km con la pantalla bloqueada: no se mueve
+  else if(to>0&&!navCan(HS[to]))histJump(from-to) // ya no existe (borrado o descartado): se queda donde estaba
+  else{
+   for(let k;(k=[...document.querySelectorAll('.sheet')].pop());){k.click();if(k.isConnected)k.remove()}
+   HLIVE=to>0;navShow(to>0?HS[to]:{v:'profiles'});if(!to)byeMsg();
+  }
+ }finally{NOFX=false}
+ histSync();
 });
-$('back').onclick=()=>{if(view==='rec'&&recEd){recEd=null;return redraw()}if(view==='agday')return agBackWeek();go(parentView()||'profiles')};
+$('back').onclick=()=>{if(view==='rec'&&recEd){recEd=null;return redraw()}if(view==='agday')return agBackWeek();go(parentView()||'profiles',true)};
 $('more').onclick=()=>$('menu').classList.toggle('hide');
 const curW=()=>workouts(cur).find(x=>x.id===detailId);
 $('mEdit').onclick=()=>{const w=curW();if(!w)return;ed='wo';DR.wo={id:w.id,dur:w.dur||0,legacy:w.legacy,p:w.p,date:w.date,name:w.name||'',note:w.note||'',ts:w.ts,items:clone(w.items||[])};saveDraft();go('edit')};
@@ -2467,6 +2564,60 @@ document.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.id==='re
 /* Android: «Compartir → Nerve» desde Instagram, Facebook o YouTube abre la app con el enlace */
 (()=>{try{const q=new URLSearchParams(location.search);const u=firstUrl([q.get('url'),q.get('text'),q.get('title')].join(' '));
  if(q.has('url')||q.has('text')){history.replaceState(null,'',location.pathname);if(u){navWant=null;view='profiles';cur=null;shareUrl=u;setTimeout(()=>toast('Elige tu perfil para guardar la receta'),300)}}}catch(e){}})();
+
+/* ===================== LISTAS DE LA FAMILIA: COMPRA Y TAREAS DE CASA =====================
+   Una sola lista de cada para toda la familia (colecciones «compra» y «tareas»), se entre por el perfil que se entre.
+   Cada cosa es un documento {t nombre, by perfil que la apunta, ts, ok fecha en que se compra o se hace (0 = pendiente), okBy perfil que la compra o la hace}:
+   así dos móviles pueden apuntar y tachar a la vez sin pisarse. */
+const LISTS={
+ cmp:{view:'compra',title:'Compra',ph:'¿Qué hace falta?',todo:'Por comprar',done:'Comprado',by:'Lo pide',okBy:'Comprado por',none:'No falta nada. Apunta arriba lo primero.',all:'Ya está todo comprado.',gone:'quitado',goneN:'cosas quitadas'},
+ tar:{view:'tareas',title:'Tareas',ph:'¿Qué hay que hacer?',todo:'Por hacer',done:'Hecho',by:'Apuntada por',okBy:'Hecha por',none:'No hay tareas. Apunta arriba la primera.',all:'Ya está todo hecho.',gone:'quitada',goneN:'tareas quitadas'}};
+let LTXT={}; // lo que se está escribiendo en cada lista
+const lsNow=()=>Object.keys(LISTS).find(k=>LISTS[k].view===view)||null;
+const lsTodo=k=>S[k].filter(x=>!x.ok).sort((a,b)=>(b.ts||0)-(a.ts||0));
+const lsDone=k=>S[k].filter(x=>x.ok).sort((a,b)=>b.ok-a.ok);
+const lsKey=t=>String(t||'').trim().replace(/\s+/g,' ').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const lsWho=(txt,id)=>{const p=S.people.find(x=>x.id===id);return p?`<small>${txt} ${esc(p.name)}</small>`:''};
+const lsRow=(L,x)=>`<div class="crow${x.ok?' on':''}"><button class="ct" data-lst="${esc(x.id)}" aria-pressed="${!!x.ok}"><i aria-hidden="true">${IC.ok}</i><span><b>${esc(x.t)}</b>${x.ok?lsWho(L.okBy,x.okBy):lsWho(L.by,x.by)}</span></button><button class="cx" data-lsx="${esc(x.id)}" aria-label="Quitar ${esc(x.t)}">${IC.x}</button></div>`;
+function lsListHtml(k){
+ const L=LISTS[k],a=lsTodo(k),b=lsDone(k),rows=l=>l.map(x=>lsRow(L,x)).join('');
+ return `<div class="sec"><div class="chead"><h3>${L.todo}</h3></div>${a.length?`<div class="hist">${rows(a)}</div>`:`<p class="empty">${b.length?L.all:L.none}</p>`}</div>
+ ${b.length?`<div class="sec"><div class="chead"><h3>${L.done}</h3><button class="b l" id="lsClear">Vaciar</button></div><div class="hist">${rows(b)}</div></div>`:''}`;
+}
+function vList(){
+ const k=lsNow(),L=LISTS[k];
+ return `<div class="sec"><form class="cform" id="lsF"><input id="lsT" maxlength="80" autocomplete="off" enterkeyhint="done" placeholder="${L.ph}" aria-label="${L.ph}" value="${esc(LTXT[k]||'')}"><button class="b" id="lsAdd">Añadir</button></form></div><div id="lsList">${lsListHtml(k)}</div>`;
+}
+/* se ve al momento y se guarda detrás; si la nube lo rechaza, se deja como estaba */
+async function lsSave(k,n){
+ const old=S[k].find(x=>x.id===n.id);local(k,n);render();
+ try{await put(k,n);return true}
+ catch(e){S[k]=S[k].filter(x=>x.id!==n.id);if(old)S[k].push(old);render();toast('No se pudo guardar');return false}
+}
+async function lsAdd(k){
+ const t=(LTXT[k]||'').trim().replace(/\s+/g,' ');if(!t)return;
+ const same=S[k].find(x=>!x.ok&&lsKey(x.t)===lsKey(t))||S[k].find(x=>lsKey(x.t)===lsKey(t));
+ LTXT[k]='';const i=$('lsT');if(i)i.value='';
+ if(same&&!same.ok)return toast('«'+same.t+'» ya está en la lista');
+ const n={id:same?same.id:uid(),t,by:cur,ts:Date.now(),ok:0,okBy:''}; // si ya se había comprado o hecho, vuelve a la lista
+ if(!await lsSave(k,n)&&!LTXT[k]){LTXT[k]=t;const j=$('lsT');if(j&&lsNow()===k)j.value=t}
+}
+function lsTick(k,id){
+ const x=S[k].find(o=>o.id===id);if(!x)return;
+ return lsSave(k,x.ok?{...x,ok:0,okBy:''}:{...x,ok:Date.now(),okBy:cur});
+}
+async function lsDel(k,list){
+ list=list.filter(Boolean);if(!list.length)return;
+ const ids=new Set(list.map(x=>x.id)),L=LISTS[k];S[k]=S[k].filter(x=>!ids.has(x.id));render();
+ toast(list.length===1?'«'+list[0].t+'» '+L.gone:list.length+' '+L.goneN,()=>list.forEach(x=>lsSave(k,x)));
+ const res=await Promise.allSettled(list.map(x=>del(k,x.id)));
+ const bad=list.filter((x,i)=>res[i].status==='rejected');
+ if(bad.length){bad.forEach(x=>local(k,x));render();toast('No se pudo quitar')}
+}
+document.addEventListener('input',ev=>{if(ev.target.id==='lsT'&&lsNow())LTXT[lsNow()]=ev.target.value});
+document.addEventListener('submit',ev=>{if(ev.target.id==='lsF'){ev.preventDefault();if(lsNow())lsAdd(lsNow())}});
+/* al tocar «Añadir» el teclado sigue abierto para apuntar la siguiente cosa */
+document.addEventListener('mousedown',ev=>{if(ev.target.closest&&ev.target.closest('#lsAdd'))ev.preventDefault()});
 
 let toastT;
 function toast(t,undo){$('toastTxt').textContent=t;$('undo').classList.toggle('hide',!undo);$('toast').classList.remove('hide');pending=undo||null;clearTimeout(toastT);toastT=setTimeout(()=>{$('toast').classList.add('hide');pending=null},6000)}
