@@ -11,6 +11,10 @@ on:
         description: 'Enlaces de vídeos para probar (separados por espacios). Vacío = solo desplegar.'
         required: false
         default: ''
+      asistente:
+        description: 'Probar el asistente con servidor-recetas/casos-asistente.json (datos inventados).'
+        type: boolean
+        default: false
 permissions:
   contents: write
 concurrency: recetas-${{ github.ref }}
@@ -62,6 +66,14 @@ jobs:
             jq --arg u "$e" --argjson s $(( $(date +%s) - t0 )) '. + {enlace:$u, segundos:$s}' r.json > "$f" || cp r.json "$f"
             cat "$f"; echo
           done
+      - name: Probar el asistente
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.asistente }}
+        env:
+          URL: ${{ steps.cf.outputs.deployment-url }}
+        run: |
+          mkdir -p pruebas-recetas
+          KEY=$(grep -o 'FIREBASE_API_KEY = "[^"]*"' servidor-recetas/wrangler.toml | head -1 | cut -d'"' -f2)
+          node servidor-recetas/probar-asistente.mjs "$URL" "$KEY" < servidor-recetas/casos-asistente.json | tee pruebas-recetas/asistente.json
       - name: Guardar la dirección del servidor y las pruebas en la rama
         env:
           URL: ${{ steps.cf.outputs.deployment-url }}

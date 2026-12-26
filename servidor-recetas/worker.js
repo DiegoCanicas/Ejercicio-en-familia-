@@ -8,11 +8,16 @@
 //   4. Segunda verificación: otra pasada comprueba cada cantidad en la voz, la pantalla y la
 //      descripción; si no coinciden, el ingrediente vuelve con «duda» en vez de inventárselo.
 //
+// También atiende al asistente de la app (peticiones con «asistente»): ver asistente.js.
+//
 // Secretos: GEMINI_KEY, APIFY_TOKEN. Variables: ver wrangler.toml.
+
+import { asistente } from './asistente.js';
 
 const G = 'https://generativelanguage.googleapis.com';
 const MAX_BYTES = 90 * 1024 * 1024;   // vídeos más grandes no caben en la memoria del Worker
 const PER_DAY = 30;                    // freno: recetas por usuario y día (por instancia)
+const PER_DAY_ASIS = 80;               // freno: mensajes al asistente por usuario y día (por instancia)
 const used = new Map();
 
 const CORS = {
@@ -36,10 +41,12 @@ export default {
     const uid = await checkUser(String(b.idToken || ''), env.FIREBASE_API_KEY);
     if (!uid) return out({ error: 'auth', msg: 'No se ha podido comprobar que eres de la app.' }, 401);
     const day = new Date().toISOString().slice(0, 10);
-    const k = uid + day, n = used.get(k) || 0;
-    if (n >= PER_DAY) return out({ error: 'limite', msg: 'Has llegado al máximo de recetas por hoy.' }, 429);
+    const as = b.asistente && typeof b.asistente === 'object' ? b.asistente : null;
+    const k = (as ? 'a:' : '') + uid + day, n = used.get(k) || 0;
+    if (n >= (as ? PER_DAY_ASIS : PER_DAY)) return out({ error: 'limite', msg: as ? 'Has llegado al máximo de mensajes por hoy.' : 'Has llegado al máximo de recetas por hoy.' }, 429);
     used.set(k, n + 1);
     try {
+      if (as) return out({ ok: true, ...(await asistente(as, env, G, Fallo)) });
       const r = await receta(String(b.url || '').trim(), env);
       return out({ ok: true, ...r });
     } catch (e) {

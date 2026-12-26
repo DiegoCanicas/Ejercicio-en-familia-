@@ -597,6 +597,57 @@ html.cy .b.danger{background:var(--red);color:#fff}
 .gpocket small{display:block;margin-top:14px;font:16px 'JetBrains Mono',ui-monospace,monospace}
 .gpocket button{color:#8a8374;border:1px solid #4a463d;min-height:60px;padding:0 24px;font-size:15px;transition:background-color 1.2s linear}
 .gpocket button.dn{background:#4a463d}
+
+/* ===== asistente: muñeco abajo a la derecha y ventana de chat ===== */
+.asbtn{position:fixed;right:15px;bottom:calc(20px + env(safe-area-inset-bottom));z-index:6;width:64px;height:64px;padding:0;border-radius:50%;background:radial-gradient(circle at 50% 35%,#7d1a2d,#3d0912 75%);border:2px solid var(--gold);box-shadow:0 6px 20px rgba(0,0,0,.45),0 0 18px rgba(242,196,109,.25);transition:transform .15s}
+.asbtn:active{transform:scale(.94)}
+.asbtn.up{bottom:calc(92px + env(safe-area-inset-bottom))} /* en la agenda, encima del botón de añadir */
+.asbtn.busy{animation:asPulse 1.4s ease-in-out infinite}
+.asbtn .dot{position:absolute;right:1px;top:1px;width:15px;height:15px;border-radius:50%;background:#2fbf55;border:2px solid #3d0912}
+body.conas{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
+body.conas .toast{right:92px;bottom:calc(24px + env(safe-area-inset-bottom))}
+.muneco{display:block;width:100%;height:100%}
+.muneco .mb{transform-origin:32px 44px;animation:asBob 3.6s ease-in-out infinite}
+.muneco .mm{transform-origin:43px 37px;animation:asWave 6s ease-in-out infinite}
+.muneco .mo{transform-origin:32px 24px;animation:asBlink 5s linear infinite}
+@keyframes asBob{50%{transform:translateY(-1.5px)}}
+@keyframes asWave{0%,70%,100%{transform:none}76%,88%{transform:rotate(-22deg)}82%,94%{transform:rotate(10deg)}}
+@keyframes asBlink{0%,94%,100%{transform:none}97%{transform:scaleY(.1)}}
+@keyframes asPulse{50%{box-shadow:0 6px 20px rgba(0,0,0,.45),0 0 0 7px rgba(242,196,109,.25)}}
+@media(prefers-reduced-motion:reduce){.muneco *,.asbtn.busy{animation:none!important}}
+.sheet.as{bottom:auto;height:100dvh}
+.sheet.as>div{display:flex;flex-direction:column;height:86%;max-height:none;overflow:hidden;padding:0}
+.ashd{flex:none;display:flex;align-items:center;gap:10px;padding:10px 8px 10px 14px;border-bottom:1px solid var(--line)}
+.ashd .muneco{width:42px;height:42px;flex:none}
+html.cy .sheet .ashd h4{flex:1;margin:0;font-size:16px;color:var(--cream)}
+.ashd button{flex:none;width:46px;height:46px;font-size:24px;color:var(--cream)}
+.asmsgs{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:14px;display:flex;flex-direction:column;gap:10px}
+.asm{max-width:88%;padding:10px 13px;line-height:1.4;font-size:16px;white-space:pre-wrap;overflow-wrap:anywhere}
+.asm.u{align-self:flex-end;background:var(--cream);color:var(--deep)}
+.asm.a{align-self:flex-start;background:rgba(246,237,217,.09);color:var(--cream)}
+.asm.err{color:#ffb3a8;border:1px solid rgba(255,122,107,.5)}
+.asm.wait i{display:inline-block;width:8px;height:8px;margin-right:5px;border-radius:50%;background:var(--gold);animation:asDot 1s ease-in-out infinite}
+.asm.wait i:nth-child(2){animation-delay:.15s}.asm.wait i:nth-child(3){animation-delay:.3s}
+@keyframes asDot{50%{opacity:.25}}
+.ascard{align-self:stretch;border:1px solid rgba(242,196,109,.45);background:var(--hud),rgba(0,0,0,.25);padding:12px 14px}
+.ascard ul{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.ascard li>small{display:block;font:600 12px/1.3 'JetBrains Mono',ui-monospace,monospace;color:var(--gold);text-transform:uppercase;letter-spacing:.06em}
+.ascard li.del>small{color:#ff7a6b}
+.ascard li b{display:block;font-size:17px;overflow-wrap:anywhere}
+.ascard li span{display:block;font-size:14px;line-height:1.4;color:var(--mute);overflow-wrap:anywhere}
+.ascard li span.av{color:#ffcf7a}
+.asact{display:flex;gap:8px;margin-top:14px}
+.asact .b{flex:1;min-height:48px}
+.asst{margin:12px 0 0;display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px;color:var(--mute)}
+.asst.ok{color:#7fe39a}
+.asst .b{min-height:42px;padding:0 14px}
+.asej{display:grid;gap:8px;margin-top:4px}
+.asej button{text-align:left;min-height:46px;padding:8px 12px;border:1px solid var(--line);color:var(--cream);font-size:15px}
+.asin{flex:none;display:flex;gap:8px;align-items:flex-end;padding:10px 12px;border-top:1px solid var(--line)}
+.asin textarea{flex:1;min-width:0;height:48px;max-height:120px;resize:none;padding:12px;font:16px/1.4 inherit;font-family:inherit;font-size:16px;line-height:1.4;background:rgba(0,0,0,.3);border:1px solid rgba(246,237,217,.22);border-radius:0;color:var(--cream)}
+.asin .b{flex:none;min-height:48px;padding:0 16px}
+.asin .b:disabled{opacity:.45}
+.aspv{flex:none;margin:0;padding:0 14px calc(10px + env(safe-area-inset-bottom));font-size:12px;line-height:1.35;color:var(--mute)}
 </style>
 </head>
 <body>
@@ -1801,7 +1852,7 @@ function render(){
  /* las barras se rehacen al redibujar: se ponen en su valor anterior y luego en el nuevo, y la transición CSS hace el resto */
  const ch=[...document.querySelectorAll('#view [data-pk]')].filter(e=>old[e.dataset.pk]!=null&&old[e.dataset.pk]!==e.getAttribute('style'));
  if(ch.length){const nw=ch.map(e=>e.getAttribute('style'));ch.forEach(e=>e.setAttribute('style',old[e.dataset.pk]));void document.body.offsetWidth;ch.forEach((e,i)=>e.setAttribute('style',nw[i]))}
- countUp();prCheck();
+ countUp();prCheck();asBtn();
  const q=FX;FX=[];q.forEach(f=>{try{f()}catch(e){}});
 }
 function blur(){const a=document.activeElement;if(a&&a.blur)a.blur()}
@@ -2467,6 +2518,203 @@ document.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.id==='re
 /* Android: «Compartir → Nerve» desde Instagram, Facebook o YouTube abre la app con el enlace */
 (()=>{try{const q=new URLSearchParams(location.search);const u=firstUrl([q.get('url'),q.get('text'),q.get('title')].join(' '));
  if(q.has('url')||q.has('text')){history.replaceState(null,'',location.pathname);if(u){navWant=null;view='profiles';cur=null;shareUrl=u;setTimeout(()=>toast('Elige tu perfil para guardar la receta'),300)}}}catch(e){}})();
+
+/* ===================== ASISTENTE =====================
+   Muñeco abajo a la derecha, dentro de cada perfil. Se le escribe (o dicta con el teclado) y el
+   servidor (servidor-recetas/asistente.js) devuelve una respuesta y cambios PROPUESTOS para la
+   agenda y las rutinas de ese perfil. Aquí se comprueban, se enseñan y solo se guardan con «Aplicar». */
+const MUNECO=`<svg class="muneco" viewBox="0 0 64 64" aria-hidden="true"><g class="mb">
+<path d="M26 47v8M38 47v8" stroke="#f6edd9" stroke-width="6.5" stroke-linecap="round"/>
+<path d="M21 38l-7 6" stroke="#f6edd9" stroke-width="6" stroke-linecap="round"/>
+<path class="mm" d="M43 37l8-9" stroke="#f6edd9" stroke-width="6" stroke-linecap="round"/>
+<path d="M32 9c9 0 14.500 6 14.500 14 0 4-1.500 6.500-2.500 9 1 3 1.500 6 1.500 9 0 6-5 9-13.500 9s-13.500-3-13.500-9c0-3 .5-6 1.500-9-1-2.500-2.500-5-2.500-9 0-8 5.500-14 14.500-14z" fill="#f6edd9"/>
+<path d="M18.300 18.500c8.500-3 19-3 27.400 0l.7 4.300c-9-3-19.800-3-28.800 0z" fill="#f2c46d"/>
+<g class="mo" fill="#3d0912"><ellipse cx="26.500" cy="27" rx="2" ry="2.700"/><ellipse cx="37.500" cy="27" rx="2" ry="2.700"/></g>
+<path d="M26.500 32.500c2.500 4 8.500 4 11 0" fill="none" stroke="#3d0912" stroke-width="2.200" stroke-linecap="round"/>
+</g></svg>`;
+const ASIS={}; // por perfil: {msgs:[{r,t,ops,raw,st,err}],busy,nuevo,txt}; se vacía al cerrar la app
+const asOf=p=>ASIS[p]=ASIS[p]||{msgs:[],busy:false,nuevo:false,txt:''};
+const asEj=['¿Qué tengo esta semana?','Ponme pierna el martes a las 18:00','Hazme una rutina de espalda de 40 minutos','¿Cuánto he mejorado en press de banca?'];
+let asEl=null;
+function asBtn(){
+ let b=$('asBtn');const p=person(),on=!!p&&view!=='profiles'&&view!=='edit'&&!(view==='rec'&&recEd);
+ document.body.classList.toggle('conas',on);
+ if(!on){if(b)b.remove();return}
+ if(!b){b=document.createElement('button');b.id='asBtn';b.innerHTML=MUNECO;b.onclick=asOpen;document.body.appendChild(b)}
+ const a=asOf(p.id);
+ b.className='asbtn'+(document.querySelector('.agadd')?' up':'')+(a.busy?' busy':'');
+ b.setAttribute('aria-label',a.nuevo?'Asistente: tienes una respuesta':'Asistente');
+ const d=b.querySelector('.dot');if(a.nuevo&&!d)b.insertAdjacentHTML('beforeend','<i class="dot"></i>');else if(!a.nuevo&&d)d.remove();
+}
+/* ---------- lo que se le cuenta a la IA: solo datos de este perfil ---------- */
+const asSet=(e,s)=>e.kind==='F'?(s.kg===''||s.kg==null?'':s.kg+'kg')+'x'+(s.reps===''||s.reps==null?'?':s.reps):e.kind==='C'?(s.val||'?')+'min'+(num(s.km)>0?' '+s.km+'km':''):(s.val||'?')+(UNIT[e.unit]||'');
+const asItems=its=>(its||[]).map(it=>{const e=exById(it.ex);return it.ex+' ['+(it.sets||[]).map(s=>asSet(e,s)).join(', ')+']'}).join('; ');
+const asLn=t=>String(t||'').replace(/[\n|]+/g,' ').trim();
+function asCtx(pid){
+ const n=new Date(),hoy=ymd(n),dias=[...Array(15)].map((_,i)=>{const d=new Date(n);d.setHours(12,0,0,0);d.setDate(d.getDate()+i);return ymd(d)});
+ const des=new Date(n);des.setDate(des.getDate()-7);const d0=ymd(des);
+ const ws=workouts(pid),pr={};
+ for(const w of [...ws].reverse())for(const it of w.items||[]){const e=exById(it.ex);let b=null;
+  for(const s of it.sets||[])if(!b||(e.kind==='F'?beats(num(s.kg),num(s.reps),{kg:num(b.kg),reps:num(b.reps)}):num(s.val)>num(b.val)))b=s;
+  if(!b)continue;const x=pr[it.ex]=pr[it.ex]||{a:[w.date,b],m:[w.date,b],n:0};x.n++;x.z=[w.date,b];
+  if(e.kind==='F'?beats(num(b.kg),num(b.reps),{kg:num(x.m[1].kg),reps:num(x.m[1].reps)}):num(b.val)>num(x.m[1].val))x.m=[w.date,b]}
+ const f=(e,x)=>x[0]+' '+asSet(e,x[1]);
+ return {nombre:(S.people.find(p=>p.id===pid)||{}).name||'',hoy:AG_WN[agWd(hoy)].toLowerCase()+' '+hoy,hora:hhmm(Date.now()),
+  fechas:dias.map(d=>d+' '+AG_WN[agWd(d)].toLowerCase()).join('\n'),
+  agenda:S.ags.filter(b=>b.p===pid&&(b.rep||b.d>=d0)).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.s-b.s).slice(0,150).map(b=>[b.id,asLn(b.t),b.cat,b.d,hm(b.s)+'-'+hm(b.e),b.rep?'cada '+AG_WN[agWd(b.d)].toLowerCase()+' desde esa fecha'+((b.skip||[]).length?', menos '+b.skip.slice(-8).join(' '):''):'un solo día'].join(' | ')).join('\n'),
+  rutinas:routines(pid).map(r=>r.id+' | '+asLn(r.name)+' | '+asItems(r.items)).join('\n'),
+  entrenos:ws.slice(0,15).map(w=>w.date+' | '+asLn(w.name||'Entrenamiento')+(w.dur?' | '+durTxt(w.dur):'')+' | '+asItems(w.items)).join('\n'),
+  progreso:Object.entries(pr).map(([id,x])=>{const e=exById(id);return id+' ('+asLn(e.name)+'): primera '+f(e,x.a)+'; mejor '+f(e,x.m)+'; última '+f(e,x.z)+'; '+x.n+' días'}).join('\n'),
+  catalogo:allEx().map(e=>e.id+'|'+e.kind+(e.kind==='M'?' en '+(e.unit||'rep'):'')+'|'+zonesOf(e).join(',')+(slug(e.name)===e.id?'':'|'+asLn(e.name))).join('\n')};
+}
+/* ---------- de propuesta a cambio de verdad: {k,id,old,doc,h:{a,t,s,del}} o {err} ---------- */
+const asEq=(a,b)=>{const o=x=>x&&typeof x==='object'?(Array.isArray(x)?x.map(o):Object.keys(x).sort().filter(k=>x[k]!==undefined).map(k=>[k,o(x[k])])):x;return JSON.stringify(o(a??null))===JSON.stringify(o(b??null))};
+const asFecha=s=>/^\d{4}-\d\d-\d\d$/.test(s||'')&&!isNaN(agDate(s))&&ymd(agDate(s))===s?s:null;
+const asMin=s=>{const m=/^(\d{1,2}):(\d\d)$/.exec(String(s||'').trim());if(!m||+m[1]>24||+m[2]>59)return null;return Math.round((+m[1]*60+ +m[2])/30)*30};
+const asDia=d=>AG_WN[agWd(d)]+' '+agDate(d).getDate()+' de '+AG_MN[agDate(d).getMonth()];
+const asPlan=b=>(b.rep?'Cada '+AG_WN[agWd(b.d)].toLowerCase()+' desde el '+agDate(b.d).getDate()+' de '+AG_MN[agDate(b.d).getMonth()]:asDia(b.d))+' · '+hm(b.s)+'–'+hm(b.e)+' · '+agCat(b.cat).n;
+function asSeries(e,ss,old){
+ return (Array.isArray(ss)?ss:[]).slice(0,12).map((s,i)=>{s=s||{};let o;const p=v=>{const n=num(v);return n>0?n:''};
+  if(e.kind==='F')o={kg:p(s.kg),reps:p(s.reps)&&Math.round(num(s.reps))};
+  else{o={val:p(s.valor)};if(e.kind==='C'&&num(s.km)>0)o.km=num(s.km)}
+  if(old&&old[i]&&old[i].d)o.d=true;return o});
+}
+const asForma=items=>items.map(it=>{const e=exById(it.ex),n=it.sets.length,t=[...new Set(it.sets.map(s=>e.kind==='F'?(s.reps?s.reps+' reps':'')+(num(s.kg)>0?(s.reps?' con ':'')+s.kg+' kg':''):s.val?setText(e,s):'').filter(Boolean))];return e.name+': '+n+(n===1?' serie':' series')+(t.length?' · '+t.slice(0,4).join(', '):'')});
+function asOps(c,pid){
+ const no=m=>[{err:m}];
+ if(/^agenda_/.test(c.tipo)){
+  const old=c.tipo==='agenda_crear'?null:S.ags.find(b=>b.id===c.id&&b.p===pid);
+  if(c.tipo!=='agenda_crear'&&!old)return no('No encuentro ese plan en tu agenda.');
+  const solo=old&&old.rep?asFecha(c.solo_dia):null;
+  if(old&&old.rep&&c.solo_dia&&(!solo||!agOn(pid,solo).some(b=>b.id===old.id)))return no('«'+old.t+'» no está ese día.');
+  const salta=()=>({...clone(old),skip:[...(old.skip||[]),solo]});
+  if(c.tipo==='agenda_borrar')return solo?[{k:'ags',id:old.id,old:clone(old),doc:salta(),h:{a:'Quitar solo un día',t:old.t,s:[asDia(solo)+' · '+hm(old.s)+'–'+hm(old.e)],del:1}}]:[{k:'ags',id:old.id,old:clone(old),doc:null,h:{a:'Borrar plan',t:old.t,s:[asPlan(old)],del:1}}];
+  const b0=old||{},d=c.fecha?asFecha(c.fecha):(solo||b0.d),t=String(c.nombre||b0.t||'').trim().slice(0,60);
+  const s=c.inicio?asMin(c.inicio):b0.s;let e=c.fin?asMin(c.fin):(c.inicio&&old?s+(b0.e-b0.s):old?b0.e:s==null?null:s+60);
+  if(!t)return no('Al plan le falta el nombre.');
+  if(!d)return no('No me queda clara la fecha de «'+t+'».');
+  if(s==null||e==null||s<AG0||e>AG1||e<=s)return no('El horario de «'+t+'» no cabe en la agenda (de 7:00 a 23:00).');
+  const doc={id:old&&!solo?old.id:uid(),p:pid,t,cat:AG_CATS.some(x=>x.k===c.categoria)?c.categoria:(b0.cat||'ent'),d,s,e,ts:old&&!solo?(old.ts||Date.now()):Date.now()};
+  const rep=solo?false:(typeof c.repetir==='boolean'?c.repetir:!!b0.rep);
+  if(rep){doc.rep=true;if(old&&old.rep&&agWd(old.d)===agWd(d)){doc.d=c.fecha?d:old.d;if(old.skip)doc.skip=clone(old.skip)}}
+  if(old&&!solo&&asEq(doc,{...clone(old),ts:doc.ts}))return [];
+  const ch=agOn(pid,d).filter(x=>x.id!==(old&&old.id)&&x.s<e&&s<x.e).map(x=>x.t);
+  const h={a:old?(solo?'Cambiar solo un día':'Cambiar plan'):'Nuevo plan',t,s:[asPlan(doc)],av:ch.length?'Coincide con: '+ch.join(', '):''};
+  if(old)h.s.unshift('Antes: '+(old.t!==t?old.t+' · ':'')+(solo?asDia(solo)+' · '+hm(old.s)+'–'+hm(old.e):asPlan(old)));
+  return solo?[{k:'ags',id:old.id,old:clone(old),doc:salta(),h},{k:'ags',id:doc.id,old:null,doc}]:[{k:'ags',id:doc.id,old:old?clone(old):null,doc,h}];
+ }
+ const old=c.tipo==='rutina_crear'?null:S.rts.find(r=>r.id===c.id&&r.p===pid);
+ if(c.tipo!=='rutina_crear'&&!old)return no('No encuentro esa rutina.');
+ if(c.tipo==='rutina_borrar')return [{k:'rts',id:old.id,old:clone(old),doc:null,h:{a:'Borrar rutina',t:old.name,s:[exList(old.items)],del:1}}];
+ const name=String(c.nombre||(old&&old.name)||'').trim().slice(0,40);if(!name)return no('A la rutina le falta el nombre.');
+ let items=old?clone(old.items||[]):[],mal=0;
+ if(Array.isArray(c.ejercicios)&&c.ejercicios.length){
+  const prev=old?clone(old.items||[]):[];
+  items=[];for(const x of c.ejercicios.slice(0,25)){const id=x&&(EX_ALIAS[x.ex]||x.ex),e=everyEx().find(y=>y.id===id);if(!e){mal++;continue}
+   const i=prev.findIndex(p=>p.ex===x.ex||p.ex===id),o=i<0?null:prev.splice(i,1)[0];let sets=asSeries(e,x.series,o&&o.sets);
+   if(!sets.length)sets=o&&o.sets&&o.sets.length?o.sets:[e.kind==='F'?{kg:'',reps:''}:{val:''}];
+   items.push({ex:o?o.ex:id,sets})}
+ }
+ if(!items.length)return no('No he podido montar los ejercicios de la rutina.');
+ const doc={...(old?clone(old):{}),id:old?old.id:uid(),p:pid,name,items,ts:old&&old.ts||Date.now()};
+ if(old&&asEq(doc,{...clone(old),ts:doc.ts}))return [];
+ const h={a:old?'Cambiar rutina':'Nueva rutina',t:name,s:asForma(items),av:mal?(mal===1?'He quitado 1 ejercicio que no está':'He quitado '+mal+' ejercicios que no están')+' en la app.':''};
+ if(old){const q=(old.items||[]).filter(a=>!items.some(b=>b.ex===a.ex)).map(a=>exById(a.ex).name);if(q.length)h.s.push('Se quita: '+q.join(', '))}
+ return [{k:'rts',id:doc.id,old:old?clone(old):null,doc,h}];
+}
+/* dos cambios de una misma propuesta sobre el mismo plan o rutina se pisarían: se queda el primero */
+function asPrep(cs,pid){const ops=[],errs=[],ids=new Set();
+ for(const c of cs){const g=asOps(c,pid);if(g.some(o=>o.err)){errs.push(g.find(o=>o.err).err);continue}
+  if(g.some(o=>o.old&&ids.has(o.id))){errs.push('Hay dos cambios sobre lo mismo; te enseño solo el primero.');continue}
+  g.forEach(o=>ids.add(o.id));ops.push(...g)}
+ return {ops,errs:[...new Set(errs)]}}
+const asNow=o=>S[o.k].find(x=>x.id===o.id)||null;
+async function asPut(k,id,doc){if(doc){await put(k,clone(doc));local(k,clone(doc))}else{await del(k,id);S[k]=S[k].filter(x=>x.id!==id)}}
+/* guarda todo o nada: si uno falla, se deshacen los anteriores */
+async function asRun(list){const done=[];
+ try{for(const [k,id,to,from] of list){await asPut(k,id,to);done.push([k,id,from])}return true}
+ catch(e){for(const [k,id,from] of done.reverse())try{await asPut(k,id,from)}catch(x){}return false}}
+async function asApply(m,undo){
+ if(m.run)return;m.run=true;m.aviso='';
+ try{
+  if(!undo&&m.ops.some(o=>o.k==='rts'&&o.old&&DR.rt&&DR.rt.id===o.id)){m.aviso='Tienes esa rutina abierta en Editar. Guárdala o ciérrala y vuelve a pulsar.';return}
+  if(m.ops.some(o=>!asEq(asNow(o),undo?o.doc:o.old))){m.aviso=undo?'No se puede deshacer: lo has cambiado después.':'Esto ha cambiado desde que te lo propuse. Pídemelo otra vez.';if(!undo)m.st='no';return}
+  const ok=await asRun(undo?[...m.ops].reverse().map(o=>[o.k,o.id,o.old,o.doc]):m.ops.map(o=>[o.k,o.id,o.doc,o.old]));
+  if(!ok){m.aviso='No se ha podido guardar. Inténtalo otra vez.';return}
+  m.st=undo?'des':'ok';
+ }finally{m.run=false;render();asPaint()}
+}
+/* ---------- chat ---------- */
+async function asSend(t){
+ const pid=cur,a=asOf(pid);t=String(t||'').trim().slice(0,1000);if(!t||a.busy)return;
+ a.msgs=a.msgs.filter(m=>!m.err);a.msgs.push({r:'u',t});a.txt='';a.busy=true;asPaint(true);asBtn();
+ const fail=m=>{const u=a.msgs.pop();a.msgs.push({r:'u',t:u.t,err:1},{r:'a',t:m,err:1});a.txt=a.txt||u.t};
+ let res,j={};
+ try{
+  if(navigator.onLine===false)j={msg:'Sin conexión. El asistente necesita internet.'};
+  else if(!window.RECETAS_URL)j={msg:'El asistente aún no está preparado.'};
+  else{
+   for(let k=0;k<40&&!db&&mode!=='local';k++)await new Promise(r=>setTimeout(r,250));
+   const idToken=db&&db.idToken?await db.idToken():'';
+   const EST={pend:'sin aplicar todavía',ok:'aplicada',no:'cancelada',des:'aplicada y luego deshecha'};
+   const msgs=a.msgs.slice(-12).map(m=>({r:m.r,t:m.t+(m.raw&&m.raw.length?'\n[Propuesta '+EST[m.st]+': '+JSON.stringify(m.raw).slice(0,2200)+']':'')}));
+   const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),60000);
+   try{res=await fetch(window.RECETAS_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({idToken,asistente:{msgs,ctx:asCtx(pid)}}),signal:ctl.signal});j=await res.json().catch(()=>({}))}
+   finally{clearTimeout(tm)}
+  }
+ }catch(e){j={msg:'No he podido conectar con el asistente. Inténtalo otra vez.'}}
+ a.busy=false;
+ if(!res||!res.ok||!j.ok)fail(j.msg||'Algo ha fallado. Inténtalo otra vez.');
+ else{
+  const {ops,errs}=asPrep(j.cambios||[],pid),m={r:'a',t:[j.respuesta||(ops.length?'Te propongo esto:':'No te he entendido bien. ¿Me lo dices de otra forma?'),...errs].join('\n')};
+  if(ops.length){a.msgs.forEach(x=>{if(x.st==='pend')x.st='no'});m.ops=ops;m.raw=j.cambios;m.st='pend'}
+  a.msgs.push(m);
+ }
+ if(!asEl||cur!==pid)a.nuevo=true;
+ asPaint(true);asBtn();
+}
+function asCard(m,i){
+ const li=m.ops.filter(o=>o.h).map(({h})=>`<li class="${h.del?'del':''}"><small>${esc(h.a)}</small><b>${esc(h.t)}</b>${h.s.map(x=>`<span>${esc(x)}</span>`).join('')}${h.av?`<span class="av">${esc(h.av)}</span>`:''}</li>`).join('');
+ const pie=m.st==='pend'?`<div class="asact"><button class="b" data-asok="${i}">Aplicar</button><button class="b l" data-asno="${i}">Cancelar</button></div>`
+  :m.st==='ok'?`<p class="asst ok"><span>✓ Guardado</span><button class="b l" data-asun="${i}">Deshacer</button></p>`:`<p class="asst">${m.st==='des'?'Deshecho: todo está como antes':'Sin aplicar'}</p>`;
+ return `<div class="ascard"><ul>${li}</ul>${m.aviso?`<p class="asst" role="alert">${esc(m.aviso)}</p>`:''}${pie}</div>`;
+}
+function asPaint(down){
+ if(!asEl||!asEl.isConnected)return;
+ const a=asOf(asEl.dataset.pid),box=asEl.querySelector('.asmsgs');a.nuevo=false;
+ const y=box.scrollTop;
+ box.innerHTML=(a.msgs.length?'':`<div class="asm a">Hola, ${esc((person()||{}).name||'')}. Puedo organizar tu agenda, preparar tus rutinas y contarte cómo vas. ¿Qué necesitas?</div><div class="asej">${asEj.map(t=>`<button data-asej="${esc(t)}">${esc(t)}</button>`).join('')}</div>`)
+  +a.msgs.map((m,i)=>`<div class="asm ${m.r}${m.err&&m.r==='a'?' err':''}">${esc(m.t)}</div>${m.ops?asCard(m,i):''}`).join('')
+  +(a.busy?'<div class="asm a wait" role="status" aria-label="Pensando"><i></i><i></i><i></i></div>':'');
+ box.scrollTop=down?box.scrollHeight:y;
+ const ta=$('asT');if(ta&&ta.value!==a.txt)ta.value=a.txt;
+ $('asGo').disabled=a.busy;
+}
+function asOpen(){
+ const p=person();if(!p||(asEl&&asEl.isConnected))return;
+ const el=document.createElement('div');el.className='sheet as';el.dataset.pid=p.id;
+ el.innerHTML=`<div role="dialog" aria-label="Asistente"><div class="ashd">${MUNECO}<h4>Asistente</h4><button id="asX" aria-label="Cerrar">✕</button></div><div class="asmsgs" aria-live="polite"></div>
+ <form class="asin" id="asF"><textarea id="asT" rows="1" maxlength="1000" placeholder="Escribe o dicta con el teclado" aria-label="Mensaje para el asistente" enterkeyhint="send"></textarea><button class="b" id="asGo">Enviar</button></form>
+ <p class="aspv">Usa la IA gratuita de Google, que recibe tu agenda, rutinas y entrenos y puede usarlos para mejorar sus productos.</p></div>`;
+ document.body.appendChild(el);asEl=el;
+ /* con el teclado abierto la ventana se encoge para que se siga viendo dónde se escribe (en iPhone no lo hace sola) */
+ const vv=window.visualViewport,fit=()=>{if(vv){el.style.height=vv.height+'px';el.style.top=vv.offsetTop+'px'}};
+ if(vv){vv.addEventListener('resize',fit);vv.addEventListener('scroll',fit);fit()}
+ const close=()=>{if(vv){vv.removeEventListener('resize',fit);vv.removeEventListener('scroll',fit)}el.remove();if(asEl===el)asEl=null;blur();asBtn()};
+ el.onclick=ev=>{if(ev.target===el)return close();
+  const b=ev.target.closest('button');if(!b)return;const a=asOf(p.id),D=b.dataset;
+  if(b.id==='asX')return close();
+  if(D.asej)return asSend(D.asej);
+  if(D.asok)return asApply(a.msgs[+D.asok]);
+  if(D.asun)return asApply(a.msgs[+D.asun],true);
+  if(D.asno){a.msgs[+D.asno].st='no';asPaint()}};
+ const ta=$('asT');
+ ta.oninput=()=>{asOf(p.id).txt=ta.value;ta.style.height='48px';ta.style.height=Math.min(120,ta.scrollHeight+2)+'px'};
+ ta.onkeydown=ev=>{if(ev.key==='Enter'&&!ev.shiftKey&&!ev.isComposing){ev.preventDefault();$('asF').requestSubmit()}};
+ $('asF').onsubmit=ev=>{ev.preventDefault();if(asOf(p.id).busy)return;const t=ta.value;ta.style.height='48px';asSend(t)};
+ asPaint(true);asBtn();
+ fx(el.firstElementChild,[{transform:'translateY(40px)',opacity:0},{transform:'none',opacity:1}],{duration:220,easing:'cubic-bezier(.2,.7,.3,1)'});
+}
 
 let toastT;
 function toast(t,undo){$('toastTxt').textContent=t;$('undo').classList.toggle('hide',!undo);$('toast').classList.remove('hide');pending=undo||null;clearTimeout(toastT);toastT=setTimeout(()=>{$('toast').classList.add('hide');pending=null},6000)}
