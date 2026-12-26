@@ -10,6 +10,7 @@ const hasta = async (f, s) => { for (let i = 0; i < s; i++) { try { const v = aw
 const avisos = () => adb('shell', 'dumpsys notification --noredact').split('\n').filter(l => /android\.title=/.test(l)).join('\n');
 adb('install', '-r', process.argv[2]);
 adb('shell', `pm grant ${PK} android.permission.POST_NOTIFICATIONS`);
+await hasta(() => /VALIDATED/.test(adb('shell', 'dumpsys connectivity').match(/NetworkAgentInfo[^\n]*/g)?.join('') || ''), 90); // con red
 adb('shell', `am start -W -n ${PK}/.MainActivity`);
 const pid = await hasta(() => adb('shell', 'pidof ' + PK).trim(), 30);
 adb('forward', 'tcp:9333', 'localabstract:webview_devtools_remote_' + pid);
@@ -20,6 +21,7 @@ console.log(adb('shell', 'dumpsys package com.google.android.webview').match(/ve
 let n = 0; const esp = {};
 ws.onmessage = m => { const j = JSON.parse(m.data); if (esp[j.id]) esp[j.id](j); };
 const js = expression => new Promise(r => { esp[++n] = j => { if (j.error || j.result?.exceptionDetails) console.log('js:', JSON.stringify(j.error || j.result.exceptionDetails.exception?.description || j.result.exceptionDetails.text).slice(0, 200)); r(j.result?.result?.value); }; ws.send(JSON.stringify({ id: n, method: 'Runtime.evaluate', params: { expression, awaitPromise: true, returnByValue: true } })); });
+await hasta(async () => { if (await js("location.protocol==='https:'")) return true; await js("location.href='https://diegocanicas.github.io/Ejercicio-en-familia-/'"); await w(4); }, 15);
 check(await hasta(() => js("!!document.querySelector('[data-p]')"), 60), 'la app abre y salen los perfiles');
 if (mal) { console.log(await js("location.href+' '+document.readyState+' '+document.getElementById('view')?.innerHTML.length+' '+(document.getElementById('status')?.textContent)")); console.log(adb('shell', 'logcat -d').split('\n').filter(l => /chromium|CONSOLE/.test(l)).slice(-15).join('\n').slice(0, 3000)); process.exit(1); }
 await js(`window.AVISOS_URL='${SRV}'`);
