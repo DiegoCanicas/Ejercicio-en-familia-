@@ -2026,7 +2026,7 @@ function gpsStarted(){ // ya hay permiso
  if(w.it){G={p:w.d.p,on:true,t0:Date.now(),acc:0,src:GNAT?'nat':'web',off:0,s:gNew()};(w.d.items||[]).forEach(x=>delete x.gps);w.it.gps=true;saveDraft()}
  else if(G){G.on=true;G.t0=G.cut=Date.now();G.s.brk=true}
  gMsg='';gSave();if(!GNAT)gpsWatch();
- if(view==='edit')redraw();
+ if(view==='edit'){redraw();const e=document.querySelector('.gps');if(e)e.scrollIntoView({block:'center',behavior:calm()?'auto':'smooth'})}
 }
 function gpsBegin(w){
  if(GNAT){gWait=w;return GA.gpsEmpezar(!!w.it)}
@@ -2054,7 +2054,7 @@ function gpsEnd(){
  const it=gItem();
  if(it){const x=gTot(G.s,GPS_SKI.has(it.ex)),km=x.km;delete x.km;
   let s=it.sets.find(s=>!s.ok&&(s.val===''||s.val==null)&&(s.km===''||s.km==null));if(!s){s={};it.sets.push(s)}
-  Object.assign(s,{val:Math.max(1,Math.round(gSecs()/60)),km:km||'',ok:true,okAt:Date.now(),gps:x});delete it.gps;
+  Object.assign(s,{val:Math.max(1,Math.round(gSecs()/60)),km:(km>=10?Math.round(km*10)/10:km)||'',ok:true,okAt:Date.now(),gps:x});delete it.gps;
   if(!km)toast('El GPS no ha detectado recorrido. Se han apuntado los minutos.');
  }
  G=null;gMsg='';ls.set(GKEY,'null');const k=document.querySelector('.gpocket');if(k)k.remove();
