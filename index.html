@@ -635,7 +635,7 @@ html.cy .sheet .ashd h4{flex:1;margin:0;font-size:16px;color:var(--cream)}
 .ascard li.del>small{color:#ff7a6b}
 .ascard li b{display:block;font-size:17px;overflow-wrap:anywhere}
 .ascard li span{display:block;font-size:14px;line-height:1.4;color:var(--mute);overflow-wrap:anywhere}
-.ascard li span.av{color:#ffcf7a}
+.ascard li span.asav{color:#ffcf7a}
 .asact{display:flex;gap:8px;margin-top:14px}
 .asact .b{flex:1;min-height:48px}
 .asst{margin:12px 0 0;display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px;color:var(--mute)}
@@ -2573,8 +2573,12 @@ const asFecha=s=>/^\d{4}-\d\d-\d\d$/.test(s||'')&&!isNaN(agDate(s))&&ymd(agDate(
 const asMin=s=>{const m=/^(\d{1,2}):(\d\d)$/.exec(String(s||'').trim());if(!m||+m[1]>24||+m[2]>59)return null;return Math.round((+m[1]*60+ +m[2])/30)*30};
 const asDia=d=>AG_WN[agWd(d)]+' '+agDate(d).getDate()+' de '+AG_MN[agDate(d).getMonth()];
 const asPlan=b=>(b.rep?'Cada '+AG_WN[agWd(b.d)].toLowerCase()+' desde el '+agDate(b.d).getDate()+' de '+AG_MN[agDate(b.d).getMonth()]:asDia(b.d))+' · '+hm(b.s)+'–'+hm(b.e)+' · '+agCat(b.cat).n;
+/* «60kgx8», «x10», «45s», «20min 3km» → números */
+function asSerie(t){t=String(t??'').toLowerCase().replace(/(\d),(\d)/g,'$1.$2');
+ const x=/(?:([\d.]+)\s*(?:kg)?\s*)?[x×]\s*(\d+)/.exec(t);if(x)return {kg:x[1],reps:x[2],valor:x[2]};
+ const km=/([\d.]+)\s*km/.exec(t),v=/([\d.]+)/.exec(t.replace(/[\d.]+\s*km/,''));return {valor:v&&v[1],reps:v&&/rep/.test(t)?v[1]:'',km:km&&km[1]}}
 function asSeries(e,ss,old){
- return (Array.isArray(ss)?ss:[]).slice(0,12).map((s,i)=>{s=s||{};let o;const p=v=>{const n=num(v);return n>0?n:''};
+ return (Array.isArray(ss)?ss:[]).slice(0,12).map((t,i)=>{let o;const s=asSerie(t);const p=v=>{const n=num(v);return n>0?n:''};
   if(e.kind==='F')o={kg:p(s.kg),reps:p(s.reps)&&Math.round(num(s.reps))};
   else{o={val:p(s.valor)};if(e.kind==='C'&&num(s.km)>0)o.km=num(s.km)}
   if(old&&old[i]&&old[i].d)o.d=true;return o});
@@ -2674,7 +2678,7 @@ async function asSend(t){
  asPaint(true);asBtn();
 }
 function asCard(m,i){
- const li=m.ops.filter(o=>o.h).map(({h})=>`<li class="${h.del?'del':''}"><small>${esc(h.a)}</small><b>${esc(h.t)}</b>${h.s.map(x=>`<span>${esc(x)}</span>`).join('')}${h.av?`<span class="av">${esc(h.av)}</span>`:''}</li>`).join('');
+ const li=m.ops.filter(o=>o.h).map(({h})=>`<li class="${h.del?'del':''}"><small>${esc(h.a)}</small><b>${esc(h.t)}</b>${h.s.map(x=>`<span>${esc(x)}</span>`).join('')}${h.av?`<span class="asav">${esc(h.av)}</span>`:''}</li>`).join('');
  const pie=m.st==='pend'?`<div class="asact"><button class="b" data-asok="${i}">Aplicar</button><button class="b l" data-asno="${i}">Cancelar</button></div>`
   :m.st==='ok'?`<p class="asst ok"><span>✓ Guardado</span><button class="b l" data-asun="${i}">Deshacer</button></p>`:`<p class="asst">${m.st==='des'?'Deshecho: todo está como antes':'Sin aplicar'}</p>`;
  return `<div class="ascard"><ul>${li}</ul>${m.aviso?`<p class="asst" role="alert">${esc(m.aviso)}</p>`:''}${pie}</div>`;
