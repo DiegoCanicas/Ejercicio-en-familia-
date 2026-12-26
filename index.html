@@ -1240,7 +1240,7 @@ const INTRO=(()=>{
  return I;
 })();
 /* Firebase pesa: se ejecuta al acabar la animación para que no dé tirones */
-const cargarFB=()=>new Promise(r=>INTRO.alAcabar(()=>{if(window.FB)return r();const s=document.createElement('script');s.src='firebase.js';s.onload=s.onerror=r;document.head.appendChild(s)}));
+const cargarFB=()=>new Promise(r=>INTRO.alAcabar(()=>{if(window.FB)return r();const s=document.createElement('script');s.src='firebase.js';s.onload=r;s.onerror=()=>{s.remove();r()};document.head.appendChild(s)}));
 const SPLASH=document.getElementById('view').innerHTML; // la pantalla de carga que ya trae la página
 const MASCOT=`<svg class="mascot" aria-hidden="true" viewBox="0 0 200 200">
 <defs><clipPath id="c"><rect width="200" height="200" rx="44"/></clipPath>
@@ -1376,7 +1376,7 @@ let OB=[];try{OB=JSON.parse(ls.get('fam-outbox')||'[]')||[]}catch(e){}
 const CKEY='fam-cache-v1';
 const saveOB=()=>{ls.set('fam-outbox',JSON.stringify(OB));showSync()};
 function showSync(){const el=$('sync');if(!el)return;const n=OB.length;el.classList.toggle('hide',!n);if(n)$('syncTxt').textContent=(n===1?'1 cambio guardado':'Cambios guardados ('+n+')')+(navigator.onLine===false?' · sin cobertura':'')+' · se subirá solo'}
-function cacheSave(){if(mode==='db')ls.set(CKEY,JSON.stringify(S))}
+function cacheSave(){if(mode!=='local'&&(S.people.length||peopleReady))ls.set(CKEY,JSON.stringify(S))}
 const hardErr=e=>/quota|permission|denied|forbidden|unauth/i.test(String((e&&(e.code||e.message))||''));
 function withTimeout(pr,ms){return Promise.race([pr,new Promise((_,rej)=>setTimeout(()=>rej({code:'timeout'}),ms))])}
 function remote(op){const r=db.doc(COL[op.k]+'/'+op.id);return withTimeout(op.o?r.set(op.o):r.delete(),8000)}
@@ -1384,10 +1384,15 @@ function queue(op){OB=OB.filter(x=>!(x.k===op.k&&x.id===op.id));OB.push(op);save
 function applyOB(key){for(const op of OB)if(op.k===key){const a=S[key],i=a.findIndex(o=>o.id===op.id);if(op.o){i<0?a.push(op.o):a[i]=op.o}else if(i>=0)a.splice(i,1)}}
 async function write(op){
  const ap=()=>{const a=S[op.k],i=a.findIndex(o=>o.id===op.id);if(op.o){i<0?a.push(op.o):a[i]=op.o}else if(i>=0)a.splice(i,1);cacheSave()};
- if(navigator.onLine===false||OB.length){ap();queue(op);flush();return}
+ if(!db||navigator.onLine===false||OB.length){ap();queue(op);flush();return}
  try{await remote(op);ap()}
  catch(e){if(hardErr(e))throw e;ap();queue(op)}
 }
+/* espera antes de volver a intentar la conexión; al volver a la app o recuperar la cobertura no espera más */
+const waitRetry=ms=>new Promise(r=>{
+ const go=()=>{clearTimeout(t);removeEventListener('online',go);document.removeEventListener('visibilitychange',vis);r()},vis=()=>{if(!document.hidden)go()};
+ const t=setTimeout(go,ms);addEventListener('online',go);document.addEventListener('visibilitychange',vis);
+});
 let flushing=false;
 async function flush(){
  if(flushing||!OB.length||mode!=='db'||navigator.onLine===false)return;flushing=true;let sent=0;
@@ -1400,11 +1405,11 @@ window.addEventListener('offline',showSync);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)flush()});
 setInterval(flush,20000);
 async function put(key,obj){
- if(mode==='db')await write({k:key,id:obj.id,o:clone(obj),t:Date.now()});
+ if(mode!=='local'){await write({k:key,id:obj.id,o:clone(obj),t:Date.now()});if(!db)render()} // aún sin conectar: queda en la cola y se sube después
  else{const a=S[key],i=a.findIndex(o=>o.id===obj.id);i<0?a.push(obj):a[i]=obj;saveLocal();render()}
 }
 async function del(key,id){
- if(mode==='db'){await write({k:key,id,o:null,t:Date.now()});render()}
+ if(mode!=='local'){await write({k:key,id,o:null,t:Date.now()});render()}
  else{S[key]=S[key].filter(o=>o.id!==id);saveLocal();render()}
 }
 function local(key,obj){const a=S[key],i=a.findIndex(o=>o.id===obj.id);i<0?a.push(obj):a[i]=obj}
@@ -2639,20 +2644,35 @@ if(INTRO.on)INTRO.alAcabar(()=>{render();if(!$('view').querySelector('.splash'))
  const timer=setTimeout(()=>{if(mode==='loading')$('status').textContent='Los datos tardan en llegar. Comprueba la conexión.'},10000);
  // enseñar al momento la última copia guardada en el móvil, sin esperar a Firebase
  try{const c=JSON.parse(ls.get(CKEY)||'null');if(c&&c.people&&c.people.length){for(const k in COL)S[k]=c[k]||[];for(const k in COL)applyOB(k);peopleReady=true;render()}}catch(e){}
- await cargarFB();
- if(document.readyState==='loading')await new Promise(r=>addEventListener('DOMContentLoaded',r,{once:true})); // firebase-config.js
- let d=null;try{if(window.FIREBASE_CONFIG&&window.FIREBASE_CONFIG.apiKey&&window.FB)d=await FB.connect(window.FIREBASE_CONFIG)}catch(e){console.error(e)}
+ // Si la conexión falla (pasa al volver de segundo plano), se sigue con la copia del móvil y se reintenta.
+ // Solo se guarda «en este navegador» cuando la app no tiene Firebase puesto y nunca lo ha tenido.
+ let d=null;
+ for(let n=0;!d;n++){
+  await cargarFB();
+  if(document.readyState==='loading')await new Promise(r=>addEventListener('DOMContentLoaded',r,{once:true})); // firebase-config.js
+  const cfg=window.FIREBASE_CONFIG;
+  if(!(cfg&&cfg.apiKey)){
+   if(!peopleReady)break;
+   await new Promise(r=>{const s=document.createElement('script');s.src='firebase-config.js';s.onload=s.onerror=()=>{s.remove();r()};document.head.appendChild(s)});
+  }else if(window.FB)try{d=await FB.connect(cfg)}catch(e){console.error(e)}
+  if(!d)await waitRetry(Math.min(30000,2000*2**Math.min(n,4)));
+ }
  if(!d){clearTimeout(timer);mode='local';loadLocal();$('status').textContent='Guardado solo en este navegador.';render();return}
  db=d;mode='db';
- try{const c=JSON.parse(ls.get(CKEY)||'null');if(c){for(const k in COL)S[k]=c[k]||[];for(const k in COL)applyOB(k);render()}}catch(e){}
  showSync();flush();
- for(const key of Object.keys(COL)){
+ const listen=key=>{
+  let seen=false; // ¿ha contestado ya el servidor?
   db.collection(COL[key]).onSnapshot(snap=>{
-   S[key]=snap.docs.map(x=>Object.assign({},x.data(),{id:x.id}));applyOB(key);cacheSave();if(key==='people'&&(!snap.metadata.fromCache||S.people.length))peopleReady=true;
+   // sin haber hablado con el servidor, Firebase puede dar una lista vacía o a medias: no se borra lo que ya hay
+   if(!snap.metadata.fromCache)seen=true;
+   else if(key==='people'&&!snap.docs.length)return;
+   else if(!seen){const ids=new Set(snap.docs.map(x=>x.id));if(S[key].some(o=>!ids.has(o.id)))return}
+   S[key]=snap.docs.map(x=>Object.assign({},x.data(),{id:x.id}));applyOB(key);if(key==='people')peopleReady=true;cacheSave();
    if(!snap.metadata.fromCache){clearTimeout(timer);$('status').textContent=''}
    render();
-  },()=>{clearTimeout(timer);peopleReady=true;render();$('status').textContent='No se pueden cargar los datos ahora mismo.'});
- }
+  },()=>{clearTimeout(timer);$('status').textContent='No se pueden cargar los datos ahora mismo.';waitRetry(5000).then(()=>listen(key))});
+ };
+ Object.keys(COL).forEach(listen);
 })();
 }
 </script>
