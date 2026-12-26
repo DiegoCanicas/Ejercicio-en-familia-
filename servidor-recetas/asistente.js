@@ -14,12 +14,12 @@ const REP = { type: 'BOOLEAN', description: 'true = todas las semanas' };
 const SOLO = S('AAAA-MM-DD si es un plan semanal y solo cambia ese día; si no, cadena vacía');
 // las series van como texto («60kgx8»), igual que en los datos: con números sueltos el modelo a veces no paraba de escribir decimales
 const EJS = {
-  type: 'ARRAY', maxItems: 25,
+  type: 'ARRAY',
   items: {
     type: 'OBJECT',
     properties: {
       ex: S('id exacto del catálogo'),
-      series: { type: 'ARRAY', maxItems: 12, items: S('una serie: "60kgx8", "x10" (sin peso), "45s", "20min" o "20min 3km"') },
+      series: { type: 'ARRAY', items: S('una serie: "60kgx8", "x10" (sin peso), "45s", "20min" o "20min 3km"') },
     },
     required: ['ex', 'series'], propertyOrdering: ['ex', 'series'],
   },
@@ -33,7 +33,7 @@ export const ESQUEMA_ASIS = {
   properties: {
     respuesta: S('lo que se le dice a la persona, corto'),
     cambios: {
-      type: 'ARRAY', maxItems: 20,
+      type: 'ARRAY',
       items: { anyOf: [
         ficha('agenda_crear', { nombre: S('nombre corto del plan'), categoria: CAT, fecha: FECHA, inicio: HORA, fin: HORA, repetir: REP }),
         ficha('agenda_editar', { id: S('id del plan'), nombre: S('nombre'), categoria: CAT, fecha: FECHA, inicio: HORA, fin: HORA, repetir: REP, solo_dia: SOLO }, ['id', 'solo_dia']),
