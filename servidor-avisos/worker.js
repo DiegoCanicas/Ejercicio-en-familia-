@@ -99,8 +99,15 @@ export class Avisos extends DurableObject {
     if (otros.size >= MAX_MOVILES && !otros.has('m:' + dev)) return { error: 'lleno' };
     await this.ctx.storage.put('m:' + dev, { sub, ts: Date.now() });
     if (!hola) return { ok: true };
-    const st = await this.mandar('m:' + dev, sub, { title: 'Avisos activados', body: 'Aquí te llegarán las tareas nuevas de casa.', tag: 'tareas-hola' });
-    return { ok: st >= 200 && st < 300, estado: st };
+    // Google puede tardar unos segundos en reconocer un móvil recién apuntado (contesta 410): se insiste un poco
+    let st;
+    for (const s of [0, 2, 4, 8]) {
+      if (s) await new Promise(r => setTimeout(r, s * 1000));
+      st = await this.mandar('m:' + dev, sub, { title: 'Avisos activados', body: 'Aquí te llegarán las tareas nuevas de casa.', tag: 'tareas-hola' });
+      if (st >= 200 && st < 300) return { ok: true, estado: st };
+    }
+    await this.baja(dev); // no hay manera: la app lo dice y prueba con otra dirección
+    return { ok: false, estado: st };
   }
 
   async baja(dev) { await this.ctx.storage.delete('m:' + dev); return { ok: true }; }
@@ -174,7 +181,7 @@ export class Avisos extends DurableObject {
       } catch (e) { console.log('sin respuesta', aud, String(e)); }
       if (st === 404 || st === 410) { // móvil que ya no está (app borrada o permiso quitado)
         const m = await this.ctx.storage.get(k);
-        if (m && m.sub.endpoint === sub.endpoint) await this.ctx.storage.delete(k);
+        if (m && m.sub.endpoint === sub.endpoint && Date.now() - m.ts > this.env.NUEVO * 1000) await this.ctx.storage.delete(k);
       }
       if (i || (st && st !== 429 && st < 500)) return st;
       await new Promise(r => setTimeout(r, 3000));

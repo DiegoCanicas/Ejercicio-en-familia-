@@ -13,6 +13,8 @@ FIREBASE_PROJECT = "entreno-familia"
 # Se espera a que pasen ESPERA segundos sin apuntar nada (como mucho TOPE desde la primera) y sale un solo aviso
 ESPERA = "120"
 TOPE = "600"
+# Un móvil apuntado hace menos de NUEVO segundos no se borra aunque Google diga que no lo conoce
+NUEVO = "600"
 
 [[durable_objects.bindings]]
 name = "AVISOS"
@@ -31,6 +33,7 @@ FIREBASE_API_KEY = "AIzaSyAXSHs5AvTsYtMcKb1yZkemdJjyW7N3IX0"
 FIREBASE_PROJECT = "entreno-familia"
 ESPERA = "10"
 TOPE = "60"
+NUEVO = "600"
 
 [[env.prueba.durable_objects.bindings]]
 name = "AVISOS"
