@@ -46,6 +46,11 @@
                 <action android:name="org.unifiedpush.android.connector.REGISTRATION_FAILED" />
             </intent-filter>
         </receiver>
+        <!-- imagen de un entreno para compartirla: solo la lee la app que se elija en el menú -->
+        <provider android:name="androidx.core.content.FileProvider" android:authorities="com.diegocanicas.entreno.compartir"
+            android:exported="false" android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/compartir" />
+        </provider>
         <service android:name=".GpsService" android:exported="false" android:foregroundServiceType="location" />
     </application>
 </manifest>

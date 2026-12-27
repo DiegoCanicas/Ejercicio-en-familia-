@@ -289,6 +289,28 @@ public class MainActivity extends Activity {
             } catch (Exception e) { }
         }
 
+        /** Menú de compartir del móvil, con un archivo (nombre no vacío), un texto o los dos */
+        @JavascriptInterface public void compartir(String nombre, String mime, String b64, String texto) {
+            try {
+                Intent i = new Intent(Intent.ACTION_SEND).setType(mime);
+                if (!texto.isEmpty()) i.putExtra(Intent.EXTRA_TEXT, texto);
+                if (!nombre.isEmpty()) {
+                    java.io.File d = new java.io.File(getCacheDir(), "compartir");
+                    d.mkdirs();
+                    java.io.File[] viejos = d.listFiles(); // las de otros días; la de ahora puede estar leyéndola otra app
+                    if (viejos != null) for (java.io.File v : viejos) if (System.currentTimeMillis() - v.lastModified() > 86400000L) v.delete();
+                    java.io.File f = new java.io.File(d, new java.io.File(nombre).getName());
+                    try (OutputStream o = new java.io.FileOutputStream(f)) { o.write(Base64.decode(b64, Base64.DEFAULT)); }
+                    Uri u = androidx.core.content.FileProvider.getUriForFile(MainActivity.this, getPackageName() + ".compartir", f);
+                    i.putExtra(Intent.EXTRA_STREAM, u).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    i.setClipData(android.content.ClipData.newRawUri(null, u)); // da permiso de lectura y enseña la miniatura
+                }
+                runOnUiThread(() -> startActivity(Intent.createChooser(i, null)));
+            } catch (Exception e) {
+                runOnUiThread(() -> Toast.makeText(MainActivity.this, "No se pudo compartir", Toast.LENGTH_LONG).show());
+            }
+        }
+
         @JavascriptInterface public void save(String name, String mime, String b64) {
             try {
                 byte[] data = Base64.decode(b64, Base64.DEFAULT);
