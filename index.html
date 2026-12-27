@@ -2506,8 +2506,12 @@ function shDraw(c,m,t){
  const put=(tx,x,y,max,wt,px,min,col,v=1)=>{if(v<=0)return;tx=String(tx);const f=()=>c.font=wt+' '+px+'px '+TF;for(f();px>min&&c.measureText(tx).width>max;f())px-=2;
   if(c.measureText(tx).width>max){let a=[...tx];while(a.length&&c.measureText(a.join('').trimEnd()+'…').width>max)a.pop();tx=a.join('').trimEnd()+'…'}
   c.globalAlpha=v;c.fillStyle=col;c.fillText(tx,x,y+(1-v)*36);c.globalAlpha=1};
- c.textAlign='center';const bg=c.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#4d0f1b');bg.addColorStop(.55,'#2a0610');bg.addColorStop(1,'#170308');c.fillStyle=bg;c.fillRect(0,0,W,H);
- const cream='#f6edd9',mute='#bfa58d',gold='#f2c46d';
+ /* el mismo fondo de la app (html.cy body): degradado granate y cuadrícula fina */
+ const Q=72,bg=c.createRadialGradient(0,0,0,0,0,1);bg.addColorStop(0,'#8a1a2e');bg.addColorStop(.45,'#6b1424');bg.addColorStop(1,'#3d0912');
+ c.save();c.translate(W/2,-.1*H);c.scale(1.2*W,.8*H);c.fillStyle=bg;c.fillRect(-1,-1,2,3);c.restore();
+ c.fillStyle='rgba(246,237,217,.055)';for(let x=0;x<W;x+=Q)c.fillRect(x,0,3,H);for(let y=0;y<H;y+=Q)c.fillRect(0,y,W,3);
+ c.textAlign='center';
+ const cream='#f6edd9',mute='#d8c4aa',gold='#f2c46d';
  put(m.tit,W/2,250,W-2*M,700,84,44,cream,at(0,.16));
  put(m.sub,W/2,318,W-2*M,600,36,24,mute,at(.08,.16));
  const extra=[m.dur&&car.length+(m.fz?1:0)>1?'Tiempo total: '+m.dur:'',rec?rec+(rec===1?' récord':' récords'):''].filter(Boolean).join('  ·  ');
