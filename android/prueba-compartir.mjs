@@ -38,7 +38,16 @@ try {
   };
   const js = async expression => { const j = await cdp('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true, userGesture: true }); if (j.error || j.result?.exceptionDetails) console.log('js:', JSON.stringify(j).slice(0, 300)); return j.result?.result?.value; };
   await cdp('Page.enable'); await cdp('Network.enable'); await cdp('Network.setBypassServiceWorker', { bypass: true }); await cdp('Fetch.enable', { patterns: [{ urlPattern: '*' }] });
-  await cdp('Page.navigate', { url: 'https://diegocanicas.github.io' + BASE });
+  await cdp('Network.setCacheDisabled', { cacheDisabled: true });
+  // olvidar lo que ya cargó la web publicada (ayudante, copias y datos) y abrir la de la rama; si se cuela la publicada, otra vez
+  let falsa = false;
+  for (let i = 0; i < 6 && !falsa; i++) {
+    await js("(async()=>{for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister();for(const k of await caches.keys())await caches.delete(k);localStorage.clear();sessionStorage.clear()})()");
+    await cdp('Page.navigate', { url: 'https://diegocanicas.github.io' + BASE + '?n=' + i }); await w(4);
+    falsa = await hasta(() => js("!!document.querySelector('[data-p=p1]')&&document.querySelectorAll('[data-p]').length===1"), 12);
+  }
+  check(falsa, 'abre la web de la rama con datos inventados');
+  if (!falsa) throw new Error('sin datos inventados: no se hacen capturas');
   const toca = async s => { const ok = await hasta(() => js(`(()=>{const e=document.querySelector(${JSON.stringify(s)});if(!e||e.disabled)return false;e.click();return true})()`), 30); await w(1); if (!ok) check(false, 'no aparece ' + s); };
   await toca('[data-p=p1]'); await toca('#goEj'); await toca('[data-sec=his]'); await toca('[data-w=a]'); await js('(()=>{const O=Blob;window.Blob=function(...a){const b=new O(...a);if(b.type==="video/mp4")window.__v=b;return b};Blob.prototype=O.prototype})()'); await toca('#dShare');
   check(await hasta(() => js("!!document.querySelector('#shP canvas')"), 20), 'sale la presentación');
