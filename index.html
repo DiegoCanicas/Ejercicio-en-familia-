@@ -2464,8 +2464,8 @@ function shCardio(w){
  return [...g.values()].map(({n,ex,sets})=>{
   const sum=k=>sets.reduce((a,x)=>a+num(x[k]),0),km=sum('km'),min=sum('val'),x=sets.length===1?sets[0]:{val:min,km},gps=sets.map(o=>o.gps||{});
   const m=paceTxt(ex,x).match(/^(Ritmo|Velocidad media) (.+)$/),baj=gps.filter(o=>o.bajadas!=null),alt=gps.filter(o=>o.alt!=null).map(o=>o.alt);
-  return {n,st:[km>0?['Distancia',nf(km,2)+' km']:null,m?[m[1]==='Ritmo'?m[1]:'Velocidad',m[2].replace('min/','/')]:null,min>0?['Tiempo',durTxt(min*60).trim()]:null,
-   baj.length?['Bajadas',nf(baj.reduce((a,o)=>a+o.bajadas,0))]:null,alt.length?['Altura máxima',nf(Math.max(...alt))+' m']:null].filter(Boolean).slice(0,4)};
+  return {n,st:[km>0?['Distancia',nf(km,2)+' km']:null,m?[m[1]==='Ritmo'?m[1]:'Velocidad',m[2].replace('min/','/')]:null,
+   baj.length?['Bajadas',nf(baj.reduce((a,o)=>a+o.bajadas,0))]:null,alt.length?['Altura máxima',nf(Math.max(...alt))+' m']:null].filter(Boolean).slice(0,3).concat(min>0?[['Tiempo',durTxt(min*60).trim()]]:[])}; // el tiempo, siempre el último
  });
 }
 /* cifras de fuerza y movilidad. Con cardio en el mismo entreno, su tiempo es lo que queda del total al quitar el cardio;
@@ -2473,7 +2473,7 @@ function shCardio(w){
 function shStats(w){
  const its=w.items||[],st=its.filter(it=>exById(it.ex).kind!=='C'),kg=kgTot(w),n=st.reduce((a,it)=>a+(it.sets||[]).length,0);
  const mix=st.length<its.length,dur=(w.dur||0)-(mix?minSum(its.filter(it=>!st.includes(it))):0);
- return [dur>0&&(!mix||dur>=n*30)?['Tiempo',durTxt(dur).trim()]:null,kg>0?['Volumen',nf(kg)+' kg']:null,['Series',nf(n)]].filter(Boolean);
+ return [kg>0?['Volumen',nf(kg)+' kg']:null,['Series',nf(n)],dur>0&&(!mix||dur>=n*30)?['Tiempo',durTxt(dur).trim()]:null].filter(Boolean);
 }
 /* grupos musculares principales del entreno, de más a menos series: «Pecho y espalda». Solo cuenta la zona principal de cada ejercicio */
 function shGrupos(w){
@@ -2502,11 +2502,11 @@ function shDraw(c,m,t){
  put(m.sub,W/2,318,W-2*M,600,36,24,mute,at(.08,.16));
  const extra=[m.dur&&car.length+(m.fz?1:0)>1?'Tiempo total: '+m.dur:'',rec?rec+(rec===1?' récord':' récords'):''].filter(Boolean).join('  ·  ');
  if(extra)put(extra,W/2,384,W-2*M,700,38,30,gold,at(.15,.16));
- const fila=(L,y,a,px,pl)=>{const sw=(W-2*M+40)/L.length;L.forEach(([l,v],i)=>{const x=M-20+sw*(i+.5),q=a+i*.04;put(l,x,y,sw-24,600,pl,22,mute,at(q,.14));put(shCount(v,at(q,.16)),x,y+px*1.12,sw-48,700,px,32,cream,at(q,.14))})};
- /* un bloque por actividad, todos iguales: nombre y cifras, separados por una raya. a0 y da: cuándo entran */
- const bloques=(L,y0,h,a0,da)=>{const k=Math.min(1,h/235);L.forEach((d,i)=>{const y=y0+h*i,a=a0+i*da/L.length,v=at(a,.14);
+ const fila=(L,y,a,px,pl,n=L.length)=>{const sw=(W-2*M+40)/n;L.forEach(([l,v],i)=>{const x=M-20+sw*((l==='Tiempo'?n-1:i)+.5),q=a+i*.04;put(l,x,y,sw-24,600,pl,22,mute,at(q,.14));put(shCount(v,at(q,.16)),x,y+px*1.12,sw-48,700,px,32,cream,at(q,.14))})};
+ /* un bloque por actividad, todos iguales: nombre y cifras, separados por una raya y con el tiempo en la columna de la derecha. a0 y da: cuándo entran */
+ const bloques=(L,y0,h,a0,da)=>{const k=Math.min(1,h/235),nc=Math.max(3,...L.map(d=>d.st.length));L.forEach((d,i)=>{const y=y0+h*i,a=a0+i*da/L.length,v=at(a,.14);
   if(i){c.globalAlpha=v;c.fillStyle='rgba(246,237,217,.2)';c.fillRect(M,y,(W-2*M)*v,2);c.globalAlpha=1}
-  put(d.n,W/2,y+h/2-48*k,W-2*M,700,50*k,32,gold,v);fila(d.st,y+h/2+6*k,a+.04,68*k,32*k)})};
+  put(d.n,W/2,y+h/2-48*k,W-2*M,700,50*k,32,gold,v);fila(d.st,y+h/2+6*k,a+.04,68*k,32*k,nc)})};
  if(m.fz&&!car.length){
   shFig(c,z,at(.2,.16),(t-.3)/.32,440,1); // primero la figura y luego se encienden los músculos, de los hombros a los pies
   fila(st,1580,.62,64,34);
