@@ -1557,12 +1557,11 @@ function monthCal(ws){
  const name=m1.toLocaleDateString('es-ES',{month:'long',year:'numeric'}).replace(' de ',' ');
  return `<div class="week month"><div class="mh"><button class="mn" data-mon="1" aria-label="Mes anterior">${IC.chev}</button><b class="mt">${esc(name[0].toUpperCase()+name.slice(1))}</b><button class="mn nx" data-mon="-1" aria-label="Mes siguiente"${MON?'':' disabled'}>${IC.chev}</button></div><ol>${cells}</ol><div class="wf"><span class="wn">${n?`${n} ${n===1?'día':'días'} ${MON?'ese mes':'este mes'}`:MON?'Ese mes no entrenaste':'Este mes aún no has entrenado'}</span><button class="wtg up" id="wkClose" aria-expanded="true" aria-label="Plegar a la semana">${IC.chev}</button></div></div>`;
 }
-/* al tocar un día verde se abre su entreno del historial; si ese día hay varios, un bocadillo deja elegir cuál (cualquier otro toque lo cierra) */
+/* al tocar un día verde sale un bocadillo con sus entrenos; tocando uno se abre en el historial (cualquier otro toque lo cierra) */
 addEventListener('resize',()=>closeBub());
 function closeBub(){const b=document.querySelector('.dbub');if(!b)return false;b.remove();document.querySelectorAll('.wd.sel').forEach(x=>x.classList.remove('sel'));return true}
 function dayTap(cell){
  const ws=workouts(cur).filter(w=>w.date===cell.dataset.day);if(!ws.length)return;
- if(ws.length===1){detailId=ws[0].id;return go('detail')}
  showBub(cell,ws);
 }
 function showBub(cell,ws){
