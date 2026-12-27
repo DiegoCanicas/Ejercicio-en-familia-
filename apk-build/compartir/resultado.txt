@@ -1,0 +1,10 @@
+OK    abre la web de la rama con datos inventados
+OK    sale la presentación
+OK    el vídeo se crea en el móvil (10 s) Compartir vídeo
+OK    se abre el menú de compartir con el vídeo
+OK    el botón es Compartir imagen
+OK    se abre el menú de compartir de Android con la imagen
+OK    al volver, Nerve sigue igual
+OK    se abre el menú con el texto
+OK    la imagen se deja leer
+OK    la app no se cierra
