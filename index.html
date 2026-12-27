@@ -602,8 +602,8 @@ html.cy .crow .ct i{border-radius:0}
 /* ===== compartir un entreno ===== */
 .shb{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:12px;min-height:44px;padding:0 18px}
 .shb svg{width:19px;height:19px;flex:none}
-.shprev{margin:8px 16px 4px;min-height:200px;display:flex;align-items:center;justify-content:center;color:var(--mute)}
-.shprev img{display:block;max-width:100%;max-height:46vh;border:1px solid var(--line)}
+.shprev{margin:8px 16px 4px;min-height:max(200px,calc(85vh - 345px));display:flex;align-items:center;justify-content:center;color:var(--mute)}
+.shprev canvas{display:block;height:max(200px,calc(85vh - 345px));max-width:100%;aspect-ratio:9/16;border:1px solid var(--line)}
 /* ===== kilómetros con GPS ===== */
 .gpsgo{display:flex;align-items:center;justify-content:center;gap:8px}
 .gpsgo svg{width:20px;height:20px;flex:none}
@@ -2438,9 +2438,9 @@ $('mDel').onclick=async()=>{
  }catch(e){toast('No se pudo borrar')}
 };
 /* ---------- compartir un entreno ----------
-   Se manda como imagen (se dibuja en el propio móvil, no se sube a ningún sitio) o como texto, con el menú
+   Se manda como vídeo o imagen (se hacen en el propio móvil, no se suben a ningún sitio) o como texto, con el menú
    de compartir del móvil. La nota del entreno no se incluye. En la app de Android el menú lo pone puente.js;
-   las versiones anteriores a la 12 no lo tienen: ahí se guarda la imagen y el texto se manda por WhatsApp. */
+   las versiones anteriores a la 12 no lo tienen: ahí se guardan el vídeo o la imagen y el texto se manda por WhatsApp. */
 const kgTot=w=>(w.items||[]).reduce((a,it)=>exById(it.ex).kind==='F'?a+(it.sets||[]).reduce((b,x)=>b+num(x.kg)*num(x.reps),0):a,0);
 const kmTot=its=>(its||[]).reduce((a,it)=>exById(it.ex).kind==='C'?a+(it.sets||[]).reduce((b,x)=>b+num(x.km),0):a,0);
 function shareText(w){
@@ -2449,15 +2449,9 @@ function shareText(w){
   ...(w.items||[]).map((it,i)=>{const e=exById(it.ex);return '• '+e.name+': '+(it.sets||[]).map((s,j)=>(e.kind==='F'&&!num(s.kg)?num(s.reps)+' reps':setText(e,s).replace(/(\d)\.(\d)/g,'$1,$2'))+(rec.has(i+':'+j)?' (récord)':'')).join(', ')}),'','Hecho con Nerve'].join('\n');
 }
 /* figura de músculos de la imagen: media silueta de frente y otra de espaldas (centro en x=0), que se dibujan dos veces, una en espejo */
-const SHB='M0 34L9 34C9 44 9 50 11 54C18 63 38 63 48 69C61 75 64 90 63 104C67 120 71 134 73 150C77 168 81 186 83 204L88 224C90 236 82 240 78 232L71 208C63 190 57 172 54 152C51 138 48 126 46 114C44 134 40 150 39 168C39 184 45 196 47 212C51 240 47 268 42 296C45 316 44 336 37 362L33 398C35 408 43 415 41 420L20 420C16 412 18 402 17 394C11 366 11 340 15 318C13 290 7 262 2 228L0 228Z';
-const SHM={f:[['hombros','M41 70C55 71 63 83 62 103C56 101 49 95 46 87C44 80 41 75 36 72Z'],['pecho','M1.5 74C14 69 28 70 36 75C43 82 45 91 44 98C38 112 16 116 1.5 108Z'],['biceps','M47 100C54 102 60 105 62 109C66 122 69 134 68 143C63 147 58 145 56 141C52 127 48 114 47 100Z'],
-  ['','M56 149C61 152 67 151 71 149C76 168 79 186 81 202L73 205C64 188 59 170 56 149Z'],['abdomen','M1.5 113L17 114L17 130L1.5 131Z'],['abdomen','M1.5 134L17 133L17 149L1.5 150Z'],['abdomen','M1.5 153L17 152L17 169L1.5 170Z'],['abdomen','M1.5 173L17 172C17 186 12 200 1.5 210Z'],
-  ['abdomen','M20 116C30 116 38 111 43 105C42 128 37 146 36 166C35 176 28 185 20 190Z'],['cadera','M19 194C27 189 34 182 37 175C39 186 44 195 45 205C38 206 29 211 23 222L5 222C10 212 16 203 19 194Z'],
-  ['cuadriceps','M27 222C33 211 44 207 46 213C50 240 46 268 41 290C35 293 30 286 29 274C25 256 23 238 27 222Z'],['cuadriceps','M5 227L23 227C21 244 24 262 27 278C27 292 21 297 17 291C14 268 8 250 5 227Z'],['','M17 318C25 313 37 313 41 319C43 338 39 356 34 376L32 397L20 397C13 366 12 340 17 318Z']],
- b:[['espalda','M1.5 55L9 57C18 66 32 67 39 73C41 84 39 92 35 96C22 97 10 106 1.5 124Z'],['hombros','M43 70C56 72 63 84 62 102C54 101 46 98 40 97C43 90 45 80 43 70Z'],['triceps','M47 103C54 104 60 106 62 109C66 122 69 134 69 145C64 148 58 147 55 142C52 128 48 116 47 103Z'],
-  ['','M56 151C61 154 67 153 71 151C76 168 79 186 81 202L73 205C64 188 59 170 56 151Z'],['espalda','M1.5 131C10 112 24 101 38 100C44 102 46 108 45 114C43 132 39 146 36 156C24 158 12 163 1.5 172Z'],['lumbar','M1.5 176C12 167 24 162 36 160C37 172 39 180 41 186C28 185 14 189 1.5 196Z'],
-  ['gluteos','M1.5 201C15 190 34 188 43 191C49 204 49 222 46 232C33 240 14 240 1.5 232Z'],['isquios','M5 239C12 243 19 244 25 244C25 264 25 282 25 300C21 301 18 299 16 296C13 276 8 258 5 239Z'],['isquios','M28 244C35 243 42 241 47 238C49 262 46 282 41 297C37 301 32 301 28 300C28 282 28 264 28 244Z'],
-  ['gemelos','M16 310C21 306 25 306 28 307L28 361C23 361 20 358 18 352C12 336 12 322 16 310Z'],['gemelos','M31 307C36 306 40 308 42 312C45 330 42 346 37 356C35 359 33 360 31 360Z']]};
+const SHB='M0 2C11 2 17 10 17 22C17 32 13 40 9 45L12 52C13 58 18 62 30 66C42 68 54 67 64 75C75 84 77 98 75 110C81 122 83 134 81 148C88 164 89 180 87 200L91 222C94 238 85 244 80 234L72 208C62 192 58 174 58 156C54 146 51 138 50 128C47 144 41 156 38 168C37 180 43 190 48 204C56 232 54 264 45 294C52 314 50 338 41 364L35 398C37 408 47 414 45 420L20 420C16 412 19 402 18 394C10 366 9 338 14 316C12 290 7 262 2 232L0 232Z';
+const SHM={f:[['','M3 47L10 49C11 56 10 62 4 69Z'],['','M13 54C18 62 26 64 36 68C28 71 16 70 8 71C12 66 13 60 13 54Z'],['hombros','M40 70C50 70 56 74 58 82C60 92 56 102 52 110C48 102 46 92 42 84C40 78 38 74 36 72Z'],['hombros','M60 76C71 82 75 96 72 112C66 114 60 112 55 110C60 100 63 88 60 76Z'],['pecho','M1.5 75C12 71 26 71 35 74C41 80 45 88 47 95C32 94 14 90 1.5 86Z'],['pecho','M1.5 88C14 92 32 96 47 97C49 108 40 118 26 120C14 121 5 118 1.5 112Z'],['biceps','M53 113C60 114 68 115 71 117C76 128 77 140 73 148C67 150 63 148 61 144C57 134 53 124 53 113Z'],['biceps','M74 118C79 128 80 138 78 148L75 147C78 138 77 126 74 118Z'],['','M61 150C66 154 71 152 74 151C79 168 80 186 78 204L74 205C65 190 61 172 61 150Z'],['','M77 150C84 164 86 182 84 202L80 204C82 186 81 168 77 150Z'],['abdomen','M1.5 117C7 121 14 122 19 122L19 136C14 138 6 138 1.5 137Z'],['abdomen','M1.5 140C7 141 14 141 19 139L19 154C14 156 6 156 1.5 155Z'],['abdomen','M1.5 158C7 159 14 159 19 157L19 173C14 175 6 175 1.5 174Z'],['abdomen','M1.5 177C7 178 14 178 19 176C19 190 13 206 1.5 218Z'],['abdomen','M22 123C30 122 37 119 43 114C42 121 39 126 35 130C31 129 26 128 22 127Z'],['abdomen','M22 130C28 132 33 133 39 129C39 136 36 141 33 144C29 143 25 141 22 139Z'],['abdomen','M22 142C28 146 33 148 38 143C36 154 35 164 36 174C34 182 28 190 22 194Z'],['cadera','M23 198C29 193 34 187 37 180C40 189 44 196 46 206C38 206 30 212 26 220C22 212 22 204 23 198Z'],['cadera','M3 221C10 214 17 206 21 199C20 208 22 216 25 224C25 236 22 246 18 256C11 246 6 234 3 221Z'],['cuadriceps','M34 214C42 208 47 210 49 218C53 244 50 268 43 288C39 286 38 276 39 264C40 246 38 230 34 214Z'],['cuadriceps','M28 222C30 218 31 216 32 216C37 232 38 250 36 268C35 278 32 284 29 284C24 270 23 240 28 222Z'],['cuadriceps','M25 234C23 250 24 268 28 287C28 297 22 300 18 294C14 282 14 268 19 259C22 250 24 242 25 234Z'],['','M24 299C30 295 38 295 41 299C42 304 38 309 32 309C26 309 23 304 24 299Z'],['','M28 312C34 310 38 314 39 322C39 342 35 360 31 380L28 392C25 366 25 336 28 312Z'],['gemelos','M25 313C17 316 14 328 15 342C17 356 20 368 24 380C23 358 23 336 25 313Z'],['gemelos','M42 317C48 332 46 350 37 366C41 348 43 334 42 317Z']],
+ b:[['espalda','M1.5 48L8 50C10 60 20 66 40 71C34 77 24 82 18 92C12 104 6 120 1.5 138Z'],['hombros','M44 71C60 70 74 82 73 112C62 109 52 103 42 96C47 88 48 80 44 71Z'],['espalda','M40 75C44 82 42 90 38 95C30 95 23 97 18 99C22 88 30 81 40 75Z'],['espalda','M16 103C24 99 34 98 42 100C49 104 51 112 50 124C47 140 41 154 36 166C26 164 14 170 1.5 180L1.5 146C6 134 10 118 16 103Z'],['triceps','M52 107C57 109 61 113 63 119C66 130 67 140 64 150C58 146 55 136 53 126C52 119 52 113 52 107Z'],['triceps','M61 112C66 114 72 115 74 117C80 128 81 140 77 150C74 152 70 151 67 149C69 136 67 122 61 112Z'],['','M61 150C66 154 71 152 74 151C79 168 80 186 78 204L74 205C65 190 61 172 61 150Z'],['','M77 150C84 164 86 182 84 202L80 204C82 186 81 168 77 150Z'],['lumbar','M1.5 184C10 176 24 169 35 170C36 176 38 182 41 188C28 187 12 191 1.5 201Z'],['gluteos','M4 203C16 194 32 190 42 192C46 199 48 206 49 212C36 205 20 203 4 203Z'],['gluteos','M1.5 206C18 206 38 208 49 216C52 226 50 236 45 242C32 250 12 250 1.5 240Z'],['isquios','M5 248C12 252 20 253 25 253C27 272 26 288 24 304C19 304 17 300 15 296C12 278 8 262 5 248Z'],['isquios','M28 253C36 253 44 250 49 245C53 266 50 284 43 300C38 304 32 304 28 304C30 288 30 270 28 253Z'],['gemelos','M16 310C20 306 26 307 29 310C31 328 30 346 26 362C20 362 15 352 13 340C12 328 13 318 16 310Z'],['gemelos','M32 310C37 306 43 308 45 314C50 332 46 348 38 360C34 360 32 356 31 350C33 336 33 322 32 310Z'],['','M22 366C28 365 34 363 38 364L33 396L22 396C21 386 21 376 22 366Z']]};
 /* series por zona (la primera zona de un ejercicio cuenta entera y las demás, la mitad), de 0 a 1 según la más trabajada */
 function shZones(w){
  const z={};for(const it of w.items||[]){const e=exById(it.ex);if(e.kind!=='C')zonesOf(e).forEach((k,i)=>z[k]=(z[k]||0)+(it.sets||[]).length*(i?.5:1))}
@@ -2473,55 +2467,154 @@ function shStats(w){
  const st=its.filter(it=>exById(it.ex).kind!=='C'),n=st.reduce((a,it)=>a+(it.sets||[]).length,0),r=st.reduce((a,it)=>exById(it.ex).kind==='F'?a+(it.sets||[]).reduce((b,x)=>b+num(x.reps),0):a,0);
  return [T,kg>0?['Volumen',nf(kg)+' kg']:r?['Repeticiones',nf(r)]:null,['Series',nf(n)],D].filter(Boolean).slice(0,3);
 }
-async function shareImage(w){
- const p=S.people.find(x=>x.id===w.p)||{name:''},rec=records(w).size,TF='"Chakra Petch",Figtree,sans-serif';
- if(document.fonts)await withTimeout(Promise.all([600,700].map(n=>document.fonts.load(n+' 40px "Chakra Petch"'))),1500).catch(()=>{});
- const W=1080,H=1920,M=80,cv=document.createElement('canvas');cv.width=W;cv.height=H; // 9:16, como una historia
- const c=cv.getContext('2d');c.textAlign='center';
+const shLetra=()=>document.fonts?withTimeout(Promise.all([600,700].map(n=>document.fonts.load(n+' 40px "Chakra Petch"'))),1500).catch(()=>{}):null;
+const SHW=1080,SHH=1920,SHMS=2600; // 9:16, como una historia; lo que dura la presentación
+/* lo que se cuenta del entreno, calculado una sola vez */
+function shDatos(w){
+ const p=S.people.find(x=>x.id===w.p)||{name:''};
+ return {tit:w.name||(onlyC(w)&&w.items.length===1?exById(w.items[0].ex).name:'Entrenamiento'),sub:p.name+' · '+longD(w.date),rec:records(w).size,st:shStats(w),z:shZones(w)};
+}
+/* dibuja el resumen en el instante t (0 a 1) de la presentación: los datos entran de arriba abajo. Con t=1 es la imagen que se comparte */
+function shDraw(c,m,t){
+ const {rec,st,z}=m,W=SHW,H=SHH,M=80,TF='"Chakra Petch",Figtree,sans-serif';
+ const ease=x=>1-Math.pow(1-Math.min(1,Math.max(0,x)),3),at=(a,d)=>ease((t-a)/d);
  /* escribe centrado achicando la letra hasta un mínimo y, si aún no cabe, corta con puntos suspensivos */
- const put=(t,x,y,max,wt,px,min,col)=>{t=String(t);const f=()=>c.font=wt+' '+px+'px '+TF;for(f();px>min&&c.measureText(t).width>max;f())px-=2;
-  if(c.measureText(t).width>max){let a=[...t];while(a.length&&c.measureText(a.join('').trimEnd()+'…').width>max)a.pop();t=a.join('').trimEnd()+'…'}
-  c.fillStyle=col;c.fillText(t,x,y)};
- const bg=c.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#4d0f1b');bg.addColorStop(.55,'#2a0610');bg.addColorStop(1,'#170308');c.fillStyle=bg;c.fillRect(0,0,W,H);
+ const put=(tx,x,y,max,wt,px,min,col,v=1)=>{if(v<=0)return;tx=String(tx);const f=()=>c.font=wt+' '+px+'px '+TF;for(f();px>min&&c.measureText(tx).width>max;f())px-=2;
+  if(c.measureText(tx).width>max){let a=[...tx];while(a.length&&c.measureText(a.join('').trimEnd()+'…').width>max)a.pop();tx=a.join('').trimEnd()+'…'}
+  c.globalAlpha=v;c.fillStyle=col;c.fillText(tx,x,y+(1-v)*36);c.globalAlpha=1};
+ c.textAlign='center';const bg=c.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#4d0f1b');bg.addColorStop(.55,'#2a0610');bg.addColorStop(1,'#170308');c.fillStyle=bg;c.fillRect(0,0,W,H);
  const cream='#f6edd9',mute='#bfa58d',gold='#f2c46d';
- put(w.name||(onlyC(w)&&w.items.length===1?exById(w.items[0].ex).name:'Entrenamiento'),W/2,250,W-2*M,700,84,44,cream);
- put(p.name+' · '+longD(w.date),W/2,318,W-2*M,600,36,24,mute);
- if(rec)put(rec+(rec===1?' récord':' récords'),W/2,384,W-2*M,700,38,30,gold);
- const st=shStats(w),z=shZones(w);
- if(Object.keys(z).length){
-  const k=2.42,mix=v=>{const a=[122,63,40],b=[255,106,43];return 'rgb('+a.map((n,i)=>Math.round(n+(b[i]-n)*v))+')'};
-  for(const [side,cx] of [['f',W/2-232],['b',W/2+232]]){
-   c.save();c.translate(cx,440);c.scale(k,k);
-   c.fillStyle='#4a2a2e';c.beginPath();c.ellipse(0,24,16,21,0,0,7);c.fill();
-   for(const s of [1,-1]){c.save();c.scale(s,1);c.fillStyle='#4a2a2e';c.fill(new Path2D(SHB));
-    for(const [zn,d] of SHM[side]){c.fillStyle=z[zn]?mix(z[zn]):'#6b4a4a';c.fill(new Path2D(d))}c.restore()}
-   c.restore();
-  }
+ put(m.tit,W/2,250,W-2*M,700,84,44,cream,at(0,.16));
+ put(m.sub,W/2,318,W-2*M,600,36,24,mute,at(.08,.16));
+ if(rec)put(rec+(rec===1?' récord':' récords'),W/2,384,W-2*M,700,38,30,gold,at(.15,.16));
+ const fig=Object.keys(z).length>0;
+ if(fig){
+  shFig(c,z,at(.2,.16),(t-.3)/.32); // primero la figura y luego se encienden los músculos, de los hombros a los pies
   const sw=(W-2*M+40)/st.length;
-  st.forEach(([l,v],i)=>{const x=M-20+sw*(i+.5);put(l,x,1580,sw-24,600,34,26,mute);put(v,x,1652,sw-24,700,64,36,cream)});
+  st.forEach(([l,v],i)=>{const x=M-20+sw*(i+.5),a=.62+i*.07;put(l,x,1580,sw-24,600,34,26,mute,at(a,.14));put(shCount(v,at(a,.24)),x,1652,sw-24,700,64,36,cream,at(a,.14))});
  }else{
   const h=Math.min(300,1100/(st.length||1)),y0=1010-h*st.length/2;
-  st.forEach(([l,v],i)=>{const y=y0+h*i;put(l,W/2,y+70,W-2*M,600,44,34,mute);put(v,W/2,y+200,W-2*M,700,138,70,cream)});
+  st.forEach(([l,v],i)=>{const y=y0+h*i,a=.2+i*.17;put(l,W/2,y+70,W-2*M,600,44,34,mute,at(a,.14));put(shCount(v,at(a,.26)),W/2,y+200,W-2*M,700,138,70,cream,at(a,.14))});
  }
- c.save();if('letterSpacing' in c)c.letterSpacing='14px';put('NERVE',W/2+7,1800,W-2*M,700,54,54,gold);c.restore();
- return new Promise((r,x)=>cv.toBlob(b=>b?r(b):x(new Error('imagen')),'image/png'));
+ c.save();if('letterSpacing' in c)c.letterSpacing='14px';put('NERVE',W/2+7,1800,W-2*M,700,54,54,gold,at(.88,.12));c.restore();
+}
+/* la cifra sube desde 0 hasta su valor («4.118 kg», «7,35 km», «6:07 /km», «1 h 12 min») */
+function shCount(v,k){
+ if(k>=1)return v;
+ return String(v).replace(/\d+:\d\d|\d[\d.]*(,\d+)?/g,m=>{
+  if(m.includes(':')){const [a,b]=m.split(':'),n=Math.round((+a*60+ +b)*k);return Math.floor(n/60)+':'+String(n%60).padStart(2,'0')}
+  const d=(m.split(',')[1]||'').length,n=parseFloat(m.replace(/\./g,'').replace(',','.'))*k;
+  return n.toLocaleString('es-ES',{minimumFractionDigits:d,maximumFractionDigits:d,useGrouping:'always'})});
+}
+/* figura de frente y de espaldas. Se pinta una vez en dos capas (músculos apagados y encendidos) y la presentación solo las mezcla:
+   on = cuánto se ve, k = por dónde va el encendido, de los hombros a los pies */
+const SHK=2.42,SHFW=2*232+200*SHK,SHFH=424*SHK;
+let shCapas={k:''};
+function shFigCapas(z){
+ const key=JSON.stringify(z);if(shCapas.k===key)return shCapas;
+ const hex=(a,b,v)=>a.map((n,i)=>n+(b[i]-n)*v),rgb=(a,f)=>'rgb('+a.map(n=>Math.round(Math.min(255,n*f)))+')';
+ const capa=on=>{const cv=document.createElement('canvas');cv.width=Math.ceil(SHFW);cv.height=Math.ceil(SHFH);const c=cv.getContext('2d');
+  for(const [side,cx] of [['f',-232],['b',232]])for(const s of [1,-1]){
+   c.save();c.translate(SHFW/2+cx,0);c.scale(SHK*s,SHK);
+   if(!on){const g=c.createLinearGradient(0,0,90,0);g.addColorStop(0,'#4b2b30');g.addColorStop(1,'#2b1519');c.fillStyle=g;c.fill(new Path2D(SHB))}
+   for(const [zn,d] of SHM[side]){
+    const q=new Path2D(d),v=z[zn]||0,n=d.match(/\d+(\.\d+)?/g).map(Number),X=n.filter((_,i)=>i%2===0),Y=n.filter((_,i)=>i%2),x0=Math.min(...X),x1=Math.max(...X),y0=Math.min(...Y),y1=Math.max(...Y),w=x1-x0,h=y1-y0;
+    if(on&&!v)continue;
+    const col=on?hex([140,62,38],[250,98,38],v):[126,92,90];
+    /* volumen: luz arriba y en el centro, sombra en los bordes */
+    c.save();c.clip(q);c.translate(x0+w*.45,y0+h*.36);c.scale(Math.max(w,3)/2,h/2);
+    const r=c.createRadialGradient(0,0,0,0,.1,1.5);r.addColorStop(0,rgb(col,1.28));r.addColorStop(.45,rgb(col,1));r.addColorStop(1,rgb(col,.5));c.fillStyle=r;c.fillRect(-3,-3,6,6);c.restore();
+    /* fibras a lo largo del músculo */
+    c.save();c.clip(q);c.lineWidth=.45;const ho=w>h*1.15,L=ho?h:w;
+    for(let i=1.6;i<L;i+=2.1){c.strokeStyle=(Math.round(i/2.1)%2)?'rgba(20,3,8,.2)':'rgba(255,225,200,.1)';c.beginPath();
+     if(ho){c.moveTo(x0,y0+i*.55+h*.2);c.quadraticCurveTo(x0+w*.5,y0+i,x1,y0+i*1.1)}else{c.moveTo(x0+w*.5+(i-w*.5)*.45,y0);c.quadraticCurveTo(x0+i*1.25-w*.12,(y0+y1)/2,x0+w*.5+(i-w*.5)*.45,y1)}c.stroke()}
+    c.restore();
+    c.strokeStyle='rgba(22,4,9,.75)';c.lineWidth=.9;c.stroke(q);
+   }
+   c.restore();
+  }
+  return cv};
+ return shCapas={k:key,off:capa(false),on:capa(true)};
+}
+function shFig(c,z,on,k){
+ if(on<=0)return;
+ const {off,on:lit}=shFigCapas(z),x=(SHW-SHFW)/2,y=440,N=48,h=lit.height/N;
+ c.globalAlpha=on;c.drawImage(off,x,y);
+ if(k>=1){c.globalAlpha=1;c.drawImage(lit,x,y);return}
+ for(let i=0;i<N;i++){const u=Math.min(1,Math.max(0,(k*1.3-i/N)/.3));if(u<=0)break;c.globalAlpha=on*u;c.drawImage(lit,0,i*h,lit.width,h,x,y+i*h,lit.width,h)}
+ c.globalAlpha=1;
+}
+const shLienzo=(w,h)=>{const cv=document.createElement('canvas');cv.width=w;cv.height=h;return cv};
+function shImagen(m){
+ const cv=shLienzo(SHW,SHH);shDraw(cv.getContext('2d'),m,1);
+ const d=atob(cv.toDataURL('image/png').split(',')[1]),u=new Uint8Array(d.length);for(let i=0;i<d.length;i++)u[i]=d.charCodeAt(i); // toBlob a veces no contestaba nunca en Chrome
+ return new Blob([u],{type:'image/png'});
+}
+/* la misma presentación en un vídeo MP4 (H.264, lo que aceptan WhatsApp e Instagram), hecho en el propio móvil y sin sonido.
+   Devuelve null si el móvil no sabe hacerlo (iPhone con iOS anterior a 16.4) o si sigue() dice que ya no hace falta */
+const SHFPS=30,SHFIN=2600; // fotogramas por segundo y lo que se queda quieto al final
+async function shVideo(m,sigue,avance){
+ if(!window.VideoEncoder||!window.VideoFrame)return null;
+ let cfg=null;
+ for(const [w,h,cods] of [[1080,1920,['avc1.640028','avc1.4d0028','avc1.42e028']],[720,1280,['avc1.64001f','avc1.4d001f','avc1.42e01f']]]){
+  for(const codec of cods){const o={codec,width:w,height:h,bitrate:w>1000?6e6:3.5e6,framerate:SHFPS,avc:{format:'avc'}};
+   try{if((await VideoEncoder.isConfigSupported(o)).supported){cfg=o;break}}catch(e){}}
+  if(cfg)break;
+ }
+ if(!cfg)return null;
+ if(!window.Mp4Muxer)await new Promise((r,x)=>{const s=document.createElement('script');s.src='mp4-muxer.js';s.onload=r;s.onerror=()=>{s.remove();x(new Error('mp4'))};document.head.append(s)});
+ const {Muxer,ArrayBufferTarget}=window.Mp4Muxer,mux=new Muxer({target:new ArrayBufferTarget(),video:{codec:'avc',width:cfg.width,height:cfg.height,frameRate:SHFPS},fastStart:'in-memory'});
+ const cv=shLienzo(cfg.width,cfg.height),c=cv.getContext('2d'),N=Math.round((SHMS+SHFIN)/1000*SHFPS);let mal=null;
+ const en=new VideoEncoder({output:(k,i)=>mux.addVideoChunk(k,i),error:e=>mal=e});
+ try{
+  en.configure(cfg);
+  for(let i=0;i<N;i++){
+   if(!sigue())return null;
+   const t=Math.min(1,i*1000/SHFPS/SHMS);
+   if(i*1000/SHFPS<SHMS+1000/SHFPS){c.setTransform(cfg.width/SHW,0,0,cfg.height/SHH,0,0);shDraw(c,m,t)}
+   const f=new VideoFrame(cv,{timestamp:Math.round(i*1e6/SHFPS),duration:Math.round(1e6/SHFPS)});
+   en.encode(f,{keyFrame:i%SHFPS===0});f.close();avance(i/N);
+   do await new Promise(r=>setTimeout(r,0));while(!mal&&en.encodeQueueSize>3);
+   if(mal)throw mal;
+  }
+  await withTimeout(en.flush(),20000);if(mal)throw mal;mux.finalize();
+  return new Blob([mux.target.buffer],{type:'video/mp4'});
+ }finally{try{en.close()}catch(e){}}
+}
+/* presentación en pantalla; al acabar queda la imagen fija. Se repite al tocarla */
+function shPlay(cv,m){
+ const c=cv.getContext('2d'),n=cv._n=(cv._n||0)+1,pinta=t=>{c.setTransform(cv.width/SHW,0,0,cv.height/SHH,0,0);shDraw(c,m,t)};
+ if(calm())return pinta(1);
+ let t0=0;pinta(0);
+ const paso=ts=>{if(cv._n!==n||!cv.isConnected)return;t0=t0||ts;const t=Math.min(1,(ts-t0)/SHMS);pinta(t);if(t<1)requestAnimationFrame(paso)};
+ requestAnimationFrame(paso);
 }
 const shareTry=async o=>{try{await navigator.share(o)}catch(e){if(e&&e.name!=='AbortError'&&e.name!=='InvalidStateError')toast('No se pudo abrir el menú de compartir')}};
 function shareWo(w){
  $('menu').classList.add('hide');
- const APK=window.EntrenoAndroid,txt=shareText(w),fn='nerve-'+(slug(w.name)||'entreno')+'-'+w.date+'.png',el=document.createElement('div');el.className='sheet';
- el.innerHTML=`<div role="dialog" aria-label="Compartir entrenamiento"><h4>Compartir entrenamiento</h4><div class="shprev" id="shP">Preparando la imagen…</div><button class="big" id="shI" disabled>Compartir imagen</button><button class="big sec2" id="shT">${navigator.share?'Compartir como texto':'Enviar texto por WhatsApp'}</button>${APK&&!navigator.share?'<p class="hint">Para mandar la imagen directamente, instala la última versión de Nerve.</p>':''}</div>`;
+ const APK=window.EntrenoAndroid,txt=shareText(w),fn='nerve-'+(slug(w.name)||'entreno')+'-'+w.date,el=document.createElement('div');el.className='sheet';
+ el.innerHTML=`<div role="dialog" aria-label="Compartir entrenamiento"><h4>Compartir entrenamiento</h4><div class="shprev" id="shP">Preparando el resumen…</div><button class="big" id="shV" disabled>Preparando el vídeo…</button><button class="big sec2" id="shI" disabled>Compartir imagen</button><button class="big sec2" id="shT">${navigator.share?'Compartir como texto':'Enviar texto por WhatsApp'}</button>${APK&&!navigator.share?'<p class="hint">Para mandar el vídeo o la imagen directamente, instala la última versión de Nerve.</p>':''}</div>`;
  $('toast').classList.add('hide');document.body.appendChild(el);
- let url='';el.onclick=ev=>{if(ev.target===el){el.remove();if(url)setTimeout(()=>URL.revokeObjectURL(url),60000)}};
- el.querySelector('#shT').onclick=()=>{if(navigator.share)return shareTry({text:txt});
+ const q=s=>el.querySelector(s);
+ el.onclick=ev=>{if(ev.target===el)el.remove()};
+ q('#shT').onclick=()=>{if(navigator.share)return shareTry({text:txt});
   const u='https://wa.me/?text='+encodeURIComponent(txt);if(APK)location.href=u;else window.open(u,'_blank','noopener')};
- shareImage(w).then(b=>{if(!el.isConnected)return;
-  const f=new File([b],fn,{type:'image/png'}),bt=el.querySelector('#shI');let can=false;try{can=!!(navigator.share&&navigator.canShare&&navigator.canShare({files:[f]}))}catch(e){}
-  url=URL.createObjectURL(b);el.querySelector('#shP').innerHTML=`<img src="${url}" alt="Resumen del entrenamiento">`;
-  if(!can)bt.textContent='Guardar imagen';bt.disabled=false;
-  /* el menú tiene que abrirse en el mismo toque (iPhone): por eso la imagen ya está hecha */
-  bt.onclick=()=>{if(can)return shareTry({files:[f]});const a=document.createElement('a');a.href=url;a.download=fn;document.body.appendChild(a);a.click();a.remove();if(!APK)toast('Imagen guardada en Descargas')};
- }).catch(()=>{if(el.isConnected)el.querySelector('#shP').textContent='No se pudo crear la imagen. Puedes compartirlo como texto.'});
+ /* deja un botón listo para mandar un archivo ya hecho: en iPhone el menú solo se abre si es en el mismo toque */
+ const listo=(bt,que,b,nom)=>{
+  const f=new File([b],nom,{type:b.type});let can=false;try{can=!!(navigator.share&&navigator.canShare&&navigator.canShare({files:[f]}))}catch(e){}
+  bt.textContent=(can?'Compartir ':'Guardar ')+que;bt.disabled=false;
+  bt.onclick=()=>{if(can)return shareTry({files:[f]});
+   const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=nom;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);if(!APK)toast('Guardado en Descargas')};
+ };
+ (async()=>{
+  await shLetra();if(!el.isConnected)return;
+  const m=shDatos(w),img=shImagen(m),cv=shLienzo(SHW/2,SHH/2);cv.setAttribute('role','img');cv.setAttribute('aria-label','Resumen del entrenamiento');cv.onclick=()=>shPlay(cv,m);
+  q('#shP').replaceChildren(cv);shPlay(cv,m);
+  listo(q('#shI'),'imagen',img,fn+'.png');
+  let v=null;try{v=await shVideo(m,()=>el.isConnected,k=>q('#shV').textContent='Preparando el vídeo… '+Math.round(k*100)+' %')}catch(e){console.warn('vídeo',e)}
+  if(!el.isConnected)return;
+  if(v)listo(q('#shV'),'vídeo',v,fn+'.mp4');else{q('#shV').remove();q('#shI').classList.remove('sec2')} // sin vídeo queda la imagen
+ })().catch(e=>{console.warn('compartir',e);if(el.isConnected){q('#shP').textContent='No se pudo crear el resumen. Puedes compartirlo como texto.';q('#shV').remove();q('#shI').remove()}});
 }
 $('mShare').onclick=()=>{const w=curW();if(w)shareWo(w)};
 async function saveWorkout(){
