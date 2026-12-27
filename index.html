@@ -2475,14 +2475,14 @@ function shStats(w){
  const mix=st.length<its.length,dur=(w.dur||0)-(mix?minSum(its.filter(it=>!st.includes(it))):0);
  return [kg>0?['Volumen',nf(kg)+' kg']:null,['Series',nf(n)],dur>0&&(!mix||dur>=n*30)?['Tiempo',durTxt(dur).trim()]:null].filter(Boolean);
 }
-/* ejercicios con todas sus series, juntando las seguidas del mismo peso: «50 kg × 10 · 60 kg × 8, 8». El mismo ejercicio repetido se junta */
+/* ejercicios con todas sus series, juntando las seguidas del mismo peso: «50 kg × 10 · 60 kg × 8 / 8». El mismo ejercicio repetido se junta */
 function shEjs(w){
  const g=new Map(),d=v=>String(num(v)).replace('.',',');
  for(const it of w.items||[]){const e=exById(it.ex);if(!g.has(e.id))g.set(e.id,{e,sets:[]});g.get(e.id).sets.push(...it.sets||[])}
  return [...g.values()].filter(x=>x.sets.length).map(({e,sets})=>{
-  if(e.kind==='M')return {n:e.name,s:(sets.map(x=>d(x.val)).join(', ')+' '+(UNIT[e.unit]||'')).trim()};
+  if(e.kind==='M')return {n:e.name,s:(sets.map(x=>d(x.val)).join(' / ')+' '+(UNIT[e.unit]||'')).trim()};
   const R=[];for(const x of sets){const kg=num(x.kg),u=R[R.length-1];if(u&&u.kg===kg)u.r.push(d(x.reps));else R.push({kg,r:[d(x.reps)]})}
-  return {n:e.name,s:R.map(u=>u.kg>0?d(u.kg)+' kg × '+u.r.join(', '):u.r.join(', ')+' reps').join('  ·  ')};
+  return {n:e.name,s:R.map(u=>u.kg>0?d(u.kg)+' kg × '+u.r.join(' / '):u.r.join(' / ')+' reps').join('  ·  ')};
  });
 }
 /* grupos musculares principales del entreno, de más a menos series: «Pecho y espalda». Solo cuenta la zona principal de cada ejercicio */
