@@ -2475,6 +2475,16 @@ function shStats(w){
  const mix=st.length<its.length,dur=(w.dur||0)-(mix?minSum(its.filter(it=>!st.includes(it))):0);
  return [kg>0?['Volumen',nf(kg)+' kg']:null,['Series',nf(n)],dur>0&&(!mix||dur>=n*30)?['Tiempo',durTxt(dur).trim()]:null].filter(Boolean);
 }
+/* ejercicios con todas sus series, juntando las seguidas del mismo peso: «50 kg × 10 · 60 kg × 8, 8». El mismo ejercicio repetido se junta */
+function shEjs(w){
+ const g=new Map(),d=v=>String(num(v)).replace('.',',');
+ for(const it of w.items||[]){const e=exById(it.ex);if(!g.has(e.id))g.set(e.id,{e,sets:[]});g.get(e.id).sets.push(...it.sets||[])}
+ return [...g.values()].filter(x=>x.sets.length).map(({e,sets})=>{
+  if(e.kind==='M')return {n:e.name,s:(sets.map(x=>d(x.val)).join(', ')+' '+(UNIT[e.unit]||'')).trim()};
+  const R=[];for(const x of sets){const kg=num(x.kg),u=R[R.length-1];if(u&&u.kg===kg)u.r.push(d(x.reps));else R.push({kg,r:[d(x.reps)]})}
+  return {n:e.name,s:R.map(u=>u.kg>0?d(u.kg)+' kg × '+u.r.join(', '):u.r.join(', ')+' reps').join('  ·  ')};
+ });
+}
 /* grupos musculares principales del entreno, de más a menos series: «Pecho y espalda». Solo cuenta la zona principal de cada ejercicio */
 function shGrupos(w){
  const g={};for(const it of w.items||[]){const e=exById(it.ex),k=e.kind!=='C'&&zonesOf(e)[0];if(ZN[k])g[k]=(g[k]||0)+(it.sets||[]).length}
@@ -2486,11 +2496,11 @@ const SHW=1080,SHH=1920,SHMS=2600; // 9:16, como una historia; lo que dura la pr
 /* lo que se cuenta del entreno, calculado una sola vez */
 function shDatos(w){
  const p=S.people.find(x=>x.id===w.p)||{name:''};
- return {tit:w.name||(onlyC(w)&&w.items.length===1?exById(w.items[0].ex).name:'Entrenamiento'),sub:p.name+' · '+longD(w.date),rec:records(w).size,car:shCardio(w),fz:onlyC(w)?'':shGrupos(w)||(w.items.some(it=>exById(it.ex).kind==='F')?'Fuerza':'Movilidad'),dur:w.dur&&w.dur>=minSum((w.items||[]).filter(it=>exById(it.ex).kind==='C'))?durTxt(w.dur).trim():'',st:shStats(w),z:shZones(w)};
+ return {tit:w.name||(onlyC(w)&&w.items.length===1?exById(w.items[0].ex).name:'Entrenamiento'),sub:p.name+' · '+longD(w.date),rec:records(w).size,car:shCardio(w),fz:onlyC(w)?'':shGrupos(w)||(w.items.some(it=>exById(it.ex).kind==='F')?'Fuerza':'Movilidad'),dur:w.dur&&w.dur>=minSum((w.items||[]).filter(it=>exById(it.ex).kind==='C'))?durTxt(w.dur).trim():'',st:shStats(w),ejs:(w.items||[]).some(it=>exById(it.ex).kind==='C')?[]:shEjs(w),z:shZones(w)};
 }
 /* dibuja el resumen en el instante t (0 a 1) de la presentación: los datos entran de arriba abajo. Con t=1 es la imagen que se comparte */
 function shDraw(c,m,t){
- const {rec,car,st,z}=m,W=SHW,H=SHH,M=80,TF='"Chakra Petch",Figtree,sans-serif';
+ const {rec,car,st,ejs,z}=m,W=SHW,H=SHH,M=80,TF='"Chakra Petch",Figtree,sans-serif';
  const ease=x=>1-Math.pow(1-Math.min(1,Math.max(0,x)),3),at=(a,d)=>t>=1?1:ease((t-a)/d); // al final todo está entero, aunque algo entrase tarde
  /* escribe centrado achicando la letra hasta un mínimo y, si aún no cabe, corta con puntos suspensivos */
  const put=(tx,x,y,max,wt,px,min,col,v=1)=>{if(v<=0)return;tx=String(tx);const f=()=>c.font=wt+' '+px+'px '+TF;for(f();px>min&&c.measureText(tx).width>max;f())px-=2;
@@ -2508,8 +2518,14 @@ function shDraw(c,m,t){
   if(i){c.globalAlpha=v;c.fillStyle='rgba(246,237,217,.2)';c.fillRect(M,y,(W-2*M)*v,2);c.globalAlpha=1}
   put(d.n,W/2,y+h/2-48*k,W-2*M,700,50*k,32,gold,v);fila(d.st,y+h/2+6*k,a+.04,68*k,32*k,nc)})};
  if(m.fz&&!car.length){
-  shFig(c,z,at(.2,.16),(t-.3)/.32,440,1); // primero la figura y luego se encienden los músculos, de los hombros a los pies
-  fila(st,1580,.62,64,34);
+  /* solo fuerza: figura, cifras y la lista de ejercicios con sus series. Cuantos más ejercicios, más pequeña la figura */
+  const MX=8,ver=ejs.length>MX?ejs.slice(0,MX-1):ejs,mas=ejs.length-ver.length,n=ver.length,h=n>6?88:n>4?100:114,k=n>6?.88:n>4?.95:1,y0=1720-h*n-(mas?52:0);
+  shFig(c,z,at(.2,.14),(t-.28)/.2,440,Math.min(1,(y0-630)/SHFH)); // primero la figura y luego se encienden los músculos, de los hombros a los pies
+  fila(st,y0-122,.42,64,32);
+  ver.forEach((d,i)=>{const y=y0+h*i,v=at(.54+i*.3/n,.14);
+   c.globalAlpha=v;c.fillStyle='rgba(246,237,217,.2)';c.fillRect(M,y,(W-2*M)*v,2);c.globalAlpha=1;c.textAlign='left';
+   put(d.n,M,y+h/2-6*k,W-2*M,700,38*k,28,gold,v);put(d.s,M,y+h/2+34*k,W-2*M,600,35*k,26,cream,v);c.textAlign='center'});
+  if(mas)put('y '+mas+' ejercicios más',W/2,1710,W-2*M,600,34,30,mute,at(.86,.12));
  }else if(m.fz){
   /* fuerza y cardio: la figura más pequeña y debajo la fuerza y cada deporte con el mismo tamaño */
   const MX=4,ver=car.length>MX?car.slice(0,MX-1):car,mas=car.length-ver.length,n=ver.length+1,h=[265,230,195,168][n-2],fin=mas?1660:1735,y0=fin-h*n;
