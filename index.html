@@ -604,6 +604,7 @@ html.cy .crow .ct i{border-radius:0}
 .shb svg{width:19px;height:19px;flex:none}
 .shprev{margin:8px 16px 4px;min-height:max(200px,calc(85vh - 345px));display:flex;align-items:center;justify-content:center;color:var(--mute)}
 .shprev canvas{display:block;height:max(200px,calc(85vh - 345px));max-width:100%;aspect-ratio:9/16;border:1px solid var(--line)}
+.shrep{display:block;margin:4px auto 6px;min-height:44px;padding:0 16px;background:none;border:0;color:var(--gold);font-weight:600;font-size:15px}
 /* ===== kilómetros con GPS ===== */
 .gpsgo{display:flex;align-items:center;justify-content:center;gap:8px}
 .gpsgo svg{width:20px;height:20px;flex:none}
@@ -2438,9 +2439,9 @@ $('mDel').onclick=async()=>{
  }catch(e){toast('No se pudo borrar')}
 };
 /* ---------- compartir un entreno ----------
-   Se manda como vídeo o imagen (se hacen en el propio móvil, no se suben a ningún sitio) o como texto, con el menú
+   Se manda como imagen (se dibuja en el propio móvil, no se sube a ningún sitio) o como texto, con el menú
    de compartir del móvil. La nota del entreno no se incluye. En la app de Android el menú lo pone puente.js;
-   las versiones anteriores a la 12 no lo tienen: ahí se guardan el vídeo o la imagen y el texto se manda por WhatsApp. */
+   las versiones anteriores a la 12 no lo tienen: ahí se guarda la imagen y el texto se manda por WhatsApp. */
 const kgTot=w=>(w.items||[]).reduce((a,it)=>exById(it.ex).kind==='F'?a+(it.sets||[]).reduce((b,x)=>b+num(x.kg)*num(x.reps),0):a,0);
 const kmTot=its=>(its||[]).reduce((a,it)=>exById(it.ex).kind==='C'?a+(it.sets||[]).reduce((b,x)=>b+num(x.km),0):a,0);
 function shareText(w){
@@ -2550,38 +2551,7 @@ function shImagen(m){
  const d=atob(cv.toDataURL('image/png').split(',')[1]),u=new Uint8Array(d.length);for(let i=0;i<d.length;i++)u[i]=d.charCodeAt(i); // toBlob a veces no contestaba nunca en Chrome
  return new Blob([u],{type:'image/png'});
 }
-/* la misma presentación en un vídeo MP4 (H.264, lo que aceptan WhatsApp e Instagram), hecho en el propio móvil y sin sonido.
-   Devuelve null si el móvil no sabe hacerlo (iPhone con iOS anterior a 16.4) o si sigue() dice que ya no hace falta */
-const SHFPS=30,SHFIN=2600; // fotogramas por segundo y lo que se queda quieto al final
-async function shVideo(m,sigue,avance){
- if(!window.VideoEncoder||!window.VideoFrame)return null;
- let cfg=null;
- for(const [w,h,cods] of [[1080,1920,['avc1.640028','avc1.4d0028','avc1.42e028']],[720,1280,['avc1.64001f','avc1.4d001f','avc1.42e01f']]]){
-  for(const codec of cods){const o={codec,width:w,height:h,bitrate:w>1000?6e6:3.5e6,framerate:SHFPS,avc:{format:'avc'}};
-   try{if((await VideoEncoder.isConfigSupported(o)).supported){cfg=o;break}}catch(e){}}
-  if(cfg)break;
- }
- if(!cfg)return null;
- if(!window.Mp4Muxer)await new Promise((r,x)=>{const s=document.createElement('script');s.src='mp4-muxer.js';s.onload=r;s.onerror=()=>{s.remove();x(new Error('mp4'))};document.head.append(s)});
- const {Muxer,ArrayBufferTarget}=window.Mp4Muxer,mux=new Muxer({target:new ArrayBufferTarget(),video:{codec:'avc',width:cfg.width,height:cfg.height,frameRate:SHFPS},fastStart:'in-memory'});
- const cv=shLienzo(cfg.width,cfg.height),c=cv.getContext('2d'),N=Math.round((SHMS+SHFIN)/1000*SHFPS);let mal=null;
- const en=new VideoEncoder({output:(k,i)=>mux.addVideoChunk(k,i),error:e=>mal=e});
- try{
-  en.configure(cfg);
-  for(let i=0;i<N;i++){
-   if(!sigue())return null;
-   const t=Math.min(1,i*1000/SHFPS/SHMS);
-   if(i*1000/SHFPS<SHMS+1000/SHFPS){c.setTransform(cfg.width/SHW,0,0,cfg.height/SHH,0,0);shDraw(c,m,t)}
-   const f=new VideoFrame(cv,{timestamp:Math.round(i*1e6/SHFPS),duration:Math.round(1e6/SHFPS)});
-   en.encode(f,{keyFrame:i%SHFPS===0});f.close();avance(i/N);
-   do await new Promise(r=>setTimeout(r,0));while(!mal&&en.encodeQueueSize>3);
-   if(mal)throw mal;
-  }
-  await withTimeout(en.flush(),20000);if(mal)throw mal;mux.finalize();
-  return new Blob([mux.target.buffer],{type:'video/mp4'});
- }finally{try{en.close()}catch(e){}}
-}
-/* presentación en pantalla; al acabar queda la imagen fija. Se repite al tocarla */
+/* presentación en pantalla; al acabar queda la imagen fija. Se repite con el botón o al tocarla */
 function shPlay(cv,m){
  const c=cv.getContext('2d'),n=cv._n=(cv._n||0)+1,pinta=t=>{c.setTransform(cv.width/SHW,0,0,cv.height/SHH,0,0);shDraw(c,m,t)};
  if(calm())return pinta(1);
@@ -2593,7 +2563,7 @@ const shareTry=async o=>{try{await navigator.share(o)}catch(e){if(e&&e.name!=='A
 function shareWo(w){
  $('menu').classList.add('hide');
  const APK=window.EntrenoAndroid,txt=shareText(w),fn='nerve-'+(slug(w.name)||'entreno')+'-'+w.date,el=document.createElement('div');el.className='sheet';
- el.innerHTML=`<div role="dialog" aria-label="Compartir entrenamiento"><h4>Compartir entrenamiento</h4><div class="shprev" id="shP">Preparando el resumen…</div><button class="big" id="shV" disabled>Preparando el vídeo…</button><button class="big sec2" id="shI" disabled>Compartir imagen</button><button class="big sec2" id="shT">${navigator.share?'Compartir como texto':'Enviar texto por WhatsApp'}</button>${APK&&!navigator.share?'<p class="hint">Para mandar el vídeo o la imagen directamente, instala la última versión de Nerve.</p>':''}</div>`;
+ el.innerHTML=`<div role="dialog" aria-label="Compartir entrenamiento"><h4>Compartir entrenamiento</h4><div class="shprev" id="shP">Preparando el resumen…</div><button class="shrep" id="shR" disabled>Volver a reproducir</button><button class="big" id="shI" disabled>Compartir imagen</button><button class="big sec2" id="shT">${navigator.share?'Compartir como texto':'Enviar texto por WhatsApp'}</button>${APK&&!navigator.share?'<p class="hint">Para mandar la imagen directamente, instala la última versión de Nerve.</p>':''}</div>`;
  $('toast').classList.add('hide');document.body.appendChild(el);
  const q=s=>el.querySelector(s);
  el.onclick=ev=>{if(ev.target===el)el.remove()};
@@ -2611,10 +2581,8 @@ function shareWo(w){
   const m=shDatos(w),img=shImagen(m),cv=shLienzo(SHW/2,SHH/2);cv.setAttribute('role','img');cv.setAttribute('aria-label','Resumen del entrenamiento');cv.onclick=()=>shPlay(cv,m);
   q('#shP').replaceChildren(cv);shPlay(cv,m);
   listo(q('#shI'),'imagen',img,fn+'.png');
-  let v=null;try{v=await shVideo(m,()=>el.isConnected,k=>q('#shV').textContent='Preparando el vídeo… '+Math.round(k*100)+' %')}catch(e){console.warn('vídeo',e)}
-  if(!el.isConnected)return;
-  if(v)listo(q('#shV'),'vídeo',v,fn+'.mp4');else{q('#shV').remove();q('#shI').classList.remove('sec2')} // sin vídeo queda la imagen
- })().catch(e=>{console.warn('compartir',e);if(el.isConnected){q('#shP').textContent='No se pudo crear el resumen. Puedes compartirlo como texto.';q('#shV').remove();q('#shI').remove()}});
+  q('#shR').disabled=false;q('#shR').onclick=()=>shPlay(cv,m);
+ })().catch(e=>{console.warn('compartir',e);if(el.isConnected){q('#shP').textContent='No se pudo crear el resumen. Puedes compartirlo como texto.';q('#shR').remove();q('#shI').remove()}});
 }
 $('mShare').onclick=()=>{const w=curW();if(w)shareWo(w)};
 async function saveWorkout(){
