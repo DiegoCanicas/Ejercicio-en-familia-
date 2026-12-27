@@ -306,7 +306,10 @@ input,select{font-size:17px}
 .dbub{position:absolute;z-index:30;max-width:min(260px,calc(100vw - 24px));background:var(--cream);color:#3a0b14;border-radius:14px;padding:9px 13px;box-shadow:0 8px 24px rgba(0,0,0,.35);font-size:15px;line-height:1.3;transform-origin:50% 100%}
 .dbub small{display:block;font-size:12px;font-weight:700;color:#6b4a3f;margin-bottom:2px}
 .dbub b{display:block;font-weight:800;overflow-wrap:anywhere}
-.dbub b+b{margin-top:3px}
+.dbub button{display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:8px;width:100%;border:0;border-top:1px solid rgba(58,11,20,.15);background:none;color:inherit;font:inherit;text-align:left;padding:8px 0;cursor:pointer}
+.dbub button b{grid-column:1}.dbub button small{grid-column:1;margin:1px 0 0;font-weight:600}
+.dbub button .chev{grid-column:2;grid-row:1/3;display:grid;opacity:.7}.dbub button .chev svg{width:16px;height:16px}
+.dbub button:last-of-type{padding-bottom:2px}
 .dbub i{position:absolute;width:12px;height:12px;background:inherit;transform:rotate(45deg);margin-left:-6px;bottom:-6px}
 .dbub.dn{transform-origin:50% 0}.dbub.dn i{bottom:auto;top:-6px}
 .wd.sel b{box-shadow:0 0 0 2px var(--bg),0 0 0 4px #1e9e3a}
@@ -379,6 +382,7 @@ html.cy .month .wh small{font-family:'JetBrains Mono',monospace;letter-spacing:.
 html.cy .dbub{background:#3d0912;color:var(--cream);border:1px solid var(--gold);border-radius:2px;box-shadow:0 0 16px rgba(242,196,109,.25),0 8px 24px rgba(0,0,0,.45)}
 html.cy .dbub small{color:var(--gold);font-family:'JetBrains Mono',monospace;letter-spacing:.06em;text-transform:uppercase;font-weight:600}
 html.cy .dbub b{font-family:'Chakra Petch',sans-serif;font-weight:700}
+html.cy .dbub button{border-top-color:var(--line)}html.cy .dbub button small{color:var(--mute);text-transform:none;font-family:inherit;letter-spacing:0}html.cy .dbub button .chev{color:var(--gold)}
 html.cy .dbub i{border:solid var(--gold);border-width:0 1px 1px 0}html.cy .dbub.dn i{border-width:1px 0 0 1px}
 html.cy .wd.sel b{outline:2px solid var(--gold);outline-offset:2px}
 html.cy .wmore,html.cy .wless{font-family:'JetBrains Mono',monospace;text-transform:uppercase;letter-spacing:.08em;font-size:12px}
@@ -1553,14 +1557,18 @@ function monthCal(ws){
  const name=m1.toLocaleDateString('es-ES',{month:'long',year:'numeric'}).replace(' de ',' ');
  return `<div class="week month"><div class="mh"><button class="mn" data-mon="1" aria-label="Mes anterior">${IC.chev}</button><b class="mt">${esc(name[0].toUpperCase()+name.slice(1))}</b><button class="mn nx" data-mon="-1" aria-label="Mes siguiente"${MON?'':' disabled'}>${IC.chev}</button></div><ol>${cells}</ol><div class="wf"><span class="wn">${n?`${n} ${n===1?'día':'días'} ${MON?'ese mes':'este mes'}`:MON?'Ese mes no entrenaste':'Este mes aún no has entrenado'}</span><button class="wtg up" id="wkClose" aria-expanded="true" aria-label="Plegar a la semana">${IC.chev}</button></div></div>`;
 }
-/* bocadillo: al tocar un día verde se ven los títulos de los entrenos de ese día; cualquier otro toque lo cierra */
+/* al tocar un día verde sale un bocadillo con sus entrenos; tocando uno se abre en el historial (cualquier otro toque lo cierra) */
 addEventListener('resize',()=>closeBub());
 function closeBub(){const b=document.querySelector('.dbub');if(!b)return false;b.remove();document.querySelectorAll('.wd.sel').forEach(x=>x.classList.remove('sel'));return true}
-function showBub(cell){
- const k=cell.dataset.day,ws=workouts(cur).filter(w=>w.date===k);if(!ws.length)return;
+function dayTap(cell){
+ const ws=workouts(cur).filter(w=>w.date===cell.dataset.day);if(!ws.length)return;
+ showBub(cell,ws);
+}
+function showBub(cell,ws){
+ const k=cell.dataset.day;
  closeBub();cell.classList.add('sel');
- const b=document.createElement('div');b.className='dbub';b.setAttribute('role','status');
- b.innerHTML=`<small>${esc(longD(k))}</small>${ws.map(w=>`<b>${esc(w.name||'Entrenamiento')}</b>`).join('')}<i></i>`;
+ const b=document.createElement('div');b.className='dbub';b.setAttribute('role','dialog');b.setAttribute('aria-label','Entrenos del '+longD(k));
+ b.innerHTML=`<small>${esc(longD(k))}</small>${ws.map(w=>`<button data-bw="${esc(w.id)}"><b>${esc(w.name||'Entrenamiento')}</b><small>${esc(setsTxt(w))}${w.dur?' · '+esc(durTxt(w.dur)):''}</small><span class="chev">${IC.chev}</span></button>`).join('')}<i></i>`;
  document.body.appendChild(b);
  const r=(cell.querySelector('b')||cell).getBoundingClientRect(),bw=b.offsetWidth,bh=b.offsetHeight,vw=document.documentElement.clientWidth;
  const cx=r.left+r.width/2,left=Math.max(8,Math.min(vw-bw-8,cx-bw/2)),dn=r.top-bh-10<8;
@@ -2209,8 +2217,9 @@ document.addEventListener('focusin',ev=>{const i=ev.target;if(!(i.matches&&i.mat
 document.addEventListener('mouseup',ev=>{if(selFix&&ev.target===selFix){ev.preventDefault();selFix=null}},true);
 document.addEventListener('click',async ev=>{
  {const c=ev.target.closest('.sec.wk .wd[data-day]'),o=document.querySelector('.dbub'),same=o&&c&&c.classList.contains('sel');
-  if(o){closeBub();if(!c||same)return}
-  if(c){showBub(c);return}}
+  const bw=ev.target.closest('.dbub [data-bw]');
+  if(o){closeBub();if(bw){detailId=bw.dataset.bw;return go('detail')}if(!c||same)return}
+  if(c){dayTap(c);return}}
  if((exMenu!=null||tmMenu)&&!ev.target.closest('.exm')){exMenu=null;tmMenu=false;redraw();if(!ev.target.closest('button'))return}
  const t=ev.target.closest('button');if(!t||t.closest('.sheet')||t.closest('.top'))return;
  const D=t.dataset,d=draft();
