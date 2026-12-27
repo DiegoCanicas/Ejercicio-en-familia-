@@ -2468,18 +2468,25 @@ function shCardio(w){
    baj.length?['Bajadas',nf(baj.reduce((a,o)=>a+o.bajadas,0))]:null,alt.length?['Altura máxima',nf(Math.max(...alt))+' m']:null].filter(Boolean).slice(0,4)};
  });
 }
-/* cifras de fuerza y movilidad. Si también hay cardio, el tiempo del entreno va arriba como total y aquí salen las repeticiones */
+/* cifras de fuerza y movilidad. Con cardio en el mismo entreno, su tiempo es lo que queda del total al quitar el cardio;
+   si queda menos de medio minuto por serie, es que el cardio se apuntó sin contarlo en el reloj y no se pone */
 function shStats(w){
- const st=(w.items||[]).filter(it=>exById(it.ex).kind!=='C'),kg=kgTot(w),n=st.reduce((a,it)=>a+(it.sets||[]).length,0),r=st.reduce((a,it)=>exById(it.ex).kind==='F'?a+(it.sets||[]).reduce((b,x)=>b+num(x.reps),0):a,0);
- const mix=st.length<(w.items||[]).length;
- return [!mix&&w.dur?['Tiempo',durTxt(w.dur).trim()]:null,kg>0?['Volumen',nf(kg)+' kg']:null,['Series',nf(n)],r&&(mix||!kg)?['Repeticiones',nf(r)]:null].filter(Boolean);
+ const its=w.items||[],st=its.filter(it=>exById(it.ex).kind!=='C'),kg=kgTot(w),n=st.reduce((a,it)=>a+(it.sets||[]).length,0);
+ const mix=st.length<its.length,dur=(w.dur||0)-(mix?minSum(its.filter(it=>!st.includes(it))):0);
+ return [dur>0&&(!mix||dur>=n*30)?['Tiempo',durTxt(dur).trim()]:null,kg>0?['Volumen',nf(kg)+' kg']:null,['Series',nf(n)]].filter(Boolean);
+}
+/* grupos musculares principales del entreno, de más a menos series: «Pecho y espalda». Solo cuenta la zona principal de cada ejercicio */
+function shGrupos(w){
+ const g={};for(const it of w.items||[]){const e=exById(it.ex),k=e.kind!=='C'&&zonesOf(e)[0];if(ZN[k])g[k]=(g[k]||0)+(it.sets||[]).length}
+ const L=Object.keys(g).sort((a,b)=>g[b]-g[a]).map((k,i)=>i?ZN[k].toLowerCase():ZN[k]),v=L.length>3?[...L.slice(0,3),'más']:L;
+ return v.length>1?v.slice(0,-1).join(', ')+' y '+v[v.length-1]:v[0]||'';
 }
 const shLetra=()=>document.fonts?withTimeout(Promise.all([600,700].map(n=>document.fonts.load(n+' 40px "Chakra Petch"'))),1500).catch(()=>{}):null;
 const SHW=1080,SHH=1920,SHMS=2600; // 9:16, como una historia; lo que dura la presentación
 /* lo que se cuenta del entreno, calculado una sola vez */
 function shDatos(w){
  const p=S.people.find(x=>x.id===w.p)||{name:''};
- return {tit:w.name||(onlyC(w)&&w.items.length===1?exById(w.items[0].ex).name:'Entrenamiento'),sub:p.name+' · '+longD(w.date),rec:records(w).size,car:shCardio(w),fz:onlyC(w)?'':w.items.some(it=>exById(it.ex).kind==='F')?'Fuerza':'Movilidad',dur:w.dur?durTxt(w.dur).trim():'',st:shStats(w),z:shZones(w)};
+ return {tit:w.name||(onlyC(w)&&w.items.length===1?exById(w.items[0].ex).name:'Entrenamiento'),sub:p.name+' · '+longD(w.date),rec:records(w).size,car:shCardio(w),fz:onlyC(w)?'':shGrupos(w)||(w.items.some(it=>exById(it.ex).kind==='F')?'Fuerza':'Movilidad'),dur:w.dur&&w.dur>=minSum((w.items||[]).filter(it=>exById(it.ex).kind==='C'))?durTxt(w.dur).trim():'',st:shStats(w),z:shZones(w)};
 }
 /* dibuja el resumen en el instante t (0 a 1) de la presentación: los datos entran de arriba abajo. Con t=1 es la imagen que se comparte */
 function shDraw(c,m,t){
