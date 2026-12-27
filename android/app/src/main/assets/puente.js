@@ -73,4 +73,23 @@
     }
     return click.apply(this, arguments);
   };
+
+  // Compartir un entreno: el visor de Android no trae navigator.share; se abre el menú de compartir del móvil
+  if (A.compartir) {
+    Object.defineProperty(navigator, 'canShare', { configurable: true, value: function (o) { return !!o && (!o.files || o.files.length === 1); } });
+    Object.defineProperty(navigator, 'share', { configurable: true, value: function (o) {
+      var f = o.files && o.files[0], t = [o.text, o.url].filter(Boolean).join('\n');
+      if (!f) { A.compartir('', 'text/plain', '', t); return Promise.resolve(); }
+      return new Promise(function (res, rej) {
+        var fr = new FileReader();
+        fr.onerror = function () { rej(fr.error); };
+        fr.onload = function () {
+          var s = String(fr.result);
+          A.compartir(f.name, f.type || 'application/octet-stream', s.slice(s.indexOf(',') + 1), t);
+          res();
+        };
+        fr.readAsDataURL(f);
+      });
+    } });
+  }
 })();
