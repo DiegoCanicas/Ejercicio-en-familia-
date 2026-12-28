@@ -1496,7 +1496,7 @@ function prSets(pid,items,wid,onlyOk){
  return out;
 }
 const records=w=>prSets(w.p,w.items,w.id);
-const setText=(e,s)=>e.kind==='C'?`${s.val??0} min${num(s.km)>0?' · '+s.km+' km':''}`:e.kind==='M'?`${s.val??0} ${UNIT[e.unit]||''}`:`${s.kg||0} kg × ${s.reps||0}`;
+const setText=(e,s)=>e.kind==='C'?(num(s.val)>=60?durTxt(num(s.val)*60).trim():String(s.val??0).replace('.',',')+' min')+(num(s.km)>0?' · '+String(s.km).replace('.',',')+' km':''):e.kind==='M'?`${s.val??0} ${UNIT[e.unit]||''}`:`${s.kg||0} kg × ${s.reps||0}`;
 const startOf=w=>w.start||(w.dur&&w.ts?w.ts-w.dur*1000:w.ts);
 const hhmm=ms=>{const d=new Date(ms);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
 const whenTxt=w=>{const s=startOf(w);return longD(w.date)+(s?' · '+hhmm(s)+' h':'')};
@@ -2495,12 +2495,14 @@ function shCardio(w){
  return [...g.values()].map(({n,ex,sets})=>{
   const sum=k=>sets.reduce((a,x)=>a+num(x[k]),0),km=sum('km'),min=sum('val'),x=sets.length===1?sets[0]:{val:min,km},gps=sets.map(o=>o.gps||{});
   const m=paceTxt(ex,x).match(/^(Ritmo|Velocidad media) (.+)$/),de=k=>gps.filter(o=>o[k]!=null).map(o=>o[k]),tot=k=>de(k).reduce((a,v)=>a+v,0),mx=k=>Math.max(0,...de(k));
-  const D=[km>0?['Distancia',nf(km,2)+' km']:null,m?[m[1]==='Ritmo'?m[1]:'Velocidad',m[2].replace('min/','/')]:null,de('bajadas').length?['Bajadas',nf(tot('bajadas'))]:null],
+  const dis=km>0?['Distancia',nf(km,2)+' km']:null,rit=m?[m[1]==='Ritmo'?m[1]:'Velocidad',m[2].replace('min/','/')]:null,baj=de('bajadas').length?['Bajadas',nf(tot('bajadas'))]:null,
    vel=mx('max')?['Velocidad máx.',nf(mx('max'),1)+' km/h']:null,alt=de('alt').length?['Altura máx.',nf(Math.max(...de('alt')))+' m']:null,
-   cola=tot('cola')?['Tiempo de cola',gCorto(tot('cola'))]:null,rem=tot('remonte')?['Remontes',nf(tot('remonte'),2)+' km']:null;
-  const fin=L=>L.filter(Boolean).concat(min>0?[['Tiempo',durTxt(min*60).trim()]]:[]); // el tiempo, siempre el último
-  /* todo: cuando el deporte va solo. st: cuando comparte imagen con otras actividades (los de nieve, en dos filas) */
-  return {n,todo:fin([...D,vel,alt,cola,rem]),st:fin(GPS_SKI.has(EX_ALIAS[ex]||ex)?[...D,vel,alt,cola]:[...D,alt])};
+   cola=tot('cola')?['Tiempo de cola',gCorto(tot('cola'))]:null,rem=tot('remonte')?['Remontes',nf(tot('remonte'),2)+' km']:null,tt=l=>min>0?[l,durTxt(min*60).trim()]:null;
+  const ok=L=>L.filter(Boolean),nieve=ok([dis,baj,tt('Tiempo'),cola,vel,alt]);
+  /* todo: cuando el deporte va solo; si hay más de 4 cifras, por filas y en el orden que decidió Diego.
+     st: cuando comparte imagen con otras actividades, con el tiempo a la derecha (los de nieve, en dos filas) */
+  const filas=[[dis],[tt('Tiempo total'),baj,rit],[cola,vel],[alt,rem]].map(ok).filter(f=>f.length),sk=GPS_SKI.has(EX_ALIAS[ex]||ex),st=sk&&nieve.length>4?nieve:ok([dis,rit,baj,alt||(sk?vel:null),tt('Tiempo')]);
+  return {n,st,filas,todo:filas.flat().length>4?null:ok([dis,rit,baj,vel,alt,cola,rem,tt('Tiempo')])};
  });
 }
 /* cifras de fuerza y movilidad. Con cardio en el mismo entreno, su tiempo es lo que queda del total al quitar el cardio;
@@ -2554,11 +2556,12 @@ function shDraw(c,m,t){
  const fila=(L,y,a,px,pl,n=L.length)=>{const sw=(W-2*M+40)/n;L.forEach(([l,v],i)=>{const x=M-20+sw*((l==='Tiempo'?n-1:i)+.5),q=a+i*.04;put(l,x,y,sw-24,600,pl,22,mute,at(q,.14));put(shCount(v,at(q,.16)),x,y+px*1.12,sw-48,700,px,32,cream,at(q,.14))})};
  /* un bloque por actividad, todos iguales: nombre y cifras, separados por una raya y con el tiempo en la columna de la derecha. a0 y da: cuándo entran */
  /* con más de 4 cifras van en dos filas y el bloque es más alto (alto = cuántos bloques normales ocupa) */
- const dos=d=>d.st.length>4,alto=L=>L.reduce((a,d)=>a+(dos(d)?1.6:1),0);
- const bloques=(L,y0,h,a0,da)=>{const k=Math.min(1,h/235),nc=Math.max(3,...L.map(d=>dos(d)?Math.ceil(d.st.length/2):d.st.length));let y=y0;L.forEach((d,i)=>{const a=a0+i*da/L.length,v=at(a,.14);
+ const dos=d=>d.st.length>4,f1=d=>dos(d)?d.st.findIndex(o=>o[0]==='Tiempo')+1:d.st.length, // la primera fila acaba en el tiempo
+  alto=L=>L.reduce((a,d)=>a+(dos(d)?1.6:1),0);
+ const bloques=(L,y0,h,a0,da)=>{const k=Math.min(1,h/235),nc=Math.max(3,...L.map(d=>Math.max(f1(d),d.st.length-f1(d))));let y=y0;L.forEach((d,i)=>{const a=a0+i*da/L.length,v=at(a,.14);
   if(i){c.globalAlpha=v;c.fillStyle='rgba(246,237,217,.2)';c.fillRect(M,y,(W-2*M)*v,2);c.globalAlpha=1}
   put(d.n,W/2,y+h/2-48*k,W-2*M,700,50*k,32,gold,v);
-  const f=dos(d)?Math.ceil(d.st.length/2):d.st.length;fila(d.st.slice(0,f),y+h/2+6*k,a+.04,68*k,32*k,nc);if(dos(d))fila(d.st.slice(f),y+h/2+6*k+h*.6,a+.08,68*k,32*k,nc);
+  const f=f1(d);fila(d.st.slice(0,f),y+h/2+6*k,a+.04,68*k,32*k,nc);if(dos(d))fila(d.st.slice(f),y+h/2+6*k+h*.6,a+.08,68*k,32*k,nc);
   y+=h*(dos(d)?1.6:1)})};
  if(m.fz&&!car.length){
   /* solo fuerza: figura, cifras y la lista de ejercicios con sus series. Cuantos más ejercicios, más pequeña la figura */
@@ -2576,12 +2579,12 @@ function shDraw(c,m,t){
   bloques(B,y0,h,.46,.26);
   if(mas)put('y '+mas+' más',W/2,fin+38,W-2*M,600,36,30,mute,at(.86,.12));
  }else if(car.length===1){
-  const L=car[0].todo,h=Math.min(300,1100/(L.length||1)),y0=1010-h*L.length/2;
-  if(L.length>4){ // muchas cifras: en dos columnas; si son impares, la primera va sola y más grande
-   const s=L.length%2,R=(L.length+s)/2,hh=Math.min(300,1240/R),yy=1060-hh*R/2;
-   L.forEach(([l,v],i)=>{const g=s&&!i,q=i+s,y=yy+hh*(g?0:q>>1),x=g?W/2:q%2?W*.735:W*.265,a=.2+i*.09,w=g?W-2*M:W/2-90;
-    put(l,x,y+hh*.27,w,600,42,32,mute,at(a,.14));put(shCount(v,at(a,.2)),x,y+hh*(g?.72:.64),w,700,g?138:92,48,cream,at(a,.14))});
-  }else L.forEach(([l,v],i)=>{const y=y0+h*i,a=.2+i*.17;put(l,W/2,y+70,W-2*M,600,44,34,mute,at(a,.14));put(shCount(v,at(a,.26)),W/2,y+200,W-2*M,700,138,70,cream,at(a,.14))});
+  const L=car[0].todo,F=car[0].filas;
+  if(!L){ // muchas cifras: la distancia sola y grande, y las demás de dos en dos
+   const hh=Math.min(300,1240/F.length),yy=1060-hh*F.length/2;let n=0;
+   F.forEach((f,j)=>f.forEach(([l,v],i)=>{const g=l==='Distancia',y=yy+hh*j,x=f.length<2?W/2:i?W*.735:W*.265,a=.2+n++*.09,w=f.length<2?W-2*M:W/2-90;
+    put(l,x,y+hh*.27,w,600,42,32,mute,at(a,.14));put(shCount(v,at(a,.2)),x,y+hh*(g?.72:.64),w,700,g?138:92,48,cream,at(a,.14))}));
+  }else{const h=Math.min(300,1100/(L.length||1)),y0=1010-h*L.length/2;L.forEach(([l,v],i)=>{const y=y0+h*i,a=.2+i*.17;put(l,W/2,y+70,W-2*M,600,44,34,mute,at(a,.14));put(shCount(v,at(a,.26)),W/2,y+200,W-2*M,700,138,70,cream,at(a,.14))});}
  }else{
   /* varios deportes: cada uno con su nombre y sus cifras */
   const MX=5,ver=car.length>MX?car.slice(0,MX-1):car,u=alto(ver)+(car.length>MX?.4:0),h=Math.min(330,1250/u),y0=1065-h*u/2;
