@@ -614,6 +614,8 @@ html.cy .crow .ct i{border-radius:0}
 .gpsgo svg{width:20px;height:20px;flex:none}
 .gline{display:block;font-size:12px;line-height:1.45;color:var(--mute);font-weight:400;padding-top:3px}
 .erow .gline{flex-basis:100%;grid-column:1/-1;padding:4px 6px}
+html .glist{font-size:15px;line-height:1.6;color:var(--mute);padding-top:6px}
+.glist span{display:block}.glist b{color:var(--cream);font-weight:700;font-variant-numeric:tabular-nums}
 .gline.pace{color:var(--gold);font-weight:600}.gline:empty{display:none}
 .gps{margin:10px 16px 6px;padding:12px;background:rgba(0,0,0,.25);border:1px solid var(--line)}
 .gps.on{border-color:var(--gold)}
@@ -1778,7 +1780,7 @@ function vDetail(){
  return `<div class="paper"><div class="dh"><small>${esc(whenTxt(w))}</small><h2>${esc(w.name||'Entrenamiento')}</h2><span class="dur">${w.dur?'Duración: '+esc(durTxt(w.dur))+' · ':''}${esc(setsTxt(w))}</span><button class="b shb" id="dShare">${IC.share}Compartir</button></div>${w.note?`<div class="wnote">${esc(w.note)}</div>`:''}`+
  (w.items||[]).map((it,i)=>{const e=exById(it.ex);let n=0;return `<section class="ex"><div class="exh"><span class="ico">${thumb(e)}</span><h3>${esc(e.name)}</h3></div>${howto(e)}
  <div class="cols"><span>SERIE</span><span>${e.kind==='C'?'TIEMPO Y DISTANCIA':e.kind==='M'?'RESULTADO':'PESO Y REPS'}</span></div>
- <div>${(it.sets||[]).map((s,j)=>`<div class="set"><span class="n">${s.d?'D':++n}</span><span>${esc(setText(e,s))}${paceTxt(it.ex,s)?`<small class="gline pace">${esc(paceTxt(it.ex,s))}</small>`:''}${s.gps?`<small class="gline">${esc(gLine(s.gps))}</small>`:''}${rec.has(i+':'+j)?`<br><span class="badge">${IC.cup}Récord</span>`:''}</span></div>`).join('')}</div></section>`}).join('')+`</div>`;
+ <div>${(it.sets||[]).map((s,j)=>`<div class="set"><span class="n">${s.d?'D':++n}</span><span>${esc(setText(e,s))}${paceTxt(it.ex,s)?`<small class="gline pace">${esc(paceTxt(it.ex,s))}</small>`:''}${s.gps?gLista(s.gps):''}${rec.has(i+':'+j)?`<br><span class="badge">${IC.cup}Récord</span>`:''}</span></div>`).join('')}</div></section>`}).join('')+`</div>`;
 }
 /* anillo de progreso: series hechas de cada ejercicio */
 const ring=(dn,tot,k)=>`<span class="pring${tot&&dn===tot?' full':''}" role="img" aria-label="${dn} de ${tot} series hechas"><svg viewBox="0 0 36 36" aria-hidden="true"><circle class="bg" cx="18" cy="18" r="15" pathLength="100"/><circle class="fg" cx="18" cy="18" r="15" pathLength="100" data-pk="${esc(k)}" style="stroke-dashoffset:${tot?Math.round(100-100*dn/tot):100}"/></svg>${dn}/${tot}</span>`;
@@ -1798,7 +1800,7 @@ function vEdit(){
   (e.kind==='C'?`<div class="inp"><input inputmode="decimal" data-f="${i}:${j}:val" value="${esc(s.val??'')}" placeholder="${esc(s.pv??'')}" aria-label="Minutos"><span>min</span><input inputmode="decimal" data-f="${i}:${j}:km" value="${esc(s.km??'')}" placeholder="${esc(s.pkm??'')}" aria-label="Kilómetros (opcional)"><span>km</span></div>`
   :e.kind==='M'?`<div class="inp"><input inputmode="decimal" data-f="${i}:${j}:val" value="${esc(s.val??'')}" placeholder="${esc(s.pv??'')}" aria-label="Resultado"><span>${esc(UNIT[e.unit]||'')}</span></div>`
   :`<div class="inp"><input inputmode="decimal" data-f="${i}:${j}:kg" value="${esc(s.kg??'')}" placeholder="${esc(s.pk??0)}" aria-label="Peso en kg"><span>kg ×</span><input inputmode="numeric" data-f="${i}:${j}:reps" value="${esc(s.reps??'')}" placeholder="${esc(s.pr??'')}" aria-label="Repeticiones"></div>`)+
-  `<button class="rm" data-rmset="${i}:${j}" aria-label="Quitar serie">${IC.x}</button>`+(pBase(it.ex)!=null?`<small class="gline pace" data-pace="${i}:${j}">${esc(paceTxt(it.ex,s))}</small>`:'')+`${s.gps?`<small class="gline">${esc(gLine(s.gps))}</small>`:''}</div>`).join('')}</div>${rt?'':gpsHtml(d,it,i)}
+  `<button class="rm" data-rmset="${i}:${j}" aria-label="Quitar serie">${IC.x}</button>`+(pBase(it.ex)!=null?`<small class="gline pace" data-pace="${i}:${j}">${esc(paceTxt(it.ex,s))}</small>`:'')+`${s.gps?gLista(s.gps):''}</div>`).join('')}</div>${rt?'':gpsHtml(d,it,i)}
  <button class="addset" data-addset="${i}">+ Añadir serie</button></section>`}).join('')+
  `${d.items.length?'<p class="hint" style="padding-top:12px">Toca el número de una serie para marcarla como descendente (D).</p>':'<p class="hint" style="padding:16px">Añade el primer ejercicio.</p>'}</div>
  <button class="big sec2" id="addEx">+ Añadir ejercicio</button>
@@ -2093,7 +2095,11 @@ function gTot(s,ex,fin){
  return x;
 }
 const nf=(n,d)=>Number(n||0).toLocaleString('es-ES',{maximumFractionDigits:d??0,minimumFractionDigits:d===2?2:0,useGrouping:'always'});
-const gLine=g=>[g.bajadas!=null?g.bajadas+(g.bajadas===1?' bajada':' bajadas'):'',g.alt!=null?'altura máx. '+nf(g.alt)+' m':'',g.max?'velocidad máx. '+nf(g.max,1)+' km/h':'',g.cola?'tiempo de cola '+(g.cola<60?g.cola+' s':durTxt(g.cola).trim()):'',g.remonte?'remontes '+nf(g.remonte,2)+' km (no cuentan)':'',g.hueco?'⚠ '+g.hueco+' min sin GPS':''].filter(Boolean).join(' · ');
+const gCorto=s=>s<60?s+' s':durTxt(s).trim();
+/* datos del GPS de una serie: [nombre, valor] */
+const gDatos=g=>[g.bajadas!=null?['Bajadas',nf(g.bajadas)]:null,g.max?['Velocidad máx.',nf(g.max,1)+' km/h']:null,g.alt!=null?['Altura máx.',nf(g.alt)+' m']:null,g.cola?['Tiempo de cola',gCorto(g.cola)]:null,g.remonte?['Remontes',nf(g.remonte,2)+' km']:null,g.hueco?['Sin GPS',g.hueco+' min']:null].filter(Boolean);
+/* uno por línea y con guion, como los quiere Diego */
+const gLista=g=>`<small class="gline glist">${gDatos(g).map(([l,v])=>`<span>– ${esc(l)}: <b>${esc(v)}</b></span>`).join('')}</small>`;
 const gDraft=()=>G&&WOS[G.p]||null;
 const gItem=()=>{const d=gDraft();return d&&!d.id?(d.items||[]).find(it=>it.gps):null};
 const gMine=(d,it)=>!!(G&&d&&!d.id&&G.p===d.p&&it.gps);
@@ -2488,9 +2494,13 @@ function shCardio(w){
  for(const it of w.items||[]){const e=exById(it.ex);if(e.kind==='C'){if(!g.has(e.id))g.set(e.id,{n:e.name.replace(/ \(.*\)$/,''),ex:it.ex,sets:[]});g.get(e.id).sets.push(...it.sets||[])}}
  return [...g.values()].map(({n,ex,sets})=>{
   const sum=k=>sets.reduce((a,x)=>a+num(x[k]),0),km=sum('km'),min=sum('val'),x=sets.length===1?sets[0]:{val:min,km},gps=sets.map(o=>o.gps||{});
-  const m=paceTxt(ex,x).match(/^(Ritmo|Velocidad media) (.+)$/),baj=gps.filter(o=>o.bajadas!=null),alt=gps.filter(o=>o.alt!=null).map(o=>o.alt);
-  return {n,st:[km>0?['Distancia',nf(km,2)+' km']:null,m?[m[1]==='Ritmo'?m[1]:'Velocidad',m[2].replace('min/','/')]:null,
-   baj.length?['Bajadas',nf(baj.reduce((a,o)=>a+o.bajadas,0))]:null,alt.length?['Altura máxima',nf(Math.max(...alt))+' m']:null].filter(Boolean).slice(0,3).concat(min>0?[['Tiempo',durTxt(min*60).trim()]]:[])}; // el tiempo, siempre el último
+  const m=paceTxt(ex,x).match(/^(Ritmo|Velocidad media) (.+)$/),de=k=>gps.filter(o=>o[k]!=null).map(o=>o[k]),tot=k=>de(k).reduce((a,v)=>a+v,0),mx=k=>Math.max(0,...de(k));
+  const D=[km>0?['Distancia',nf(km,2)+' km']:null,m?[m[1]==='Ritmo'?m[1]:'Velocidad',m[2].replace('min/','/')]:null,de('bajadas').length?['Bajadas',nf(tot('bajadas'))]:null],
+   vel=mx('max')?['Velocidad máx.',nf(mx('max'),1)+' km/h']:null,alt=de('alt').length?['Altura máx.',nf(Math.max(...de('alt')))+' m']:null,
+   cola=tot('cola')?['Tiempo de cola',gCorto(tot('cola'))]:null,rem=tot('remonte')?['Remontes',nf(tot('remonte'),2)+' km']:null;
+  const fin=L=>L.filter(Boolean).concat(min>0?[['Tiempo',durTxt(min*60).trim()]]:[]); // el tiempo, siempre el último
+  /* todo: cuando el deporte va solo. st: cuando comparte imagen con otras actividades (los de nieve, en dos filas) */
+  return {n,todo:fin([...D,vel,alt,cola,rem]),st:fin(GPS_SKI.has(EX_ALIAS[ex]||ex)?[...D,vel,alt,cola]:[...D,alt])};
  });
 }
 /* cifras de fuerza y movilidad. Con cardio en el mismo entreno, su tiempo es lo que queda del total al quitar el cardio;
@@ -2543,9 +2553,13 @@ function shDraw(c,m,t){
  if(extra)put(extra,W/2,384,W-2*M,700,38,30,gold,at(.15,.16));
  const fila=(L,y,a,px,pl,n=L.length)=>{const sw=(W-2*M+40)/n;L.forEach(([l,v],i)=>{const x=M-20+sw*((l==='Tiempo'?n-1:i)+.5),q=a+i*.04;put(l,x,y,sw-24,600,pl,22,mute,at(q,.14));put(shCount(v,at(q,.16)),x,y+px*1.12,sw-48,700,px,32,cream,at(q,.14))})};
  /* un bloque por actividad, todos iguales: nombre y cifras, separados por una raya y con el tiempo en la columna de la derecha. a0 y da: cuándo entran */
- const bloques=(L,y0,h,a0,da)=>{const k=Math.min(1,h/235),nc=Math.max(3,...L.map(d=>d.st.length));L.forEach((d,i)=>{const y=y0+h*i,a=a0+i*da/L.length,v=at(a,.14);
+ /* con más de 4 cifras van en dos filas y el bloque es más alto (alto = cuántos bloques normales ocupa) */
+ const dos=d=>d.st.length>4,alto=L=>L.reduce((a,d)=>a+(dos(d)?1.6:1),0);
+ const bloques=(L,y0,h,a0,da)=>{const k=Math.min(1,h/235),nc=Math.max(3,...L.map(d=>dos(d)?Math.ceil(d.st.length/2):d.st.length));let y=y0;L.forEach((d,i)=>{const a=a0+i*da/L.length,v=at(a,.14);
   if(i){c.globalAlpha=v;c.fillStyle='rgba(246,237,217,.2)';c.fillRect(M,y,(W-2*M)*v,2);c.globalAlpha=1}
-  put(d.n,W/2,y+h/2-48*k,W-2*M,700,50*k,32,gold,v);fila(d.st,y+h/2+6*k,a+.04,68*k,32*k,nc)})};
+  put(d.n,W/2,y+h/2-48*k,W-2*M,700,50*k,32,gold,v);
+  const f=dos(d)?Math.ceil(d.st.length/2):d.st.length;fila(d.st.slice(0,f),y+h/2+6*k,a+.04,68*k,32*k,nc);if(dos(d))fila(d.st.slice(f),y+h/2+6*k+h*.6,a+.08,68*k,32*k,nc);
+  y+=h*(dos(d)?1.6:1)})};
  if(m.fz&&!car.length){
   /* solo fuerza: figura, cifras y la lista de ejercicios con sus series. Cuantos más ejercicios, más pequeña la figura */
   const MX=8,ver=ejs.length>MX?ejs.slice(0,MX-1):ejs,mas=ejs.length-ver.length,n=ver.length,h=n>6?88:n>4?100:114,k=n>6?.88:n>4?.95:1,y0=1720-h*n-(mas?52:0);
@@ -2557,18 +2571,22 @@ function shDraw(c,m,t){
   if(mas)put('y '+mas+' ejercicios más',W/2,1710,W-2*M,600,34,30,mute,at(.86,.12));
  }else if(m.fz){
   /* fuerza y cardio: la figura más pequeña y debajo la fuerza y cada deporte con el mismo tamaño */
-  const MX=4,ver=car.length>MX?car.slice(0,MX-1):car,mas=car.length-ver.length,n=ver.length+1,h=[265,230,195,168][n-2],fin=mas?1660:1735,y0=fin-h*n;
+  const MX=4,ver=car.length>MX?car.slice(0,MX-1):car,mas=car.length-ver.length,n=ver.length+1,h=[265,230,195,168][n-2],fin=mas?1660:1735,B=[{n:m.fz,st},...ver],y0=fin-h*alto(B);
   shFig(c,z,at(.2,.14),(t-.28)/.2,440,(y0-450)/SHFH);
-  bloques([{n:m.fz,st},...ver],y0,h,.46,.26);
+  bloques(B,y0,h,.46,.26);
   if(mas)put('y '+mas+' más',W/2,fin+38,W-2*M,600,36,30,mute,at(.86,.12));
  }else if(car.length===1){
-  const L=car[0].st,h=Math.min(300,1100/(L.length||1)),y0=1010-h*L.length/2;
-  L.forEach(([l,v],i)=>{const y=y0+h*i,a=.2+i*.17;put(l,W/2,y+70,W-2*M,600,44,34,mute,at(a,.14));put(shCount(v,at(a,.26)),W/2,y+200,W-2*M,700,138,70,cream,at(a,.14))});
+  const L=car[0].todo,h=Math.min(300,1100/(L.length||1)),y0=1010-h*L.length/2;
+  if(L.length>4){ // muchas cifras: en dos columnas; si son impares, la primera va sola y más grande
+   const s=L.length%2,R=(L.length+s)/2,hh=Math.min(300,1240/R),yy=1060-hh*R/2;
+   L.forEach(([l,v],i)=>{const g=s&&!i,q=i+s,y=yy+hh*(g?0:q>>1),x=g?W/2:q%2?W*.735:W*.265,a=.2+i*.09,w=g?W-2*M:W/2-90;
+    put(l,x,y+hh*.27,w,600,42,32,mute,at(a,.14));put(shCount(v,at(a,.2)),x,y+hh*(g?.72:.64),w,700,g?138:92,48,cream,at(a,.14))});
+  }else L.forEach(([l,v],i)=>{const y=y0+h*i,a=.2+i*.17;put(l,W/2,y+70,W-2*M,600,44,34,mute,at(a,.14));put(shCount(v,at(a,.26)),W/2,y+200,W-2*M,700,138,70,cream,at(a,.14))});
  }else{
   /* varios deportes: cada uno con su nombre y sus cifras */
-  const MX=5,ver=car.length>MX?car.slice(0,MX-1):car,n=ver.length+(car.length>MX?.4:0),h=Math.min(330,1250/n),y0=1065-h*n/2;
+  const MX=5,ver=car.length>MX?car.slice(0,MX-1):car,u=alto(ver)+(car.length>MX?.4:0),h=Math.min(330,1250/u),y0=1065-h*u/2;
   bloques(ver,y0,h,.2,.6);
-  if(car.length>MX)put('y '+(car.length-ver.length)+' deportes más',W/2,y0+h*ver.length+60,W-2*M,600,38,30,mute,at(.84,.12));
+  if(car.length>MX)put('y '+(car.length-ver.length)+' deportes más',W/2,y0+h*alto(ver)+60,W-2*M,600,38,30,mute,at(.84,.12));
  }
  c.save();if('letterSpacing' in c)c.letterSpacing='14px';put('NERVE',W/2+7,1800,W-2*M,700,54,54,gold,at(.88,.12));c.restore();
 }
