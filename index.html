@@ -2037,17 +2037,19 @@ function gClas(s,e){
  if(s.dir<0){if(z<=s.zx){s.zx=z;dn()}else if(z-s.zx>=GZ){gFlat(s);gEnd(s);s.dir=1;s.zs=s.zx;s.zx=z}}
  else if(z>=s.zx){s.zx=z;up()}else if(s.zx-z>=GZ){s.dir=-1;s.zs=s.zx;s.zx=z;s.sm=0;dn()}
 }
-/* Tiempo de cola (esquí y snowboard): quieto, o casi, medio minuto seguido o más. Se compara dónde se estaba al principio y al
+/* Tiempo de cola (esquí y snowboard): quieto, o casi, GCMIN segundos seguidos o más (2 minutos, lo decidió Diego). Se compara dónde se estaba al principio y al
    final de los últimos GCOLA segundos (medias, porque el GPS baila), así avanzar a pasitos en la fila también cuenta.
    Una parada más corta no suma; cuando se da por buena, cuenta desde que empezó. */
-const GCOLA=30,GQM=12,GQV=.8; // segundos seguidos, metros que se puede mover en ellos y velocidad media máxima (m/s)
+const GCMIN=120,GCOLA=30,GQM=12,GQV=.8; // segundos para que sea cola, segundos que se comparan, metros que se puede mover en ellos y velocidad media máxima (m/s)
 function gCola(s,p,sp){
  const w=s.w=s.w||[];w.push([p.t,p.lat,p.lon,sp]);
  while(w.length>1&&w[1][0]<=p.t-GCOLA*1000)w.shift();
  if(p.t-w[0][0]<GCOLA*1000)return;
  const n=Math.ceil(w.length/3),me=(q,i)=>q.reduce((a,o)=>a+o[i],0)/q.length,a=w.slice(0,n),b=w.slice(-n),v=w.filter(o=>o[3]!=null);
  if(gDist(me(a,1),me(a,2),me(b,1),me(b,2))>=GQM||(v.length&&me(v,3)>=GQV))return;
- s.cs=(s.cs||0)+(p.t-Math.max(w[0][0],s.ct||0))/1000;s.ct=p.t;
+ if(s.ct==null||w[0][0]>s.ct){s.c0=w[0][0];s.cc=0} // empieza otra parada; cc = lo ya sumado de esta
+ s.ct=p.t;const q=(p.t-s.c0)/1000;
+ if(q>=GCMIN){s.cs=(s.cs||0)+q-s.cc;s.cc=q}
 }
 /* un punto del GPS: t en ms, altura y velocidad (m/s) pueden faltar */
 function gpsAdd(s,p){
