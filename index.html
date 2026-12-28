@@ -2037,6 +2037,18 @@ function gClas(s,e){
  if(s.dir<0){if(z<=s.zx){s.zx=z;dn()}else if(z-s.zx>=GZ){gFlat(s);gEnd(s);s.dir=1;s.zs=s.zx;s.zx=z}}
  else if(z>=s.zx){s.zx=z;up()}else if(s.zx-z>=GZ){s.dir=-1;s.zs=s.zx;s.zx=z;s.sm=0;dn()}
 }
+/* Tiempo de cola (esquí y snowboard): quieto, o casi, medio minuto seguido o más. Se compara dónde se estaba al principio y al
+   final de los últimos GCOLA segundos (medias, porque el GPS baila), así avanzar a pasitos en la fila también cuenta.
+   Una parada más corta no suma; cuando se da por buena, cuenta desde que empezó. */
+const GCOLA=30,GQM=12,GQV=.8; // segundos seguidos, metros que se puede mover en ellos y velocidad media máxima (m/s)
+function gCola(s,p,sp){
+ const w=s.w=s.w||[];w.push([p.t,p.lat,p.lon,sp]);
+ while(w.length>1&&w[1][0]<=p.t-GCOLA*1000)w.shift();
+ if(p.t-w[0][0]<GCOLA*1000)return;
+ const n=Math.ceil(w.length/3),me=(q,i)=>q.reduce((a,o)=>a+o[i],0)/q.length,a=w.slice(0,n),b=w.slice(-n),v=w.filter(o=>o[3]!=null);
+ if(gDist(me(a,1),me(a,2),me(b,1),me(b,2))>=GQM||(v.length&&me(v,3)>=GQV))return;
+ s.cs=(s.cs||0)+(p.t-Math.max(w[0][0],s.ct||0))/1000;s.ct=p.t;
+}
 /* un punto del GPS: t en ms, altura y velocidad (m/s) pueden faltar */
 function gpsAdd(s,p){
  if(!(p.acc<=50)||(s.tl&&p.t<=s.tl))return false;
@@ -2048,11 +2060,13 @@ function gpsAdd(s,p){
   if(++s.an>=10)s.am=Math.max(s.am??s.az,s.az);
  }
  if(s.la==null||s.brk){ // primer punto o vuelta de una pausa: no se suma el salto
-  Object.assign(s,{la:p.lat,lo:p.lon,t:p.t,tl:p.t,brk:false,n:s.n+1,vs:[]});if(has)s.z=p.alt;return true}
+  Object.assign(s,{la:p.lat,lo:p.lon,t:p.t,tl:p.t,brk:false,n:s.n+1,vs:[],w:[]});if(has)s.z=p.alt;if(s.ski)gCola(s,p,sp);return true}
  const d=gDist(s.la,s.lo,p.lat,p.lon),dt=(p.t-s.t)/1000;
  if(d/dt>60&&(s.bad=(s.bad||0)+1)<5)return false; // salto imposible; si se repite, el malo era el de antes
  const jump=s.bad>=5;s.bad=0;s.tl=p.t;s.n++;
  if(gap>60)s.gap+=gap;
+ if(jump||gap>60)s.w=[];
+ if(s.ski)gCola(s,p,sp);
  if(jump){s.la=p.lat;s.lo=p.lon;s.t=p.t;return true}
  if(d<Math.max(8,p.acc*.7)||(sp!=null&&sp<.3&&gap<60))return true; // parado: el GPS baila unos metros
  s.la=p.lat;s.lo=p.lon;s.t=p.t;s.all+=d;
@@ -2072,12 +2086,12 @@ function gTot(s,ex,fin){
  if(ski){(o.q||[]).forEach(e=>gClas(o,e));if(fin&&o.dir<=0)gFlat(o);gEnd(o)}
  const R=Math.round,k=m=>R(m/10)/100,x={km:k(ski?o.dn.m:o.all),max:R((ski?o.dn.v:o.v)*36)/10};
  if(GPS_ALT.has(ex)&&o.am!=null)x.alt=R(o.am);
- if(ski){x.bajadas=o.dn.n;x.remonte=k(o.up.m)}
+ if(ski){x.bajadas=o.dn.n;x.remonte=k(o.up.m);x.cola=R(o.cs||0)}
  if(o.gap>60)x.hueco=R(o.gap/60);
  return x;
 }
 const nf=(n,d)=>Number(n||0).toLocaleString('es-ES',{maximumFractionDigits:d??0,minimumFractionDigits:d===2?2:0,useGrouping:'always'});
-const gLine=g=>[g.bajadas!=null?g.bajadas+(g.bajadas===1?' bajada':' bajadas'):'',g.alt!=null?'altura máx. '+nf(g.alt)+' m':'',g.max?'velocidad máx. '+nf(g.max,1)+' km/h':'',g.remonte?'remontes '+nf(g.remonte,2)+' km (no cuentan)':'',g.hueco?'⚠ '+g.hueco+' min sin GPS':''].filter(Boolean).join(' · ');
+const gLine=g=>[g.bajadas!=null?g.bajadas+(g.bajadas===1?' bajada':' bajadas'):'',g.alt!=null?'altura máx. '+nf(g.alt)+' m':'',g.max?'velocidad máx. '+nf(g.max,1)+' km/h':'',g.cola?'tiempo de cola '+(g.cola<60?g.cola+' s':durTxt(g.cola).trim()):'',g.remonte?'remontes '+nf(g.remonte,2)+' km (no cuentan)':'',g.hueco?'⚠ '+g.hueco+' min sin GPS':''].filter(Boolean).join(' · ');
 const gDraft=()=>G&&WOS[G.p]||null;
 const gItem=()=>{const d=gDraft();return d&&!d.id?(d.items||[]).find(it=>it.gps):null};
 const gMine=(d,it)=>!!(G&&d&&!d.id&&G.p===d.p&&it.gps);
@@ -2085,7 +2099,7 @@ const gMine=(d,it)=>!!(G&&d&&!d.id&&G.p===d.p&&it.gps);
 const pNow=(s,b)=>{const q=s.rc||[],a=q[0],z=q[q.length-1];return q.length>2&&z[0]-a[0]>=10000&&G.on&&Date.now()-z[0]<15000?pNum(b,(z[0]-a[0])/1000,(z[1]-a[1])/1000):''};
 function gpsVals(){
  const it=gItem(),ski=it&&GPS_SKI.has(it.ex),ex=it&&it.ex,b=pBase(ex),x=gTot(G.s,ex),c=(v,t)=>`<div><b>${v}</b><span>${t}</span></div>`;
- return c(nf(x.km,2),ski?'km de bajada':'km')+c(clock(gSecs()),'tiempo')+(ski?c(x.bajadas,x.bajadas===1?'bajada':'bajadas')+c(nf(x.remonte,2),'km de remontes (no cuentan)'):'')+(b!=null?c(pNum(b,gSecs(),x.km)||'—',(b?'ritmo medio ':'media ')+pUnit(b)):'')+(b?c(pNow(G.s,b)||'—','ritmo ahora '+pUnit(b)):'')+c(nf(x.max,1),'km/h máx.')+(GPS_ALT.has(ex)?c(x.alt!=null?nf(x.alt)+' m':'—','altura máx.'):'');
+ return c(nf(x.km,2),ski?'km de bajada':'km')+c(clock(gSecs()),'tiempo')+(ski?c(clock(x.cola),'tiempo de cola')+c(x.bajadas,x.bajadas===1?'bajada':'bajadas')+c(nf(x.remonte,2),'km de remontes (no cuentan)'):'')+(b!=null?c(pNum(b,gSecs(),x.km)||'—',(b?'ritmo medio ':'media ')+pUnit(b)):'')+(b?c(pNow(G.s,b)||'—','ritmo ahora '+pUnit(b)):'')+c(nf(x.max,1),'km/h máx.')+(GPS_ALT.has(ex)?c(x.alt!=null?nf(x.alt)+' m':'—','altura máx.'):'');
 }
 function gpsState(){
  if(!G.on)return 'En pausa';
