@@ -1380,13 +1380,13 @@ function restNotif(){try{
  navigator.serviceWorker.ready.then(r=>r.active&&r.active.postMessage({type:'rest',on,end,start,target:rest.target||0,who:p?p.name:''}));
 }catch(e){}}
 
-let S={people:[],exs:[],wos:[],logs:[],rts:[],recs:[],ags:[],cmp:[],tar:[]};
+let S={people:[],exs:[],wos:[],logs:[],rts:[],recs:[],ags:[],cmp:[],tar:[],maps:[]};
 let exMenu=null,mode='loading',db=null,cur=null,view='profiles',detailId=null,ed='wo',manage=false,adding=false,pending=null;
 const DR={wo:null,rt:null};
 let WOS={};
 try{WOS=JSON.parse(ls.get('fam-drafts')||'{}')||{};const old=JSON.parse(ls.get('fam-draft')||'null');if(old&&old.p&&!WOS[old.p])WOS[old.p]=old;DR.rt=JSON.parse(ls.get('fam-draft-rt')||'null')}catch(e){}
 const useDraft=()=>{DR.wo=WOS[cur]||null};
-const COL={people:'personas',exs:'ejercicios',wos:'entrenos',logs:'sesiones',rts:'rutinas',recs:'recetas',ags:'agenda',cmp:'compra',tar:'tareas'};
+const COL={people:'personas',exs:'ejercicios',wos:'entrenos',logs:'sesiones',rts:'rutinas',recs:'recetas',ags:'agenda',cmp:'compra',tar:'tareas',maps:'mapas'};
 const LKEY='fam-ejercicio-v1';
 function loadLocal(){try{const j=JSON.parse(ls.get(LKEY)||'{}');for(const k in COL)S[k]=j[k]||[]}catch(e){}}
 function saveLocal(){ls.set(LKEY,JSON.stringify(S))}
@@ -1774,9 +1774,16 @@ const nSets=w=>(w.items||[]).reduce((a,it)=>a+(it.sets||[]).length,0);
 const setsTxt=w=>{const n=nSets(w);return n+(n===1?' serie':' series')};
 /* series anotadas de un entreno activo: las mismas que se guardarían al terminar */
 const doneTxt=d=>{const n=nSets({items:cleanItems(d.items||[])});return n+(n===1?' serie anotada':' series anotadas')};
-/* mapa de un entreno guardado solo en este móvil (localStorage), puesto a mano una vez; no se sube con los datos de la familia */
-const mapas=()=>{try{return JSON.parse(ls.get('fam-mapas')||'{}')||{}}catch(e){return {}}};
-const mapaHtml=id=>{const m=mapas()[id];return /^data:image\/jpeg;base64,[\w+/=]+$/.test(m||'')?`<section class="ex mapa"><div class="exh"><h3>Mapa</h3></div><img src="${m}" alt="Mapa del recorrido con las bajadas"><button class="addset" id="mapaX">Quitar el mapa</button></section>`:''};
+/* mapa de un entreno: imagen puesta a mano una vez, con el mismo id que el entreno; la app no los crea sola */
+const mapaHtml=id=>{const m=S.maps.find(x=>x.id===id);return m&&/^data:image\/jpeg;base64,[\w+/=]+$/.test(m.img||'')?`<section class="ex mapa"><div class="exh"><h3>Mapa</h3></div><img src="${m.img}" alt="Mapa del recorrido con las bajadas"><button class="addset" id="mapaX">Quitar el mapa</button></section>`:''};
+/* «Añadir el mapa»: solo para la última actividad grabada antes de que Diego pidiera rescatarla (29-12-2026), si su recorrido sigue en este Android */
+const MAPA_HASTA='2026-12-29';
+function mapaBtn(w){
+ if(w.date>MAPA_HASTA||S.maps.some(x=>x.id===w.id)||!(GA&&GA.gpsPuntos)||!(w.items||[]).some(it=>GPS_SKI.has(it.ex)))return '';
+ const t=+String(GA.gpsPuntos(0)||'').split(',')[0],d=new Date(t);
+ if(!t||[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')!==w.date)return '';
+ return `<button class="addset" id="mapaA">Añadir el mapa</button>`;
+}
 function vDetail(){
  const w=workouts(cur).find(x=>x.id===detailId);
  if(!w)return `<p class="empty" style="padding:24px 16px">Este entrenamiento ya no existe.</p>`;
@@ -1784,7 +1791,7 @@ function vDetail(){
  return `<div class="paper"><div class="dh"><small>${esc(whenTxt(w))}</small><h2>${esc(w.name||'Entrenamiento')}</h2><span class="dur">${w.dur?'Duración: '+esc(durTxt(w.dur))+' · ':''}${esc(setsTxt(w))}</span><button class="b shb" id="dShare">${IC.share}Compartir</button></div>${w.note?`<div class="wnote">${esc(w.note)}</div>`:''}`+
  (w.items||[]).map((it,i)=>{const e=exById(it.ex);let n=0;return `<section class="ex"><div class="exh"><span class="ico">${thumb(e)}</span><h3>${esc(e.name)}</h3></div>${howto(e)}
  <div class="cols"><span>SERIE</span><span>${e.kind==='C'?'TIEMPO Y DISTANCIA':e.kind==='M'?'RESULTADO':'PESO Y REPS'}</span></div>
- <div>${(it.sets||[]).map((s,j)=>`<div class="set"><span class="n">${s.d?'D':++n}</span><span>${esc(setText(e,s))}${paceTxt(it.ex,s)?`<small class="gline pace">${esc(paceTxt(it.ex,s))}</small>`:''}${s.gps?gLista(s.gps):''}${rec.has(i+':'+j)?`<br><span class="badge">${IC.cup}Récord</span>`:''}</span></div>`).join('')}</div></section>`}).join('')+mapaHtml(w.id)+`</div>`;
+ <div>${(it.sets||[]).map((s,j)=>`<div class="set"><span class="n">${s.d?'D':++n}</span><span>${esc(setText(e,s))}${paceTxt(it.ex,s)?`<small class="gline pace">${esc(paceTxt(it.ex,s))}</small>`:''}${s.gps?gLista(s.gps):''}${rec.has(i+':'+j)?`<br><span class="badge">${IC.cup}Récord</span>`:''}</span></div>`).join('')}</div></section>`}).join('')+mapaHtml(w.id)+mapaBtn(w)+`</div>`;
 }
 /* anillo de progreso: series hechas de cada ejercicio */
 const ring=(dn,tot,k)=>`<span class="pring${tot&&dn===tot?' full':''}" role="img" aria-label="${dn} de ${tot} series hechas"><svg viewBox="0 0 36 36" aria-hidden="true"><circle class="bg" cx="18" cy="18" r="15" pathLength="100"/><circle class="fg" cx="18" cy="18" r="15" pathLength="100" data-pk="${esc(k)}" style="stroke-dashoffset:${tot?Math.round(100-100*dn/tot):100}"/></svg>${dn}/${tot}</span>`;
@@ -2261,7 +2268,8 @@ document.addEventListener('click',async ev=>{
  if(t.id==='wkClose'||t.id==='wkClose2'){MON=null;return redraw()}
  if(D.mon){MON=Math.max(0,MON+ +D.mon);return redraw()}
  if(t.id==='dShare'){const w=curW();if(w)shareWo(w);return}
- if(t.id==='mapaX'){const id=detailId;askYesNo('¿Quitar el mapa?','Se borrará de este móvil. El entreno no cambia.','Sí, quitar','No, dejarlo').then(y=>{if(!y)return;const m=mapas();delete m[id];ls.set('fam-mapas',JSON.stringify(m));redraw()});return}
+ if(t.id==='mapaA'){saveNav();location.href='mapa.html?e='+encodeURIComponent(detailId);return}
+ if(t.id==='mapaX'){const id=detailId;askYesNo('¿Quitar el mapa?','Se borrará para toda la familia. El entreno no cambia.','Sí, quitar','No, dejarlo').then(async y=>{if(!y)return;try{await del('maps',id)}catch(e){toast('No se pudo quitar')}});return}
  if(t.id==='goRec'){recFind='';return go('recs')}
  if(t.id==='goAg'){AGW=0;AGD=null;return go('agenda')}
  if(D.agw!=null){AGW=+D.agw?AGW+ +D.agw:0;const y=scrollY;render();window.scrollTo(0,y);const g=document.querySelector('.aggrid');if(g&&+D.agw)fx(g,[{opacity:.3,transform:`translateX(${+D.agw*24}px)`},{opacity:1,transform:'none'}],{duration:200,easing:'ease-out'});return}
@@ -2471,7 +2479,7 @@ $('mDel').onclick=async()=>{
  const w=curW();if(!w)return;go('hub');
  try{
   if(w.legacy){const logs=S.logs.filter(l=>w.legacy.includes(l.id));for(const l of logs)await del('logs',l.id);toast('Entrenamiento borrado',async()=>{for(const l of logs)await put('logs',l)})}
-  else{const copy=S.wos.find(x=>x.id===w.id);await del('wos',w.id);toast('Entrenamiento borrado',()=>put('wos',copy))}
+  else{const copy=S.wos.find(x=>x.id===w.id);const mp=S.maps.find(x=>x.id===w.id);await del('wos',w.id);if(mp)await del('maps',w.id);toast('Entrenamiento borrado',async()=>{await put('wos',copy);if(mp)await put('maps',mp)})}
  }catch(e){toast('No se pudo borrar')}
 };
 /* ---------- compartir un entreno ----------

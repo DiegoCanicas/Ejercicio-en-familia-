@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>Mapa de la última actividad</title>
+<!-- Se abre desde «Añadir el mapa» en un entreno de nieve: lee el último recorrido guardado en este móvil y lo dibuja. No borra ni envía nada; solo si se pide, deja la imagen del mapa para que Nerve la guarde con el entreno. -->
+<style>
+*{box-sizing:border-box}body{margin:0;background:#3d0912;color:#fbf1dc;font:17px/1.45 system-ui,sans-serif;padding:20px 14px 48px}
+#view{max-width:720px;margin:0 auto}h1{font-size:24px;line-height:1.15;margin:0 0 6px}p{margin:0 0 12px}.av{background:#6b1424;border-left:4px solid #e0a100;padding:10px 12px;border-radius:6px}
+canvas{width:100%;display:block;border-radius:10px;background:#eee;margin:12px 0}
+.bt{display:grid;gap:10px;margin:0 0 20px}button{font:inherit;min-height:50px;border-radius:10px;border:1px solid #e0a100;background:none;color:inherit;padding:8px 12px;cursor:pointer}
+button.p small{color:#23050a}a{color:#f0c65a;display:inline-block;padding:10px 0}button.p{background:#e0a100;color:#23050a;font-weight:700}button:focus-visible{outline:3px solid #fff}
+h2{font-size:19px;margin:8px 0 4px}small{color:#e9cfb0;font-size:15px}
+.r{display:grid;grid-template-columns:34px 1fr;gap:10px;align-items:center;width:100%;text-align:left;border:0;border-top:1px solid #7a2a38;border-radius:0}
+.r[aria-pressed=true]{background:#6b1424}.r i{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:#fff;font:700 15px system-ui}.r b{display:block}
+</style></head><body><div id="view"><p><a href="./" id="vol">← Volver al entreno</a></p><h1>Mapa de la última actividad</h1><p id="msg">Leyendo el recorrido guardado en el móvil…</p><div id="out"></div></div>
+<script>
+const IOS=false,clone=o=>JSON.parse(JSON.stringify(o)),EX_ALIAS={};
+/* ---- cálculo de la app, copiado tal cual ---- */
+let CLAS;
+const GPS_SKI=new Set(['esqui','snowboard']); // los remontes no cuentan como kilómetros
+const GPS_ALT=new Set(['esqui','snowboard','esqui-de-fondo','senderismo','trail-running','bicicleta-de-montana','ciclismo','orientacion']); // se apunta la altura máxima (lista de Diego)
+/* ritmo: se calcula con los minutos y los km de la serie, los ponga el GPS o se escriban a mano.
+   Número = metros a los que se refiere (min/km, min/500 m); 0 = velocidad media en km/h */
+
+
+
+
+
+
+
+
+
+const gDist=(a,b,c,d)=>{const q=Math.PI/180,x=(d-b)*q*Math.cos((a+c)/2*q),y=(c-a)*q;return Math.hypot(x,y)*6371008.8};
+const gNew=ex=>({ski:GPS_SKI.has(ex),n:0,all:0,v:0,gap:0,dir:0,dn:{m:0,z:0,n:0,v:0},up:{m:0,z:0},pie:0,q:[]});
+/* Android da la altura sobre el elipsoide (en España, unos 50 m más que sobre el mar) y el iPhone ya la da sobre el mar.
+   Diferencia en metros + 128 cada 5 grados, desde 90 N 180 O (modelo EGM96); entre puntos se interpola: error de unos pocos metros. */
+const GEOIDE=atob('jo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6OiImJioqKioqLi4uMjY2Ojo+QkJGSk5SVlpaVlZaYmJmampmZmZmZmZiYl5WUk5KRkI+Ojo2NjIyMi4uKiYmIh4mJh4eGhoeHhISDgoGAgH9+fn1+f4OEgoOIi4iPjYeLkpicn6KlpKGgn6CioqOjoZ6bmJaSkI2LiYeEhIKBgoKCgoB/f4B/f4CCg4KBgYKCgoKDgH57fHx5d3x2dHVzcnV5fIKGjpKSk5mgo6Wpra6srq6trKypqJ+alZGMiISCgX17enl5eXd3d3p7fH5+f4CBgYGCgoOCg4CBgH+Af359fHh1cW5nZGRmZmpueIOKl5yep662ubq8u7izsa2qpp6YlI+Lh4N/fXl3dnNyc3Jxc3d1d3Z6fX+AgoKDhISEhYWEh4mKi4yLiIJ1cGpkXlhYW11gZ3N+kJqhsKy4u8DDwry1s6yooJmSkpGNiIaAf3ZybmxraWdoam1ub3B8gISJh4iKi4mGgIaJjI+PjYyKh4B5cGhhXFZQUVNWYml4hZGdqbG4wL+9vLe2sK2onZOSkJCLioaAfHFrZmFgXl9eYWRmb3qBhYyOkJCOjYl+f4WJkJGKi4aAeXl2cW1nY19YU1JUW2ZweI2Zp7K8vL29urq3rqmoopuYk5CLhoJ6dmxmX1xbWlpYXmJud4CJj5CQk5WWgYV+en+FiYeFgHt0b25vcHJvbWhiXVhYXGZpc4iYoK22vr++ubq1ra+wraigm5CLgHRvbWNfWlNVVlJWWGJte4mPlZaTlJiGhYOBent9fXx4c25oZWZlbXJ5cWllXl1bYGZqcX6RnKezvcG9ubOtr7Onrqyln5aNgXVsY1tWUVhBRUtPVGBxgIuXnZyajoyFfX15c3R1dXNwa2ZhXVteaW1ub2dgX15eXl1eZXGBkKCuu7q0sLG2s62urqKop6KdlHBxZFxXXUg+PUVJU2N1g5GXnqaRkYZ+eHV0dnRzc3FvamVfWlhXXmJoamRgZGFgVVNZYWl4iZuprKuprqussqWlopeUh5OUhoZ3b2pgZGddWFZYWWBwhJSepKKXj4V+d3R2eXl7end0cGtkXlhVVl1iaGljZWNgUkxTV19ugZCZnp6ip6uuo5qcnpqVkJGKfG56cWVZUl1kXlpgVmh1h5eepKqek4uDfHl5fYCHhIN+dW9nX1dSUVVda3BgZWVkVUxNT1dmeIGJkpafoqaem6OhmZaPjYyKfmVfYFZSTERCSk1ZYGt8j5yhpa6mnJOKg398hIWJiYiMeXFpYVlTUFVea3ltdXFtZVFBUVVfbnaCkZeZop6bn5ublI6OioaCdmFcVUlDPTxBRE1bZHOFlaGmqrGvqZyWjomFiYiIioWBfHZvZlxWU1dga3V2goN6bmJYSU9aZm97iJSXn56clpWUjoqJhIB8eGteSj0vLSktQE5ea32SqaqwsrS3rKOdl5CMjYqMj4qGgXx1a2NcWVtjbHR7gYqBe3VkVlNVYHB5g4uRnqGcl5eWjYJ/e3x2bGBNRjQlHyAoQVJnd4ugtMG7vL23ramjnJmTkI+MjpCOiYN8c2xmYmJmbXN5f4aNl353bV5cYW58h4yRlJualJWUiXh2dXNrXk9KQjMiGxYmRFZzg5esvsDGxMK/t7StopyWlZKPj5CQjYiBeXNtaWlsbnJ1fIGOlI5+c2dmaW14goqNk5OTkZCJf29tdnBlVU9MQTUnHBknQV55jqK2urPNyMjFv7uxqaCZmJORkY6MioaBe3ZycHBycnJydn6Rj5SGeGxoZ3R5e3+Hj5KRkYmGgnZwcW1iVlVXSj4yJiMtQFZtjZyrtri3xMzG0sC7r6efo5uVj4uHhX99end2dXZ4d3R1d3x/m5uSg3ZtcHR0dnqEio2Ni4qNkYZ7c3FlX2BeWk1DNzQ5P1Flen6LpKG0v8XHzse/urOpsaqajomGgX15dnZ3eXx9e3l5en2Hnq+akH53c3V1eXqAh4uNjY6Qlo2EeHRsZnFqaGFXTEdDRk9YZHJ/j6CnsLbBv7/Au8G6srSaj4mEf3p3dXV3en1+fXx9f4GIkKKqlIR4eXl4enp/h4yNkJOXmpaNh3x2enV1dnRrYFhRUFBSXWZ0hI6Yoa63ube5u8C9spyZjoiCfXl1c3V2eXt7fX6AgoSIkaSdlYaEenV5e3+Eio2QlJqYoJyYlYuDiIGBgIB7cmhgWlVWWl5ud3yDjZqirquwsLW0sJ+XjoaBf3p3dHN1dnd4enx+gYOIj6WYkouDeXeAg4aKjo+RlZeaoKKgnpSOk46Pj4qGgHduZ2BaWVhjaW5ygI2WoJ2hpKytnJmRioWAfHh2dXV1dHV2eHp8foGHjZ6UkY2Aenl9h4yRk5GSkpSYmaCamp2aoZ+elpWPioR6cWhgWFldXV9kdYGKlI+TmqCmlY2Gg4F+eXZ0c3N0c3R2d3l9f4GHipePjoV9enl+ho6VmJeUkZSZnJ2ioaGmq6ijnZqXko2GfnRrZF9eXmFla3F+foKFjJONg4B6d3h4dHNxcXJ0dXZ2d3l8f4OHjZGMiYB9fXt+h4+WmpqYlZaanKChoqyurq2qpKCfm5WPiH93b2llZWVobG9xdHd5fYiGb21tbm5ucG9vbnB0dnZ1dnd5fYCFjYuLjIiCg4OGi5CUmZubmZmZnqGjpqmtra2rpqiooZuUjYZ+d3FsaWhqbG1vb29ydHZ0Xl5gYmVnaWpsbm5xc3Nzc3V2en2Cg42MkY+PkJCViI+Ulpibm5qYm6Cio6esrKmnpaOjoZmTjYeAenRuamdnaGlramlmZWJfUlNVWFteYGFiY2VnaGlpbG9ydXl8gomRlJSUkJaXmIqVk5GPj5GUmJmbnaCioqGhoZ+dm5mRiYN9eHJsZ2RhX19hYmFdWFRRTE1NTk9RUlVWV1pdYGJkZ2lscXV6gIaPkpONjo6NjIqJiYmLjpGRlJOTlZianJ6enJuYlJCNh4N/d29sY19dWVRTUlRUUU5MQkBBQkNER0lMUVRYW11fYWZna3R2fISNhYGAgoOCgYKChImLjo+OkZCVlZWVm5ubmpyRkZCNiIN6c25oY2BbVlRNSUhIR0VFQkFBQUBBQkpQVFZaXF1iZWdqbW9xdHp3dnZ3eXx9fn9/hIqLiYuNj5CRkJCPkJCPjY2JiIeGgnt1b2dhXFlVUE1JRkZIRkVFS0tLS0xLTU5QUlZXWVpbX2RnampnaWpra2psb25vb3FzdHZ3eXt9f4GDhIKEhYaIiIWFhoSBfnhybWhiXllXU09OTk1KTE1NW1hZV1ZWVVdYWlpbXl5eYmNlZmNiZGdqZ2dnZ21vbW5vcHBwcXBwcnJzdXZ3dnZ2dnZ1dHJwbmxqaGZjYF5dXFxbXFtcXFpdYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJi');
+function geoide(la,lo){
+ const y=(90-la)/5,x=((lo+180)%360+360)%360/5,i=Math.min(35,Math.floor(y)),j=Math.floor(x),v=y-i,u=x-j,q=(a,b)=>GEOIDE.charCodeAt(a*72+b%72)-128;
+ return (q(i,j)*(1-u)+q(i,j+1)*u)*(1-v)+(q(i+1,j)*(1-u)+q(i+1,j+1)*u)*v;
+}
+const GZ=15; // metros de altura que tiene que cambiar para dar por hecho que se sube o se baja
+/* Esquí: ¿bajada o remonte? Se combinan altura y velocidad.
+   1. Un remonte va a velocidad casi constante y en línea recta. Si eso dura más de minuto y medio es un remonte,
+      suba, vaya llano o baje (sillas con un tramo de bajada, bajar en telecabina).
+   2. Lo demás se decide por la altura (GZ metros): lo que baja es bajada; lo que sube deprisa, remonte, y lo que sube
+      despacio (andando, remando) no cuenta en ningún lado. Los llanos esquiando van con la bajada.
+   Los pasos esperan en una cola (GQ) hasta saber si eran de un remonte. */
+const GQ=150,GW=40,GLARGO=90,GPIE=1.8; // segundos de cola, de ventana y de remonte seguro; m/s por debajo de los que se va a pie
+/* paso: t (s), d metros, v m/s, z altura, x/y metros, m velocidad fiable para la máxima */
+function gStep(s,e){
+ const q=s.q=s.q||[];q.push(e);
+ const w=q.filter(o=>o.t>e.t-GW),n=w.length;let rem=false;
+ if(n>=8&&e.t-w[0].t>=GW*.6){
+  const m=w.reduce((a,o)=>a+o.v,0)/n,sd=Math.sqrt(w.reduce((a,o)=>a+(o.v-m)**2,0)/n),len=w.slice(1).reduce((a,o)=>a+o.d,0);
+  rem=m>=GPIE&&m<=12&&sd<m*.1&&Math.hypot(e.x-w[0].x,e.y-w[0].y)>len*.93;
+ }
+ if(rem){if(s.r0==null)s.r0=w[0].t;s.r1=e.t}
+ else if(s.r0!=null&&e.t-s.r1>10)s.r0=null;
+ if(rem&&e.t-s.r0>=GLARGO)for(const o of q)if(o.t>=s.r0)o.l=1;
+ while(q.length&&q[0].t<e.t-GQ)CLAS(q.shift());
+}
+const gDown=(s,d)=>{s.dn.m+=d;s.sm=(s.sm||0)+d};
+/* lo que quedaba por decidir al empezar a subir: esquiando en llano es bajada; despacio, a pie */
+function gFlat(s){gDown(s,s.pm||0);s.dn.v=Math.max(s.dn.v,s.pv||0);s.pie=(s.pie||0)+(s.pp||0);s.pm=s.pp=s.pv=0}
+function gEnd(s){if(s.dir<0&&Math.abs(s.zs-s.zx)>=GZ&&s.sm>=100)s.dn.n++;s.sm=0}
+function gClas(s,e){
+ if(e.l){ // remonte seguro
+  if(s.dir<0){gFlat(s);gEnd(s)}else{s.pie=(s.pie||0)+(s.pp||0);if(s.dir)s.up.m+=s.pm||0;else gDown(s,s.pm||0);s.pm=s.pp=s.pv=s.sm=0}
+  s.dir=1;s.zx=s.zs=e.z;s.up.m+=e.d;return}
+ if(e.v<GPIE)s.pp=(s.pp||0)+e.d;else{s.pm=(s.pm||0)+e.d;s.pv=Math.max(s.pv||0,e.m||0)}
+ const z=e.z,dn=()=>{gDown(s,(s.pm||0)+(s.pp||0));s.dn.v=Math.max(s.dn.v,s.pv||0);s.pm=s.pp=s.pv=0},up=()=>{s.up.m+=s.pm||0;s.pie=(s.pie||0)+(s.pp||0);s.pm=s.pp=s.pv=0};
+ if(!s.dir){s.hi=Math.max(s.hi??z,z);s.lw=Math.min(s.lw??z,z);
+  if(z<=s.hi-GZ){s.dir=-1;s.zs=s.hi;s.zx=z;dn()}else if(z>=s.lw+GZ){s.dir=1;s.zs=s.lw;s.zx=z;up()}return}
+ if(s.dir<0){if(z<=s.zx){s.zx=z;dn()}else if(z-s.zx>=GZ){gFlat(s);gEnd(s);s.dir=1;s.zs=s.zx;s.zx=z}}
+ else if(z>=s.zx){s.zx=z;up()}else if(s.zx-z>=GZ){s.dir=-1;s.zs=s.zx;s.zx=z;s.sm=0;dn()}
+}
+/* Tiempo de cola (esquí y snowboard): quieto, o casi, GCMIN segundos seguidos o más (2 minutos, lo decidió Diego). Se compara dónde se estaba al principio y al
+   final de los últimos GCOLA segundos (medias, porque el GPS baila), así avanzar a pasitos en la fila también cuenta.
+   Una parada más corta no suma; cuando se da por buena, cuenta desde que empezó. */
+const GCMIN=120,GCOLA=30,GQM=12,GQV=.8; // segundos para que sea cola, segundos que se comparan, metros que se puede mover en ellos y velocidad media máxima (m/s)
+function gCola(s,p,sp){
+ const w=s.w=s.w||[];w.push([p.t,p.lat,p.lon,sp]);
+ while(w.length>1&&w[1][0]<=p.t-GCOLA*1000)w.shift();
+ if(p.t-w[0][0]<GCOLA*1000)return;
+ const n=Math.ceil(w.length/3),me=(q,i)=>q.reduce((a,o)=>a+o[i],0)/q.length,a=w.slice(0,n),b=w.slice(-n),v=w.filter(o=>o[3]!=null);
+ if(gDist(me(a,1),me(a,2),me(b,1),me(b,2))>=GQM||(v.length&&me(v,3)>=GQV))return;
+ if(s.ct==null||w[0][0]>s.ct){s.c0=w[0][0];s.cc=0} // empieza otra parada; cc = lo ya sumado de esta
+ s.ct=p.t;const q=(p.t-s.c0)/1000;
+ if(q>=GCMIN){s.cs=(s.cs||0)+q-s.cc;s.cc=q}
+}
+/* un punto del GPS: t en ms, altura y velocidad (m/s) pueden faltar */
+function gpsAdd(s,p){
+ if(!(p.acc<=50)||(s.tl&&p.t<=s.tl))return false;
+ const gap=s.tl?(p.t-s.tl)/1000:0;
+ const sp=p.spd!=null&&p.spd>=0?p.spd:null,has=p.alt!=null&&isFinite(p.alt);
+ if(has&&p.acc<=30){ // altura máxima: media de los últimos segundos, para que un pico falso no la suba
+  const a=p.alt-(IOS?0:geoide(p.lat,p.lon));
+  if(s.az==null||gap>60||s.brk){s.az=a;s.an=0}else s.az+=(a-s.az)*(1-Math.exp(-gap/15));
+  if(++s.an>=10)s.am=Math.max(s.am??s.az,s.az);
+ }
+ if(s.la==null||s.brk){ // primer punto o vuelta de una pausa: no se suma el salto
+  Object.assign(s,{la:p.lat,lo:p.lon,t:p.t,tl:p.t,brk:false,n:s.n+1,vs:[],w:[]});if(has)s.z=p.alt;if(s.ski)gCola(s,p,sp);return true}
+ const d=gDist(s.la,s.lo,p.lat,p.lon),dt=(p.t-s.t)/1000;
+ if(d/dt>60&&(s.bad=(s.bad||0)+1)<5)return false; // salto imposible; si se repite, el malo era el de antes
+ const jump=s.bad>=5;s.bad=0;s.tl=p.t;s.n++;
+ if(gap>60)s.gap+=gap;
+ if(jump||gap>60)s.w=[];
+ if(s.ski)gCola(s,p,sp);
+ if(jump){s.la=p.lat;s.lo=p.lon;s.t=p.t;return true}
+ if(d<Math.max(8,p.acc*.7)||(sp!=null&&sp<.3&&gap<60))return true; // parado: el GPS baila unos metros
+ s.la=p.lat;s.lo=p.lon;s.t=p.t;s.all+=d;
+ if(gap>60)s.rc=[];s.rc=[...(s.rc||[]).filter(o=>o[0]>p.t-30000),[p.t,Math.round(s.all)]]; // últimos 30 s, para el ritmo de ahora
+ if(gap<=60&&p.acc<=20){s.vs=[...(s.vs||[]),sp!=null?sp:d/dt].slice(-3);if(s.vs.length===3){const v=[...s.vs].sort((a,b)=>a-b)[1];s.v=Math.max(s.v,v)}}
+ if(!s.ski)return true;
+ if(has)s.z=s.z==null||gap>60?p.alt:s.z+(p.alt-s.z)*(1-Math.exp(-dt/10));
+ if(s.z==null){s.dn.m+=d;return true} // sin altura no se puede separar
+ const q=Math.PI/180;if(s.x0==null){s.x0=p.lon;s.y0=p.lat}
+ const R=x=>Math.round(x*100)/100,m=gap<=60&&s.vs.length===3?[...s.vs].sort((a,b)=>a-b)[1]:0;
+ gStep(s,{t:R(p.t/1000),d:R(d),v:R(sp!=null&&gap<=60?sp:d/dt),z:R(s.z),x:R((p.lon-s.x0)*q*6371008.8*Math.cos(s.y0*q)),y:R((p.lat-s.y0)*q*6371008.8),m:R(m)});
+ return true;
+}
+/* totales hasta ahora; al terminar (fin) se reparte también lo que aún estaba por decidir */
+function gTot(s,ex,fin){
+ const ski=GPS_SKI.has(ex),o=clone(s);
+ if(ski){(o.q||[]).forEach(e=>gClas(o,e));if(fin&&o.dir<=0)gFlat(o);gEnd(o)}
+ const R=Math.round,k=m=>R(m/10)/100,x={km:k(ski?o.dn.m:o.all),max:R((ski?o.dn.v:o.v)*36)/10};
+ if(GPS_ALT.has(ex)&&o.am!=null)x.alt=R(o.am);
+ if(ski){x.bajadas=o.dn.n;x.remonte=k(o.up.m);x.cola=R(o.cs||0)}
+ if(o.gap>60)x.hueco=R(o.gap/60);
+ return x;
+}
+
+/* ---- hasta aquí ---- */
+const $=i=>document.getElementById(i),A=window.EntrenoAndroid,nf=(n,d=0)=>n.toLocaleString('es-ES',{minimumFractionDigits:d,maximumFractionDigits:d,useGrouping:'always'});
+const hora=t=>new Date(t).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'}),dur=ms=>{const m=Math.round(ms/6e4);return m<60?m+' min':Math.floor(m/60)+' h '+m%60+' min'};
+const COL=['#c2185b','#1565c0','#d84300','#6a1b9a','#00796b','#b71c1c','#283593','#8d5a00','#ad1457','#2e7d32'];
+let runs=[],lifts=[],otros=[],huecos=[],crudo=[],sel=null,tiles=null,box=null;
+function leer(){let off=0,txt='';for(let n=0;n<5000;n++){const t=A.gpsPuntos(off);if(!t)break;off+=t.length;txt+=t}
+ return txt.split('\n').filter(Boolean).map(l=>{const [t,la,lo,al,ac,sp]=l.split(',');return{t:+t,lat:+la,lon:+lo,alt:al===''?null:+al,acc:+ac,spd:sp===''?null:+sp}}).filter(p=>isFinite(p.t)&&isFinite(p.lat)&&isFinite(p.lon))}
+/* repite el cálculo de la app apuntando qué trozo es de bajada y cuál de remonte */
+function calcular(P){
+ const s=gNew('snowboard');let pend=[],run=null,up=null,ant=null;
+ const seg=e=>{const q=Math.PI/180,p={t:e.t*1000,z:e.z,m:e.m,d:e.d,lon:s.x0+e.x/(q*6371008.8*Math.cos(s.y0*q)),lat:s.y0+e.y/(q*6371008.8)};const g={a:ant&&p.t-ant.t<=60000?ant:null,b:p};ant=p;return g};
+ const baja=()=>{if(pend.length){(run=run||[]).push(...pend);up=null;pend=[]}},cerrar=ok=>{if(run){(ok?runs:otros).push(run);run=null}},sube=()=>{if(pend.length){if(!up)lifts.push(up=[]);up.push(...pend);pend=[]}};
+ const clas=e=>{const n=s.dn.n,dm=s.dn.m,um=s.up.m+(s.pie||0),g=seg(e);
+  if(!e.l)pend.push(g);
+  gClas(s,e);
+  if(s.dn.m>dm)baja();else if(e.l||s.up.m+(s.pie||0)>um){if(pend.length&&!(e.l&&!pend.length))sube()}
+  if(s.dn.n>n)cerrar(true);else if(s.dir>0)cerrar(false);
+  if(e.l){pend.push(g);sube()}
+ };
+ CLAS=clas;let prev=null;
+ for(const p of P){if(!(p.acc<=50))continue;if(prev&&p.t-prev.t>60000){huecos.push([prev.t,p.t]);s.brk=true}gpsAdd(s,p);prev=p}
+ (s.q||[]).splice(0).forEach(clas);
+ const n=s.dn.n;if(s.dir<=0){gFlat(s);baja()}else sube();gEnd(s);cerrar(s.dn.n>n);
+ return s}
+const datos=r=>{const z=r.map(g=>g.b.z),km=r.reduce((a,g)=>a+g.b.d,0)/1000;return{km,v:Math.max(...r.map(g=>g.b.m))*3.6,z:Math.max(...z)-Math.min(...z),t0:(r[0].a||r[0].b).t,t1:r[r.length-1].b.t}};
+/* ---- mapa ---- */
+const mx=(lo,z)=>(lo+180)/360*256*2**z,my=(la,z)=>{const s=Math.sin(la*Math.PI/180);return(.5-Math.log((1+s)/(1-s))/(4*Math.PI))*256*2**z};
+const W=1440,TOP=190,PIE=50;let H=1800;
+function encuadre(){const ps=[...runs,...lifts,...otros].flat().map(g=>g.b);const xs=ps.map(p=>mx(p.lon,0)),ys=ps.map(p=>my(p.lat,0));
+ const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),w=Math.max(x1-x0,1e-5),h=Math.max(y1-y0,1e-5),mg=110;
+ const mh=Math.max(1000,Math.min(2000,(W-2*mg)*h/w+2*mg));H=TOP+Math.round(mh)+PIE;
+ const k=Math.min((W-2*mg)/w,(mh-2*mg)/h),z=Math.max(1,Math.min(17,Math.floor(Math.log2(k)-.3)));
+ box={k,z,ox:(x0+x1)/2-W/2/k,oy:(y0+y1)/2-mh/2/k,mh}}
+const XY=p=>[(mx(p.lon,0)-box.ox)*box.k,(my(p.lat,0)-box.oy)*box.k+TOP];
+const img=u=>new Promise(r=>{const i=new Image();i.crossOrigin='anonymous';const t=setTimeout(()=>r(null),15000);i.onload=()=>{clearTimeout(t);r(i)};i.onerror=()=>{clearTimeout(t);r(null)};i.src=u});
+async function bajarFondo(){const n=2**box.z,x0=Math.floor(box.ox/256*n),x1=Math.floor((box.ox+W/box.k)/256*n),y0=Math.floor(box.oy/256*n),y1=Math.floor((box.oy+box.mh/box.k)/256*n),L=[];
+ for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++)L.push(Promise.all([img(`https://tile.openstreetmap.org/${box.z}/${x}/${y}.png`),img(`https://tiles.opensnowmap.org/pistes/${box.z}/${x}/${y}.png`)]).then(i=>({x,y,i})));
+ tiles=await Promise.all(L);tiles.ok=tiles.some(t=>t.i[0]);dibujar()}
+function dibujar(){const c=$('cv');c.width=W;c.height=H;const g=c.getContext('2d');g.fillStyle='#f3efe6';g.fillRect(0,0,W,H);
+ g.save();g.beginPath();g.rect(0,TOP,W,box.mh);g.clip();
+ if(tiles){const s=256/2**box.z*box.k;for(const l of [0,1]){for(const t of tiles)if(t.i[l])g.drawImage(t.i[l],(t.x*256/2**box.z-box.ox)*box.k,(t.y*256/2**box.z-box.oy)*box.k+TOP,s+.6,s+.6);if(!l){g.fillStyle='rgba(255,255,255,.35)';g.fillRect(0,TOP,W,H)}}}
+ g.lineCap=g.lineJoin='round';
+ const tr=(r,col,w,dash)=>{g.setLineDash(dash||[]);g.strokeStyle=col;g.lineWidth=w;g.beginPath();for(const s of r)if(s.a){g.moveTo(...XY(s.a));g.lineTo(...XY(s.b))}g.stroke()};
+ const cont=(r,col,w)=>{g.setLineDash([]);g.strokeStyle=col;g.lineWidth=w;g.beginPath();let u=null;for(const s of r){if(!s.a){u=null;continue}if(u!==s.a)g.moveTo(...XY(s.a));g.lineTo(...XY(s.b));u=s.b}g.stroke()};
+ for(const r of lifts){cont(r,'rgba(255,255,255,.8)',9);g.setLineDash([16,14]);g.strokeStyle='#444';g.lineWidth=5;g.beginPath();let u=null;for(const s of r){if(!s.a){u=null;continue}if(u!==s.a)g.moveTo(...XY(s.a));g.lineTo(...XY(s.b));u=s.b}g.stroke()}
+ for(const r of otros)cont(r,'#777',4);
+ const ord=runs.map((r,i)=>i).filter(i=>sel==null||i===sel);
+ if(sel!=null)runs.forEach((r,i)=>i!==sel&&cont(r,'rgba(120,120,120,.45)',5));
+ for(const i of ord){cont(runs[i],'#fff',13);cont(runs[i],COL[i%COL.length],8)}
+ g.setLineDash([]);const puestos=[];
+ for(const i of ord){const r=runs[i];let best=null; // el número, donde no tape a otro
+  for(const f of [.5,.4,.6,.3,.7,.2,.8,.1,.9]){const p=XY(r[Math.floor((r.length-1)*f)].b),d=Math.min(1e9,...puestos.map(q=>Math.hypot(q[0]-p[0],q[1]-p[1])));if(!best||d>best.d)best={p,d};if(d>62)break}
+  puestos.push(best.p);const [x,y]=best.p;g.beginPath();g.arc(x,y,25,0,7);g.fillStyle='#fff';g.fill();g.beginPath();g.arc(x,y,21,0,7);g.fillStyle=COL[i%COL.length];g.fill();g.fillStyle='#fff';g.font='700 24px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(i+1,x,y+1)}
+ g.restore();
+ g.fillStyle='#6b1424';g.fillRect(0,0,W,TOP);g.fillStyle='#fbf1dc';g.textAlign='left';g.textBaseline='alphabetic';
+ const D=runs.map(datos),d0=new Date(crudo[0].t).toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'});
+ g.font='700 54px system-ui,sans-serif';g.fillText(sel==null?runs.length+(runs.length===1?' bajada':' bajadas')+' · '+nf(D.reduce((a,x)=>a+x.km,0),1)+' km':'Bajada '+(sel+1)+' · '+nf(D[sel].km,1)+' km',44,82);
+ g.font='34px system-ui,sans-serif';g.fillText(d0[0].toUpperCase()+d0.slice(1)+', de '+hora(sel==null?crudo[0].t:D[sel].t0)+' a '+hora(sel==null?crudo[crudo.length-1].t:D[sel].t1),44,142);
+ g.textAlign='right';g.font='30px system-ui,sans-serif';g.setLineDash([16,14]);g.strokeStyle='#fbf1dc';g.lineWidth=5;g.beginPath();g.moveTo(W-300,70);g.lineTo(W-190,70);g.stroke();g.setLineDash([]);g.fillText('Remonte',W-44,81);
+ g.fillStyle='#fff';g.fillRect(0,H-PIE,W,PIE);g.fillStyle='#333';g.font='24px system-ui,sans-serif';g.fillText(tiles&&tiles.ok?'© Colaboradores de OpenStreetMap · Pistas: OpenSnowMap.org':'Sin mapa de fondo',W-20,H-16)}
+/* ---- salida ---- */
+const nom=()=>{const d=new Date(crudo[0].t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+function guardar(blob,n){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),20000)}
+/* entrenos de nieve de ese día, de la copia que Nerve guarda en el móvil */
+const lee=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}},esc=t=>String(t??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+function entrenos(){const S=lee('fam-cache-v1',{}),W=new Map((S.wos||[]).map(w=>[w.id,w]));for(const o of lee('fam-outbox',[]))if(o.k==='wos'){if(o.o)W.set(o.id,o.o);else W.delete(o.id)}
+ return [...W.values()].map(w=>({w,q:((S.people||[]).find(p=>p.id===w.p)||{}).name||'',s:(w.items||[]).filter(i=>GPS_SKI.has(i.ex)).flatMap(i=>i.sets||[])})).filter(x=>x.w.id===new URLSearchParams(location.search).get('e')&&x.s.length)}
+function pintarEntrenos(){const L=entrenos(),H=lee('fam-cache-v1',{}).maps||[],OB=lee('fam-outbox',[]),pend=id=>OB.some(o=>o.k==='maps'&&o.id===id&&o.o),M=id=>pend(id)||H.some(m=>m.id===id);
+ $('en').innerHTML=L.length?'<p><small>Lo verá toda la familia. Comprueba que las series son las del mapa.</small></p><div class="bt">'+L.map((x,i)=>`<button class="p" data-e="${i}">${M(x.w.id)?'✓ Guardado en ':'Guardar en '}<b>${esc(x.w.name||'Entrenamiento')}</b>${x.q?' de '+esc(x.q):''}<br><small>${x.s.map((s,j)=>`Serie ${j+1}: ${esc(s.val)} min${s.km?', '+String(s.km).replace('.',',')+' km':''}`).map(esc).join(' · ')}</small></button>`).join('')+'</div>':'<p>No encuentro el entreno. Vuelve a Nerve, ábrelo y pulsa «Añadir el mapa».</p>';
+ document.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{sel=null;document.querySelectorAll('.r').forEach(o=>o.setAttribute('aria-pressed',false));dibujar();
+  const c=$('cv'),k=document.createElement('canvas');k.width=1080;k.height=Math.round(c.height*.75);k.getContext('2d').drawImage(c,0,0,k.width,k.height);const id=L[+b.dataset.e].w.id;let q=.82,u;do{u=k.toDataURL('image/jpeg',q);q-=.12}while(u.length>7e5&&q>.2);
+  /* se deja en la cola de cambios de Nerve, que lo sube a los datos de la familia al abrirse */
+  const ob=lee('fam-outbox',[]).filter(o=>!(o.k==='maps'&&o.id===id));ob.push({k:'maps',id,o:{id,img:u,ts:Date.now()},t:Date.now()});
+  try{localStorage.setItem('fam-outbox',JSON.stringify(ob));location.href='./'}catch(e){b.textContent='No cabe en la memoria de Nerve. Guarda el mapa como imagen.'}})}
+const png=()=>{const b=atob($('cv').toDataURL('image/png').split(',')[1]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new Blob([u],{type:'image/png'})};
+function gpx(){let o='<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Nerve" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>Recorrido '+nom()+'</name><trkseg>\n',u=null;
+ for(const p of crudo){if(!(p.acc<=50))continue;if(u&&p.t-u>60000)o+='</trkseg><trkseg>\n';u=p.t;o+=`<trkpt lat="${p.lat}" lon="${p.lon}">${p.alt!=null?`<ele>${(p.alt-geoide(p.lat,p.lon)).toFixed(1)}</ele>`:''}<time>${new Date(p.t).toISOString()}</time></trkpt>\n`}
+ return new Blob([o+'</trkseg></trk></gpx>'],{type:'application/gpx+xml'})}
+function pintar(){
+ const t0=crudo[0].t,t1=crudo[crudo.length-1].t,pz=[];let a=t0;for(const [x,y] of huecos)if(y-x>120000){pz.push([a,x]);a=y}pz.push([a,t1]);
+ $('msg').innerHTML='Lo que hay guardado en este móvil es del <b>'+new Date(t0).toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'})+'</b>, '+(pz.length===1?'de '+hora(t0)+' a '+hora(t1)+', sin pausas.':'en '+pz.length+' tramos: '+pz.map(p=>hora(p[0])+' a '+hora(p[1])).join('; ')+'.');
+ $('out').innerHTML='<p class="av">Compara esas horas con las de tus dos series. Si falta la primera, es que Nerve la borró al empezar la segunda.</p>'+(runs.length?'':'<p>No se ha detectado ninguna bajada en este recorrido.</p>')+
+ '<canvas id="cv" role="img" aria-label="Mapa con las bajadas numeradas y los remontes en línea discontinua"></canvas><p id="fon"><small>Cargando el mapa de fondo…</small></p><h2>Guardar en el entreno</h2><div id="en"></div><div class="bt"><button id="sh">Compartir el mapa</button><button id="sv">Guardar el mapa en el móvil</button><button id="gx">Guardar el recorrido (archivo GPX)</button></div>'+
+ '<h2>Bajadas</h2><p><small>Toca una para verla sola en el mapa.</small></p>'+runs.map((r,i)=>{const d=datos(r);return`<button class="r" data-i="${i}" aria-pressed="false"><i style="background:${COL[i%COL.length]}">${i+1}</i><span><b>${nf(d.km,2)} km · ${nf(d.z)} m de desnivel</b><small>${hora(d.t0)} · ${dur(d.t1-d.t0)} · máx. ${nf(d.v)} km/h</small></span></button>`}).join('');
+ document.querySelectorAll('.r').forEach(b=>b.onclick=()=>{sel=sel===+b.dataset.i?null:+b.dataset.i;document.querySelectorAll('.r').forEach(o=>o.setAttribute('aria-pressed',sel===+o.dataset.i));dibujar();$('cv').scrollIntoView({behavior:'smooth',block:'center'})});
+ pintarEntrenos();$('sv').onclick=()=>guardar(png(),'bajadas-'+nom()+'.png');$('gx').onclick=()=>guardar(gpx(),'recorrido-'+nom()+'.gpx');
+ $('sh').onclick=()=>{const f=new File([png()],'bajadas-'+nom()+'.png',{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f]}).catch(()=>{});else guardar(f,f.name)};
+}
+(async()=>{
+ if(!A||!A.gpsPuntos){$('msg').textContent='Esta página solo funciona dentro de Nerve en Android: abre el entreno y pulsa «Añadir el mapa».';return}
+ crudo=leer();
+ if(crudo.length<2){$('msg').textContent='No queda ningún recorrido guardado en este móvil.';return}
+ calcular(crudo);
+ if(![...runs,...lifts,...otros].length){$('msg').textContent='Hay '+crudo.length+' puntos guardados, pero sin recorrido que dibujar.';return}
+ encuadre();pintar();dibujar();await bajarFondo();$('fon').innerHTML=tiles.ok?'':'<small>No se ha podido cargar el mapa de fondo. Cierra y vuelve a abrir esta página con cobertura.</small>';
+})().catch(e=>{$('msg').textContent='Algo ha fallado al dibujar el mapa: '+e.message+'. El recorrido sigue guardado en el móvil.'});
+</script></body></html>
