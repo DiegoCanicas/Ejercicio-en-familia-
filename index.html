@@ -614,6 +614,7 @@ html.cy .crow .ct i{border-radius:0}
 .gpsgo svg{width:20px;height:20px;flex:none}
 .gline{display:block;font-size:12px;line-height:1.45;color:var(--mute);font-weight:400;padding-top:3px}
 .erow .gline{flex-basis:100%;grid-column:1/-1;padding:4px 6px}
+.mapa img{display:block;width:calc(100% - 32px);height:auto;margin:0 16px 10px}
 html .glist{font-size:15px;line-height:1.6;color:var(--mute);padding-top:6px}
 .glist span{display:block}.glist b{color:var(--cream);font-weight:700;font-variant-numeric:tabular-nums}
 .gline.pace{color:var(--gold);font-weight:600}.gline:empty{display:none}
@@ -1773,6 +1774,9 @@ const nSets=w=>(w.items||[]).reduce((a,it)=>a+(it.sets||[]).length,0);
 const setsTxt=w=>{const n=nSets(w);return n+(n===1?' serie':' series')};
 /* series anotadas de un entreno activo: las mismas que se guardarían al terminar */
 const doneTxt=d=>{const n=nSets({items:cleanItems(d.items||[])});return n+(n===1?' serie anotada':' series anotadas')};
+/* mapa de un entreno guardado solo en este móvil (localStorage), puesto a mano una vez; no se sube con los datos de la familia */
+const mapas=()=>{try{return JSON.parse(ls.get('fam-mapas')||'{}')||{}}catch(e){return {}}};
+const mapaHtml=id=>{const m=mapas()[id];return /^data:image\/jpeg;base64,[\w+/=]+$/.test(m||'')?`<section class="ex mapa"><div class="exh"><h3>Mapa</h3></div><img src="${m}" alt="Mapa del recorrido con las bajadas"><button class="addset" id="mapaX">Quitar el mapa</button></section>`:''};
 function vDetail(){
  const w=workouts(cur).find(x=>x.id===detailId);
  if(!w)return `<p class="empty" style="padding:24px 16px">Este entrenamiento ya no existe.</p>`;
@@ -1780,7 +1784,7 @@ function vDetail(){
  return `<div class="paper"><div class="dh"><small>${esc(whenTxt(w))}</small><h2>${esc(w.name||'Entrenamiento')}</h2><span class="dur">${w.dur?'Duración: '+esc(durTxt(w.dur))+' · ':''}${esc(setsTxt(w))}</span><button class="b shb" id="dShare">${IC.share}Compartir</button></div>${w.note?`<div class="wnote">${esc(w.note)}</div>`:''}`+
  (w.items||[]).map((it,i)=>{const e=exById(it.ex);let n=0;return `<section class="ex"><div class="exh"><span class="ico">${thumb(e)}</span><h3>${esc(e.name)}</h3></div>${howto(e)}
  <div class="cols"><span>SERIE</span><span>${e.kind==='C'?'TIEMPO Y DISTANCIA':e.kind==='M'?'RESULTADO':'PESO Y REPS'}</span></div>
- <div>${(it.sets||[]).map((s,j)=>`<div class="set"><span class="n">${s.d?'D':++n}</span><span>${esc(setText(e,s))}${paceTxt(it.ex,s)?`<small class="gline pace">${esc(paceTxt(it.ex,s))}</small>`:''}${s.gps?gLista(s.gps):''}${rec.has(i+':'+j)?`<br><span class="badge">${IC.cup}Récord</span>`:''}</span></div>`).join('')}</div></section>`}).join('')+`</div>`;
+ <div>${(it.sets||[]).map((s,j)=>`<div class="set"><span class="n">${s.d?'D':++n}</span><span>${esc(setText(e,s))}${paceTxt(it.ex,s)?`<small class="gline pace">${esc(paceTxt(it.ex,s))}</small>`:''}${s.gps?gLista(s.gps):''}${rec.has(i+':'+j)?`<br><span class="badge">${IC.cup}Récord</span>`:''}</span></div>`).join('')}</div></section>`}).join('')+mapaHtml(w.id)+`</div>`;
 }
 /* anillo de progreso: series hechas de cada ejercicio */
 const ring=(dn,tot,k)=>`<span class="pring${tot&&dn===tot?' full':''}" role="img" aria-label="${dn} de ${tot} series hechas"><svg viewBox="0 0 36 36" aria-hidden="true"><circle class="bg" cx="18" cy="18" r="15" pathLength="100"/><circle class="fg" cx="18" cy="18" r="15" pathLength="100" data-pk="${esc(k)}" style="stroke-dashoffset:${tot?Math.round(100-100*dn/tot):100}"/></svg>${dn}/${tot}</span>`;
@@ -2257,6 +2261,7 @@ document.addEventListener('click',async ev=>{
  if(t.id==='wkClose'||t.id==='wkClose2'){MON=null;return redraw()}
  if(D.mon){MON=Math.max(0,MON+ +D.mon);return redraw()}
  if(t.id==='dShare'){const w=curW();if(w)shareWo(w);return}
+ if(t.id==='mapaX'){const id=detailId;askYesNo('¿Quitar el mapa?','Se borrará de este móvil. El entreno no cambia.','Sí, quitar','No, dejarlo').then(y=>{if(!y)return;const m=mapas();delete m[id];ls.set('fam-mapas',JSON.stringify(m));redraw()});return}
  if(t.id==='goRec'){recFind='';return go('recs')}
  if(t.id==='goAg'){AGW=0;AGD=null;return go('agenda')}
  if(D.agw!=null){AGW=+D.agw?AGW+ +D.agw:0;const y=scrollY;render();window.scrollTo(0,y);const g=document.querySelector('.aggrid');if(g&&+D.agw)fx(g,[{opacity:.3,transform:`translateX(${+D.agw*24}px)`},{opacity:1,transform:'none'}],{duration:200,easing:'ease-out'});return}

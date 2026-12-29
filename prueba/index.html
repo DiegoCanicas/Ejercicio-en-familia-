@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
 <title>Mapa de la última actividad</title>
-<!-- Página temporal, aparte de la app: lee el último recorrido guardado en este móvil y lo dibuja. Solo lee; no borra ni envía nada. -->
+<!-- Página temporal, aparte de la app: lee el último recorrido guardado en este móvil y lo dibuja. No borra ni envía nada; si se pide, guarda la imagen en este móvil. -->
 <style>
 *{box-sizing:border-box}body{margin:0;background:#3d0912;color:#fbf1dc;font:17px/1.45 system-ui,sans-serif;padding:20px 14px 48px}
 #view{max-width:720px;margin:0 auto}h1{font-size:24px;line-height:1.15;margin:0 0 6px}p{margin:0 0 12px}.av{background:#6b1424;border-left:4px solid #e0a100;padding:10px 12px;border-radius:6px}
@@ -193,6 +193,16 @@ function dibujar(){const c=$('cv');c.width=W;c.height=H;const g=c.getContext('2d
 /* ---- salida ---- */
 const nom=()=>{const d=new Date(crudo[0].t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 function guardar(blob,n){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),20000)}
+/* entrenos de nieve de ese día, de la copia que Nerve guarda en el móvil */
+const lee=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}},esc=t=>String(t??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+function entrenos(){const S=lee('fam-cache-v1',{}),W=new Map((S.wos||[]).map(w=>[w.id,w]));for(const o of lee('fam-outbox',[]))if(o.k==='wos'){if(o.o)W.set(o.id,o.o);else W.delete(o.id)}
+ return [...W.values()].map(w=>({w,q:((S.people||[]).find(p=>p.id===w.p)||{}).name||'',s:(w.items||[]).filter(i=>GPS_SKI.has(i.ex)).flatMap(i=>i.sets||[])})).filter(x=>x.w.date===nom()&&x.s.length)}
+function pintarEntrenos(){const L=entrenos(),M=lee('fam-mapas',{});
+ $('en').innerHTML=L.length?'<p><small>Se queda solo en este móvil. Comprueba que las series son las del mapa.</small></p><div class="bt">'+L.map((x,i)=>`<button data-e="${i}">${M[x.w.id]?'✓ Guardado en ':'Guardar en '}<b>${esc(x.w.name||'Entrenamiento')}</b>${x.q?' de '+esc(x.q):''}<br><small>${x.s.map((s,j)=>`Serie ${j+1}: ${esc(s.val)} min${s.km?', '+String(s.km).replace('.',',')+' km':''}`).map(esc).join(' · ')}</small></button>`).join('')+'</div>':'<p>No encuentro ningún entreno de esquí o snowboard de ese día en este móvil. Abre Nerve, espera a que cargue y vuelve.</p>';
+ document.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{sel=null;document.querySelectorAll('.r').forEach(o=>o.setAttribute('aria-pressed',false));dibujar();
+  const c=$('cv'),k=document.createElement('canvas');k.width=1080;k.height=Math.round(c.height*.75);k.getContext('2d').drawImage(c,0,0,k.width,k.height);const m=lee('fam-mapas',{}),id=L[+b.dataset.e].w.id;m[id]=k.toDataURL('image/jpeg',.82);
+  try{localStorage.setItem('fam-mapas',JSON.stringify(m))}catch(e){}
+  if(lee('fam-mapas',{})[id]===m[id])pintarEntrenos();else b.textContent='No cabe en la memoria de Nerve. Guarda el mapa como imagen.'})}
 const png=()=>{const b=atob($('cv').toDataURL('image/png').split(',')[1]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new Blob([u],{type:'image/png'})};
 function gpx(){let o='<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Nerve" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>Recorrido '+nom()+'</name><trkseg>\n',u=null;
  for(const p of crudo){if(!(p.acc<=50))continue;if(u&&p.t-u>60000)o+='</trkseg><trkseg>\n';u=p.t;o+=`<trkpt lat="${p.lat}" lon="${p.lon}">${p.alt!=null?`<ele>${(p.alt-geoide(p.lat,p.lon)).toFixed(1)}</ele>`:''}<time>${new Date(p.t).toISOString()}</time></trkpt>\n`}
@@ -201,10 +211,10 @@ function pintar(){
  const t0=crudo[0].t,t1=crudo[crudo.length-1].t,pz=[];let a=t0;for(const [x,y] of huecos)if(y-x>120000){pz.push([a,x]);a=y}pz.push([a,t1]);
  $('msg').innerHTML='Lo que hay guardado en este móvil es del <b>'+new Date(t0).toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'})+'</b>, '+(pz.length===1?'de '+hora(t0)+' a '+hora(t1)+', sin pausas.':'en '+pz.length+' tramos: '+pz.map(p=>hora(p[0])+' a '+hora(p[1])).join('; ')+'.');
  $('out').innerHTML='<p class="av">Compara esas horas con las de tus dos series. Si falta la primera, es que Nerve la borró al empezar la segunda.</p>'+(runs.length?'':'<p>No se ha detectado ninguna bajada en este recorrido.</p>')+
- '<canvas id="cv" role="img" aria-label="Mapa con las bajadas numeradas y los remontes en línea discontinua"></canvas><p id="fon"><small>Cargando el mapa de fondo…</small></p><div class="bt"><button class="p" id="sh">Compartir el mapa</button><button id="sv">Guardar el mapa en el móvil</button><button id="gx">Guardar el recorrido (archivo GPX)</button></div>'+
+ '<canvas id="cv" role="img" aria-label="Mapa con las bajadas numeradas y los remontes en línea discontinua"></canvas><p id="fon"><small>Cargando el mapa de fondo…</small></p><div class="bt"><button class="p" id="sh">Compartir el mapa</button><button id="sv">Guardar el mapa en el móvil</button><button id="gx">Guardar el recorrido (archivo GPX)</button></div><h2>Guardar en el entreno</h2><div id="en"></div>'+
  '<h2>Bajadas</h2><p><small>Toca una para verla sola en el mapa.</small></p>'+runs.map((r,i)=>{const d=datos(r);return`<button class="r" data-i="${i}" aria-pressed="false"><i style="background:${COL[i%COL.length]}">${i+1}</i><span><b>${nf(d.km,2)} km · ${nf(d.z)} m de desnivel</b><small>${hora(d.t0)} · ${dur(d.t1-d.t0)} · máx. ${nf(d.v)} km/h</small></span></button>`}).join('');
  document.querySelectorAll('.r').forEach(b=>b.onclick=()=>{sel=sel===+b.dataset.i?null:+b.dataset.i;document.querySelectorAll('.r').forEach(o=>o.setAttribute('aria-pressed',sel===+o.dataset.i));dibujar();$('cv').scrollIntoView({behavior:'smooth',block:'center'})});
- $('sv').onclick=()=>guardar(png(),'bajadas-'+nom()+'.png');$('gx').onclick=()=>guardar(gpx(),'recorrido-'+nom()+'.gpx');
+ pintarEntrenos();$('sv').onclick=()=>guardar(png(),'bajadas-'+nom()+'.png');$('gx').onclick=()=>guardar(gpx(),'recorrido-'+nom()+'.gpx');
  $('sh').onclick=()=>{const f=new File([png()],'bajadas-'+nom()+'.png',{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f]}).catch(()=>{});else guardar(f,f.name)};
 }
 (async()=>{
