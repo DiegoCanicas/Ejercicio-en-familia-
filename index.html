@@ -1777,12 +1777,13 @@ const setsTxt=w=>{const n=nSets(w);return n+(n===1?' serie':' series')};
 /* series anotadas de un entreno activo: las mismas que se guardarían al terminar */
 const doneTxt=d=>{const n=nSets({items:cleanItems(d.items||[])});return n+(n===1?' serie anotada':' series anotadas')};
 /* ---------- mapas de los entrenos con GPS ----------
-   S.maps: un documento por entreno (mismo id) con r = {recorrido: trozos de gRuta()}, o img = imagen puesta a mano (la del 29-12-2026).
+   S.maps: un documento por entreno (mismo id) con r = {recorrido: trozos de gRuta()}, x = lo mismo para la última actividad de antes
+   de que hubiera mapas (mapaUltima), o img = imagen puesta a mano (la del 29-12-2026).
    El fondo es de OpenStreetMap y, en la nieve, las pistas de OpenSnowMap; sin cobertura se dibuja solo el recorrido. */
 const mapaDoc=id=>S.maps.find(x=>x.id===id);
 const mapaImg=m=>m&&/^data:image\/jpeg;base64,[\w+/=]+$/.test(m.img||'')?m.img:'';
 /* recorridos de unas series: [[{k,p}…] por serie] */
-const mapaDe=(id,sets)=>{const m=mapaDoc(id);return !m||!m.r?[]:(sets||[]).map(s=>s.gps&&m.r[s.gps.r]).filter(Array.isArray).map(t=>t.map(x=>({k:x[0],p:gDec(x.slice(1))})))};
+const mapaDe=(id,sets)=>{const m=mapaDoc(id);return !m?[]:(sets||[]).map(s=>s.gps&&(m.r&&m.r[s.gps.r]||m.x&&!s.gps.r&&m.x[s.gps.max+'/'+s.gps.bajadas])).filter(Array.isArray).map(t=>t.map(x=>({k:x[0],p:gDec(x.slice(1))})))};
 const MCOL=['#c2185b','#1565c0','#d84300','#6a1b9a','#00796b','#b71c1c','#283593','#8d5a00','#ad1457','#2e7d32'];
 const mXY=([a,b])=>{const s=Math.sin(a/1e5*Math.PI/180);return [(b/1e5+180)/360,.5-Math.log((1+s)/(1-s))/(4*Math.PI)]};
 /* encuadre del recorrido en w×h píxeles */
@@ -1829,9 +1830,24 @@ function mapasPinta(){
   mapaPinta(c,R,v,null,n,2);mapaFondo(v,n).then(f=>{if(cv.isConnected)mapaPinta(c,R,v,f,n,2)}).catch(()=>{})});
 }
 /* al final del detalle: la imagen puesta a mano, si la hay, y el botón de quitar */
-const mapaHtml=id=>{const m=mapaDoc(id),g=mapaImg(m);return g||m&&m.r?`<section class="ex mapa">${g?`<div class="exh"><h3>Mapa</h3></div><img src="${g}" alt="Mapa del recorrido con las bajadas">`:''}<button class="addset" id="mapaX">Quitar el mapa</button></section>`:''};
+const mapaHtml=id=>{const m=mapaDoc(id),g=mapaImg(m);return g||m&&(m.r||m.x)?`<section class="ex mapa">${g?`<div class="exh"><h3>Mapa</h3></div><img src="${g}" alt="Mapa del recorrido con las bajadas">`:''}<button class="addset" id="mapaX">Quitar el mapa</button></section>`:''};
 /* «Añadir el mapa»: solo para la última actividad grabada antes de que Diego pidiera rescatarla (29-12-2026), si su recorrido sigue en este Android */
 const MAPA_HASTA='2026-12-29';
+/* La última actividad de nieve de antes de los mapas se guarda sola al abrir la app en el Android que la grabó. Se repite el cálculo con los
+   puntos que quedan y se busca la serie que dio las mismas cifras; si ninguna cuadra, queda el botón «Añadir el mapa». Solo se hace una vez */
+async function mapaUltima(){
+ const K='fam-mapa-ult';if(ls.get(K)||G||!(GA&&GA.gpsPuntos))return;
+ const dia=t=>{const d=new Date(t);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
+ const t0=+String(GA.gpsPuntos(0)||'').split(',')[0];if(!t0||dia(t0)>MAPA_HASTA)return;
+ const s=gNew('snowboard');let off=0;
+ for(let n=0;n<2000;n++){const t=GA.gpsPuntos(off);if(!t)break;off+=t.length;
+  for(const l of t.split('\n')){if(!l)continue;const [ti,la,lo,al,ac,sp]=l.split(',');gpsAdd(s,{t:+ti,lat:+la,lon:+lo,alt:al===''?null:+al,acc:+ac,spd:sp===''?null:+sp})}}
+ const x=gTot(s,'snowboard',true),L=[];
+ for(const w of S.wos)if(w.date===dia(t0))for(const it of w.items||[])if(mapaNieve(it.ex))for(const q of it.sets||[])if(q.gps&&!q.gps.r&&Math.abs(q.gps.max-x.max)<=.2&&Math.abs(q.gps.bajadas-x.bajadas)<=1&&Math.abs(num(q.km)-x.km)<=Math.max(.3,x.km*.1))L.push([w,q]);
+ if(L.length!==1)return; // ninguna o varias: que lo elija la persona con el botón
+ const [w,q]=L[0];if(!mapaDoc(w.id)){const r=gRuta(s);if(!r)return;await put('maps',{id:w.id,ts:Date.now(),x:{[q.gps.max+'/'+q.gps.bajadas]:r}});toast('Mapa de tu última actividad guardado')}
+ ls.set(K,'1');
+}
 function mapaBtn(w){
  if(w.date>MAPA_HASTA||S.maps.some(x=>x.id===w.id)||!(GA&&GA.gpsPuntos)||!(w.items||[]).some(it=>GPS_SKI.has(it.ex)))return '';
  const t=+String(GA.gpsPuntos(0)||'').split(',')[0],d=new Date(t);
@@ -2304,8 +2320,8 @@ async function mapaPut(w){
  const ids=new Set((w.items||[]).flatMap(it=>(it.sets||[]).map(s=>s.gps&&s.gps.r)).filter(Boolean)),R=rutas(),old=S.maps.find(x=>x.id===w.id),r={};
  for(const i of ids){const t=R[i]?R[i].t:old&&old.r&&old.r[i];if(t)r[i]=t}
  const n=Object.keys(r).length;if(JSON.stringify(r)===JSON.stringify(old&&old.r||{}))return;
- const o={id:w.id,ts:Date.now(),...(old&&old.img?{img:old.img}:{}),...(n?{r}:{})};
- if(!o.r&&!o.img)await del('maps',w.id);else{await put('maps',o);local('maps',o)}
+ const o={id:w.id,ts:Date.now(),...(old&&old.img?{img:old.img}:{}),...(old&&old.x?{x:old.x}:{}),...(n?{r}:{})};
+ if(!o.r&&!o.img&&!o.x)await del('maps',w.id);else{await put('maps',o);local('maps',o)}
  for(const i of ids)delete R[i];ls.set(RKEY,JSON.stringify(R));
 }
 /* termina y escribe minutos y km en la primera serie vacía (o en una nueva) */
@@ -2663,15 +2679,15 @@ function shDatos(w){
  const p=S.people.find(x=>x.id===w.p)||{name:''};
  return {tit:w.name||(onlyC(w)&&w.items.length===1?exById(w.items[0].ex).name:'Entrenamiento'),sub:p.name+' · '+longD(w.date),rec:records(w).size,car:shCardio(w),fz:onlyC(w)?'':shGrupos(w)||(w.items.some(it=>exById(it.ex).kind==='F')?'Fuerza':'Movilidad'),dur:w.dur&&w.dur>=minSum((w.items||[]).filter(it=>exById(it.ex).kind==='C'))?durTxt(w.dur).trim():'',st:shStats(w),mapas:[],ejs:(w.items||[]).some(it=>exById(it.ex).kind==='C')?[]:shEjs(w),z:shZones(w)};
 }
-/* sitio de cada mapa en la imagen: [x,y,ancho,alto]. Hasta 3; con uno solo ocupa todo el ancho */
+/* sitio de cada mapa en la imagen: [x,y,ancho,alto]. Siempre abajo, encima de NERVE (lo decidió Diego). Hasta 3, uno al lado de otro */
+const SHPIE=1735;
 function shSitios(m){
- const n=m.mapas.length,y=420;if(!n)return [];
- if(m.fz)return m.mapas.map((_,i)=>{const z=shFuerza(m).y0-450,t=Math.min(560,z-40),h=(t-(n-1)*16)/n;return [560,430+(z-t)/2+i*(h+16),440,h]});
- const w=(920-(n-1)*20)/n;return m.mapas.map((_,i)=>[80+i*(w+20),y,w,m.car.length===1?680:n===1?500:440]);
+ const n=m.mapas.length;if(!n)return [];
+ const w=(920-(n-1)*20)/n,h=m.car.length===1&&!m.fz?690:m.fz||m.car.length>3?430:500;return m.mapas.map((_,i)=>[80+i*(w+20),SHPIE-h,w,h]);
 }
 /* prepara los mapas de la imagen, con su fondo; los que no tienen recorrido usan la imagen puesta a mano del entreno */
 async function shMapas(m,w){
- m.mapas=m.car.filter(d=>d.R.length).slice(0,m.fz?2:3);
+ m.mapas=m.car.filter(d=>d.R.length).slice(0,3);
  const g=mapaImg(mapaDoc(w.id));if(!m.mapas.length&&g){const d=m.car.find(d=>mapaNieve(d.ex));if(d){const i=await mapaTrozo(g);if(i)m.mapas=[{img:i}]}}
  const S0=shSitios(m);
  m.mapas=await Promise.all(m.mapas.map(async(d,i)=>{const [,,a,b]=S0[i],cv=shLienzo(Math.round(a),Math.round(b)),c=cv.getContext('2d');
@@ -2681,7 +2697,9 @@ async function shMapas(m,w){
 }
 const shDos=d=>d.st.length>4,shAlto=L=>L.reduce((a,d)=>a+(shDos(d)?1.6:1),0);
 /* fuerza con cardio: qué actividades caben y dónde empiezan los bloques */
-function shFuerza(m){const car=m.car,MX=4,ver=car.length>MX?car.slice(0,MX-1):car,mas=car.length-ver.length,n=ver.length+1,h=[265,230,195,168][n-2],fin=mas?1660:1735,B=[{n:m.fz,st:m.st},...ver];return {B,mas,h,fin,y0:fin-h*shAlto(B)}}
+function shFuerza(m){const car=m.car,MX=4,ver=car.length>MX?car.slice(0,MX-1):car,mas=car.length-ver.length,n=ver.length+1,B=[{n:m.fz,st:m.st},...ver],hay=m.mapas.length;
+ if(hay){const a=shAlto(B),fig=[400,320,250][Math.min(2,Math.ceil(a)-2)],fin=SHPIE-430-(mas?70:20),y0=430+fig;return {B,mas,fin,y0,fig,h:Math.min(230,(fin-y0)/a)}} // con mapa: figura, cifras y mapa
+ const h=[265,230,195,168][n-2],fin=mas?1660:1735;return {B,mas,h,fin,y0:fin-h*shAlto(B)}}
 /* dibuja el resumen en el instante t (0 a 1) de la presentación: los datos entran de arriba abajo. Con t=1 es la imagen que se comparte */
 function shDraw(c,m,t){
  const {rec,car,st,ejs,z}=m,W=SHW,H=SHH,M=80,TF='"Chakra Petch",Figtree,sans-serif';
@@ -2704,7 +2722,7 @@ function shDraw(c,m,t){
  /* un bloque por actividad, todos iguales: nombre y cifras, separados por una raya y con el tiempo en la columna de la derecha. a0 y da: cuándo entran */
  /* con más de 4 cifras van en dos filas y el bloque es más alto (alto = cuántos bloques normales ocupa) */
  const dos=shDos,f1=d=>dos(d)?d.st.findIndex(o=>o[0]==='Tiempo')+1:d.st.length,alto=shAlto; // la primera fila acaba en el tiempo
- const SM=shSitios(m),mapas=()=>SM.forEach(([x,y,w,h],i)=>{const v=at(.18+i*.05,.16);c.globalAlpha=v;c.drawImage(m.mapas[i],x,y+(1-v)*36,w,h);c.strokeStyle='rgba(242,196,109,.7)';c.lineWidth=3;c.strokeRect(x,y+(1-v)*36,w,h);c.globalAlpha=1});
+ const SM=shSitios(m),mapas=()=>SM.forEach(([x,y,w,h],i)=>{const v=at(.7+i*.05,.16);c.globalAlpha=v;c.drawImage(m.mapas[i],x,y+(1-v)*36,w,h);c.strokeStyle='rgba(242,196,109,.7)';c.lineWidth=3;c.strokeRect(x,y+(1-v)*36,w,h);c.globalAlpha=1});
  const bloques=(L,y0,h,a0,da)=>{const k=Math.min(1,h/235),nc=Math.max(3,...L.map(d=>Math.max(f1(d),d.st.length-f1(d))));let y=y0;L.forEach((d,i)=>{const a=a0+i*da/L.length,v=at(a,.14);
   if(i){c.globalAlpha=v;c.fillStyle='rgba(246,237,217,.2)';c.fillRect(M,y,(W-2*M)*v,2);c.globalAlpha=1}
   put(d.n,W/2,y+h/2-48*k,W-2*M,700,50*k,32,gold,v);
@@ -2721,17 +2739,15 @@ function shDraw(c,m,t){
   if(mas)put('y '+mas+' ejercicios más',W/2,1710,W-2*M,600,34,30,mute,at(.86,.12));
  }else if(m.fz){
   /* fuerza y cardio: la figura más pequeña y debajo la fuerza y cada deporte con el mismo tamaño */
-  const {B,mas,h,fin,y0}=shFuerza(m);
-  /* con mapa, la figura a la izquierda y el mapa a la derecha */
-  if(SM.length){const e=Math.min((y0-490)/SHFH,450/SHFW);shFig(c,z,at(.2,.14),(t-.28)/.2,430+(y0-450-SHFH*e)/2,e,305);mapas()}
-  else shFig(c,z,at(.2,.14),(t-.28)/.2,440,(y0-450)/SHFH);
+  const {B,mas,h,fin,y0,fig}=shFuerza(m);
+  if(SM.length){shFig(c,z,at(.2,.14),(t-.28)/.2,415,(fig-10)/SHFH);mapas()}else shFig(c,z,at(.2,.14),(t-.28)/.2,440,(y0-450)/SHFH);
   bloques(B,y0,h,.46,.26);
   if(mas)put('y '+mas+' más',W/2,fin+38,W-2*M,600,36,30,mute,at(.86,.12));
  }else if(car.length===1){
   const L=car[0].todo,F=car[0].filas;
-  if(SM.length){ // el mapa arriba y las cifras debajo, de dos en dos
-   mapas();const G2=L?L.reduce((a,o,i)=>{i%2?a[a.length-1].push(o):a.push([o]);return a},[]):F,hh=Math.min(210,620/G2.length),yy=1430-hh*G2.length/2;let n=0;
-   G2.forEach((f,j)=>f.forEach(([l,v],i)=>{const y=yy+hh*j,x=f.length<2?W/2:i?W*.735:W*.265,a=.34+n++*.07,k=Math.min(1,hh/190),w=f.length<2?W-2*M:W/2-90;
+  if(SM.length){ // las cifras arriba, de dos en dos, y el mapa debajo
+   mapas();const G2=L?L.reduce((a,o,i)=>{i%2?a[a.length-1].push(o):a.push([o]);return a},[]):F,hh=Math.min(210,630/G2.length),yy=700-hh*G2.length/2;let n=0;
+   G2.forEach((f,j)=>f.forEach(([l,v],i)=>{const y=yy+hh*j,x=f.length<2?W/2:i?W*.735:W*.265,a=.2+n++*.07,k=Math.min(1,hh/190),w=f.length<2?W-2*M:W/2-90;
     put(l,x,y+46*k,w,600,38*k,28,mute,at(a,.14));put(shCount(v,at(a,.2)),x,y+134*k,w,700,(l==='Distancia'&&f.length<2?104:84)*k,44,cream,at(a,.14))}));
   }else if(!L){ // muchas cifras: la distancia sola y grande, y las demás de dos en dos
    const hh=Math.min(300,1240/F.length),yy=1060-hh*F.length/2;let n=0;
@@ -2740,8 +2756,7 @@ function shDraw(c,m,t){
   }else{const h=Math.min(300,1100/(L.length||1)),y0=1010-h*L.length/2;L.forEach(([l,v],i)=>{const y=y0+h*i,a=.2+i*.17;put(l,W/2,y+70,W-2*M,600,44,34,mute,at(a,.14));put(shCount(v,at(a,.26)),W/2,y+200,W-2*M,700,138,70,cream,at(a,.14))});}
  }else{
   /* varios deportes: cada uno con su nombre y sus cifras */
-  const MX=5,ver=car.length>MX?car.slice(0,MX-1):car,u=alto(ver)+(car.length>MX?.4:0),SMh=SM.length?SM[0][1]+SM[0][3]+20:0,h=Math.min(330,(SMh?1735-SMh:1250)/u),y0=SMh?(SMh+1735)/2-h*u/2:1065-h*u/2;if(SMh)mapas();
- 
+  const MX=5,ver=car.length>MX?car.slice(0,MX-1):car,u=alto(ver)+(car.length>MX?.4:0),hasta=SM.length?SM[0][1]-15:0,h=Math.min(330,(hasta?hasta-410:1250)/u),y0=hasta?(hasta+410)/2-h*u/2:1065-h*u/2;if(hasta)mapas();
   bloques(ver,y0,h,.2,.6);
   if(car.length>MX)put('y '+(car.length-ver.length)+' deportes más',W/2,y0+h*alto(ver)+60,W-2*M,600,38,30,mute,at(.84,.12));
  }
@@ -3149,11 +3164,12 @@ if(INTRO.on)INTRO.alAcabar(()=>{render();if(!$('view').querySelector('.splash'))
  if(!d){clearTimeout(timer);mode='local';loadLocal();$('status').textContent='Guardado solo en este navegador.';render();return}
  db=d;mode='db';
  showSync();flush();if(!IOS)avPedir();avListo();avMandar();
+ const LISTO=new Set(); // lo que ya ha llegado del servidor
  const listen=key=>{
   let seen=false; // ¿ha contestado ya el servidor?
   db.collection(COL[key]).onSnapshot(snap=>{
    // sin haber hablado con el servidor, Firebase puede dar una lista vacía o a medias: no se borra lo que ya hay
-   if(!snap.metadata.fromCache)seen=true;
+   if(!snap.metadata.fromCache){seen=true;if(!LISTO.has(key)){LISTO.add(key);if(LISTO.has('wos')&&LISTO.has('maps')&&(key==='wos'||key==='maps'))setTimeout(()=>mapaUltima().catch(e=>console.warn('mapa',e)),1500)}}
    else if(key==='people'&&!snap.docs.length)return;
    else if(!seen){const ids=new Set(snap.docs.map(x=>x.id));if(S[key].some(o=>!ids.has(o.id)))return}
    S[key]=snap.docs.map(x=>Object.assign({},x.data(),{id:x.id}));applyOB(key);if(key==='people')peopleReady=true;cacheSave();
