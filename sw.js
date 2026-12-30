@@ -1,5 +1,5 @@
 // Guarda la app en el móvil para que abra sin cobertura.
-const V = 'entreno-v74';
+const V = 'entreno-v75';
 const SHELL = ['./', 'index.html', 'firebase.js', 'firebase-config.js', 'manifest.webmanifest',
   'favicon.png', 'badge.png', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png',
   'img/perfiles/atleta.webp', 'img/perfiles/bailarina.webp', 'img/perfiles/fontanero.webp', 'img/perfiles/esqueleto.webp'];
@@ -11,7 +11,7 @@ self.addEventListener('install', e => {
   }).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V && k !== 'nerve-videos').map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', e => {
   const r = e.request;

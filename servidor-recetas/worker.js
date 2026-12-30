@@ -5,10 +5,13 @@
 //   2. Instagram / Facebook: pide a Apify el vídeo y la descripción del post.
 //      YouTube: Gemini lo ve directamente con el enlace.
 //   3. Sube el vídeo a Gemini y le pide la receta (ingredientes, cantidades y pasos) en JSON.
+//   (Con modo «ejercicios» saca los ejercicios de un vídeo de entrenamiento: ver ejercicios.js.)
 //   4. Segunda verificación: otra pasada comprueba cada cantidad en la voz, la pantalla y la
 //      descripción; si no coinciden, el ingrediente vuelve con «duda» en vez de inventárselo.
 //
 // Secretos: GEMINI_KEY, APIFY_TOKEN. Variables: ver wrangler.toml.
+
+import { ESQUEMA_EJ, promptEj, limpiarEj, guardarCopia, leerCopia, borrarCopia } from './ejercicios.js';
 
 const G = 'https://generativelanguage.googleapis.com';
 const MAX_BYTES = 90 * 1024 * 1024;   // vídeos más grandes no caben en la memoria del Worker
@@ -28,19 +31,30 @@ class Fallo extends Error {
 }
 
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
     if (req.method !== 'POST') return out({ ok: true, info: 'Servidor de recetas de Entreno' });
     let b;
     try { b = JSON.parse(await req.text()); } catch (e) { return out({ error: 'json', msg: 'Petición no válida.' }, 400); }
     const uid = await checkUser(String(b.idToken || ''), env.FIREBASE_API_KEY);
     if (!uid) return out({ error: 'auth', msg: 'No se ha podido comprobar que eres de la app.' }, 401);
+    // copia de un vídeo de ejercicios: verla o borrarla (no gasta cupo)
+    if (b.ver || b.borrar) {
+      const id = String(b.ver || b.borrar);
+      if (!/^[\da-f-]{36}$/.test(id)) return out({ error: 'id', msg: 'Vídeo no válido.' }, 400);
+      if (b.borrar) { await borrarCopia(env.VIDEOS, id); return out({ ok: true }); }
+      const v = await leerCopia(env.VIDEOS, id);
+      if (!v) return out({ error: 'no-esta', msg: 'La copia de este vídeo ya no está.' }, 404);
+      ctx.waitUntil(v.listo);
+      return new Response(v.body, { headers: { ...CORS, 'Content-Type': v.type, 'Content-Length': String(v.len) } });
+    }
     const day = new Date().toISOString().slice(0, 10);
     const k = uid + day, n = used.get(k) || 0;
-    if (n >= PER_DAY) return out({ error: 'limite', msg: 'Has llegado al máximo de recetas por hoy.' }, 429);
+    if (n >= PER_DAY) return out({ error: 'limite', msg: 'Has llegado al máximo de vídeos por hoy.' }, 429);
     used.set(k, n + 1);
     try {
-      const r = await receta(String(b.url || '').trim(), env);
+      const url = String(b.url || '').trim();
+      const r = b.modo === 'ejercicios' ? await ejercicios(url, env, b.catalogo) : await receta(url, env);
       return out({ ok: true, ...r });
     } catch (e) {
       if (e instanceof Fallo) return out({ error: e.code, msg: e.message, ...(e.detalle ? { detalle: e.detalle } : {}) }, e.status);
@@ -69,6 +83,46 @@ export function plataforma(url) {
   if (/(^|\.)facebook\.com$|^fb\.watch$|^fb\.com$/.test(h)) return 'facebook';
   if (/(^|\.)youtube\.com$|^youtu\.be$/.test(h)) return 'youtube';
   return null;
+}
+
+// ---------- de enlace a lista de ejercicios ----------
+async function ejercicios(url, env, cat) {
+  const plat = plataforma(url);
+  if (!plat) throw new Fallo('enlace', 'Ese enlace no es de Instagram, Facebook ni YouTube.');
+  const catalogo = (Array.isArray(cat) ? cat : []).map(x => String(x).slice(0, 60)).slice(0, 900);
+  const pedir = async (media, caption, dur) => {
+    let r;
+    try { r = await llamarGemini(env, [...media, { text: promptEj(caption, catalogo) }], ESQUEMA_EJ); }
+    catch (e) {
+      const det = String(e && e.message || e).slice(0, 300);
+      if (/gemini 429/.test(det)) throw new Fallo('gemini-cupo', 'Se ha gastado el cupo gratis de Gemini de hoy. Prueba mañana.', 503, det);
+      throw new Fallo('gemini', 'Gemini no ha podido leer el vídeo.', 502, det);
+    }
+    const l = limpiarEj(r, dur, catalogo);
+    if (!r.es_entreno || !l.ejercicios.length) throw new Fallo('no-entreno', 'En ese vídeo no he encontrado ningún ejercicio.');
+    return l;
+  };
+  // YouTube se ve directamente en su reproductor: no hace falta copia
+  if (plat === 'youtube') return { plat, entreno: await pedir([{ file_data: { file_uri: url } }], '', 0), copia: '' };
+  url = await abrirCompartido(url);
+  const post = await apify(plat, url, env);
+  if (!post.video) throw new Fallo('sin-video', 'No se ha podido sacar el vídeo de ese post. ¿Es público y es un vídeo?', 422, post.det);
+  let buf = null, tipo = '';
+  const files = (await Promise.all([
+    subirVideo(env, post.video, 'video', (x, t) => { buf = x; tipo = t; }),
+    post.audio ? subirVideo(env, post.audio, 'audio') : null,
+  ])).filter(Boolean);
+  try {
+    const v = files.find(f => f.kind === 'video');
+    if (!v) throw new Fallo('sin-video', 'No se ha podido leer el vídeo. Puede que sea demasiado largo.', 422, post.det);
+    // Gemini mira 1 imagen por segundo; en vídeos cortos se le piden más para acertar con los cambios de ejercicio
+    const fps = !v.dur ? 1 : v.dur <= 60 ? 4 : v.dur <= 150 ? 2 : 1;
+    const media = files.map(f => ({ file_data: { mime_type: f.mimeType, file_uri: f.uri }, ...(f.kind === 'video' ? { video_metadata: { fps } } : {}) }));
+    const entreno = await pedir(media, post.caption, v.dur);
+    return { plat, entreno, autor: post.autor || '', dur: v.dur, bytes: buf ? buf.byteLength : 0, copia: await guardarCopia(env.VIDEOS, buf, tipo) };
+  } finally {
+    for (const f of files) fetch(G + '/v1beta/' + f.name, { method: 'DELETE', headers: { 'x-goog-api-key': env.GEMINI_KEY } }).catch(() => {});
+  }
 }
 
 async function receta(url, env) {
@@ -182,7 +236,7 @@ async function apify(plat, url, env) {
 }
 
 // ---------- Gemini ----------
-async function subirVideo(env, videoUrl, kind) {
+async function subirVideo(env, videoUrl, kind, alBajar) {
   const v = await fetch(videoUrl, { headers: { 'User-Agent': 'Mozilla/5.0' } });
   if (!v.ok) { console.log('video', v.status); return null; }
   const len = +v.headers.get('content-length') || 0;
@@ -192,6 +246,7 @@ async function subirVideo(env, videoUrl, kind) {
   const def = kind === 'audio' ? 'audio/mp4' : 'video/mp4';
   const mime = (v.headers.get('content-type') || def).split(';')[0];
   const type = /^(video|audio)\//.test(mime) ? mime : def;
+  if (alBajar) alBajar(buf, type);
   const s = await fetch(G + '/upload/v1beta/files', {
     method: 'POST',
     headers: {
@@ -220,7 +275,7 @@ async function subirVideo(env, videoUrl, kind) {
     f = await (await fetch(G + '/v1beta/' + f.name, { headers: { 'x-goog-api-key': env.GEMINI_KEY } })).json();
   }
   if (f.state !== 'ACTIVE') { console.log('file state', f.state); return null; }
-  return { uri: f.uri, mimeType: f.mimeType || type, name: f.name, kind };
+  return { uri: f.uri, mimeType: f.mimeType || type, name: f.name, kind, dur: parseFloat((f.videoMetadata || {}).videoDuration) || 0 };
 }
 
 export const ESQUEMA = {

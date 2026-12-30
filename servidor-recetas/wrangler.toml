@@ -14,6 +14,10 @@ APIFY_INSTAGRAM = "lance_api~instagram-reels-downloader-api"
 APIFY_FACEBOOK = "maximedupre~facebook-media-downloader"
 # Secretos (los pone el despliegue desde los secretos del repo): GEMINI_KEY, APIFY_TOKEN
 
+# Copias de los vídeos de ejercicios (plan gratuito: 1 GB). Sin «id»: el almacén lo crea el propio despliegue.
+[[kv_namespaces]]
+binding = "VIDEOS"
+
 # Copia de pruebas: las ramas que no son main se despliegan aquí, sin tocar el servidor de verdad.
 [env.prueba]
 name = "entreno-recetas-prueba"
@@ -26,3 +30,6 @@ GEMINI_MODEL = "gemini-3.5-flash-lite"
 APIFY_INSTAGRAM = "lance_api~instagram-reels-downloader-api"
 APIFY_FACEBOOK = "maximedupre~facebook-media-downloader"
 # Secretos (los pone el despliegue desde los secretos del repo): GEMINI_KEY, APIFY_TOKEN
+
+[[env.prueba.kv_namespaces]]
+binding = "VIDEOS"
