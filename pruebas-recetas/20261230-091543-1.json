@@ -1,0 +1,87 @@
+{
+  "ok": true,
+  "plat": "instagram",
+  "entreno": {
+    "titulo": "Movilidad de 7 minutos",
+    "ejercicios": [
+      {
+        "nombre": "Rebotes del cuerpo",
+        "catalogo": "",
+        "tipo": "C",
+        "ini": 20.1,
+        "fin": 39.9,
+        "series": "1",
+        "reps": "1 min",
+        "nota": "Respira rápido con exhalaciones fuertes por la nariz"
+      },
+      {
+        "nombre": "Giros de tronco",
+        "catalogo": "",
+        "tipo": "M",
+        "ini": 40,
+        "fin": 54.9,
+        "series": "1",
+        "reps": "1 min",
+        "nota": "Rota el torso y las vértebras para soltar la columna"
+      },
+      {
+        "nombre": "Perro arriba / Perro abajo",
+        "catalogo": "",
+        "tipo": "M",
+        "ini": 55,
+        "fin": 72.9,
+        "series": "1",
+        "reps": "1 min",
+        "nota": "Inhala al estirar hacia arriba y exhala al elevar el pecho"
+      },
+      {
+        "nombre": "Apertura de piernas",
+        "catalogo": "",
+        "tipo": "M",
+        "ini": 73,
+        "fin": 95,
+        "series": "1",
+        "reps": "1 min",
+        "nota": "Trabaja la parte interna y los aductores progresivamente"
+      },
+      {
+        "nombre": "Apertura de cadera 90/90",
+        "catalogo": "Cadera 90/90",
+        "tipo": "M",
+        "ini": 95.1,
+        "fin": 116.1,
+        "series": "1",
+        "reps": "1 min",
+        "nota": "Gira de un lado a otro apoyando las rodillas"
+      },
+      {
+        "nombre": "Estiramiento Cosaco",
+        "catalogo": "",
+        "tipo": "M",
+        "ini": 116.2,
+        "fin": 137,
+        "series": "1",
+        "reps": "1 min",
+        "nota": "Desplázate de un lado a otro manteniendo el talón apoyado"
+      },
+      {
+        "nombre": "Limpiaparabrisas",
+        "catalogo": "Rotación de cadera tumbado",
+        "tipo": "M",
+        "ini": 137.1,
+        "fin": 159.9,
+        "series": "1",
+        "reps": "1 min",
+        "nota": "Mueve las piernas de lado a lado sin forzar"
+      }
+    ],
+    "notas": "7 ejercicios de 1 minuto cada uno para realizar cada mañana al despertar."
+  },
+  "autor": "franmadeo",
+  "dur": 176,
+  "bytes": 13079541,
+  "copia": "bc376a94-55a4-499d-a3ef-df06132686d3",
+  "enlace": "https://www.instagram.com/share/Bmrm1flW0I",
+  "segundos": 46,
+  "copia_bajada": 13079541
+}
