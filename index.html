@@ -670,6 +670,15 @@ html .glist{font-size:15px;line-height:1.6;color:var(--mute);padding-top:6px}
 .gpocket small{display:block;margin-top:14px;font:16px 'JetBrains Mono',ui-monospace,monospace}
 .gpocket button{color:#8a8374;border:1px solid #4a463d;min-height:60px;padding:0 24px;font-size:15px;transition:background-color 1.2s linear}
 .gpocket button.dn{background:#4a463d}
+/* ===== rejilla de fondo y paso entre pantallas ===== */
+.fnd{position:fixed;left:0;top:0;width:100%;height:100vh;height:100lvh;z-index:-1;pointer-events:none}
+.mvg{position:fixed;inset:0;overflow:hidden;z-index:45;pointer-events:none;will-change:transform,opacity,filter}
+/* con el fondo en movimiento, el desenfoque de las barras se recalcularía en cada imagen: fondos casi opacos y sin desenfoque */
+html.cy .top,html.cy .timer{background:rgba(52,8,17,.97);backdrop-filter:none;-webkit-backdrop-filter:none}
+html.cy .sheet{background:rgba(20,2,6,.78);backdrop-filter:none;-webkit-backdrop-filter:none}
+html.cy .week,html.cy .agwk,html.cy .agday{background:rgba(44,6,16,.86)}
+html.cy .plus.small{background:rgba(61,9,18,.92)}
+html.cy .agleg,html.cy .status,html.cy .empty,html.cy .who .cred{text-shadow:0 0 4px #2a060d,0 0 8px #2a060d,0 1px 2px #2a060d}
 </style>
 </head>
 <body>
@@ -1699,11 +1708,11 @@ function agZoom(el,from,back){
 }
 function agOpenDay(d,btn){
  const r=btn&&btn.closest('.agcol,.agdays button')?(document.querySelector(`.agcol[data-agd="${d}"]`)||btn).getBoundingClientRect():null;
- AGD=d;view='agday';render();agScroll();agZoom($('view'),r);
+ const mg=mvCopy();AGD=d;view='agday';render();agScroll();mg?mvPlay(mg,1):agZoom($('view'),r);
 }
 function agBackWeek(){
- const d=AGD;AGW=agWeekOf(d);view='agenda';render();window.scrollTo(0,0);
- const c=document.querySelector(`.agcol[data-agd="${d}"]`);agZoom($('view'),c&&c.getBoundingClientRect(),true);
+ const mg=mvCopy(),d=AGD;AGW=agWeekOf(d);view='agenda';render();window.scrollTo(0,0);
+ const c=document.querySelector(`.agcol[data-agd="${d}"]`);mg?mvPlay(mg,-1):agZoom($('view'),c&&c.getBoundingClientRect(),true);
 }
 /* en el día: baja hasta la hora actual o el primer plan */
 function agScroll(){
@@ -2019,8 +2028,61 @@ function prAnim(row){
 /* paso suave entre pantallas: hacia dentro entra desde la derecha, al volver desde la izquierda */
 const DEPTH={profiles:0,menu:1,hub:2,recs:2,vids:2,vid:3,agenda:2,compra:2,tareas:2,detail:3,edit:3,rec:3,agday:3};
 const SCR={}; // altura a la que se dejó cada pantalla, para volver al mismo sitio
-function go(v,back){blur();const dir=Math.sign((DEPTH[v]??1)-(DEPTH[view]??1));if(dir>0)SCR[view]=scrollY;view=v;render();window.scrollTo(0,back&&SCR[v]||0);
- fx($('view'),[{opacity:0,transform:`translateX(${dir*14}px)`},{opacity:1,transform:'none'}],{duration:220,easing:'cubic-bezier(.2,.7,.3,1)'})}
+/* ===== rejilla de fondo =====
+   Suelo de líneas en perspectiva que avanza despacio detrás de todo. Un solo lienzo opaco a pantalla completa: lo que no se mueve se dibuja
+   una vez en REJ.base y se copia en cada imagen. OJO: no dibujar las rayas en un lienzo estrecho estirado con CSS (en el Android de Diego todo se veía borroso con esa versión).
+   Va a 30 imágenes por segundo como mucho y se para al salir de la app, al anotar un entreno, al ver un vídeo y con «reducir movimiento».
+   Al cambiar de pantalla acelera un momento (hacia atrás al volver). */
+const REJ={f:0,v:1,last:0,raf:0,c:null,x:null,base:null,W:0,H:0,q:1};
+const rjGold=a=>`rgba(226,182,90,${a*.55})`;
+function rjSize(){
+ const c=REJ.c,W=c.clientWidth,H=c.clientHeight;if(!W||!H||W===REJ.W&&Math.abs(H-REJ.H)<2)return;
+ const q=REJ.q=Math.min(2,devicePixelRatio||1),h=H*.42,b=REJ.base=document.createElement('canvas'),x=b.getContext('2d');REJ.W=W;REJ.H=H;
+ b.width=c.width=Math.round(W*q);b.height=c.height=Math.round(H*q);x.scale(q,q);
+ let g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#6b1424');g.addColorStop(1,'#2a060d');x.fillStyle=g;x.fillRect(0,0,W,H);
+ g=x.createRadialGradient(W/2,h,0,W/2,h,W*.75);g.addColorStop(0,rjGold(.5));g.addColorStop(1,rjGold(0));x.fillStyle=g;x.fillRect(0,0,W,h);
+ x.lineWidth=1.2;x.strokeStyle=rjGold(.4);x.beginPath();for(let i=-20;i<=20;i++){x.moveTo(W/2+i*W*.028,h);x.lineTo(W/2+i*W*.21,H)}x.stroke();
+ REJ.x=c.getContext('2d',{alpha:false});rjDraw();
+}
+function rjDraw(){
+ const{x,W,H,q}=REJ,h=H*.42,N=16;if(!x)return;x.setTransform(1,0,0,1,0,0);x.drawImage(REJ.base,0,0);x.setTransform(q,0,0,q,0,0);
+ for(let i=0;i<N;i++){const z=(i+REJ.f)/N;x.fillStyle=rjGold(.12+z*.62);x.fillRect(0,h+(H-h)*z*z*z-.65,W,1.3)}
+}
+const rjStill=()=>calm()||document.hidden||((view==='edit'||view==='vid')&&Math.abs(REJ.v)<1.2);
+function rjLoop(t){
+ REJ.raf=0;const dt=t-REJ.last;
+ if(dt>=(Math.abs(REJ.v)>1.5?14:30)){REJ.last=t;const d=Math.min(60,dt)/1000;REJ.v+=(1-REJ.v)*Math.min(1,d*4.5);REJ.f=((REJ.f+d*.55*REJ.v)%1+1)%1;rjDraw()}
+ if(!rjStill())REJ.raf=requestAnimationFrame(rjLoop);
+}
+function rjGo(){if(!REJ.raf&&!rjStill()){REJ.last=performance.now();REJ.raf=requestAnimationFrame(rjLoop)}}
+{const c=REJ.c=document.createElement('canvas');c.id='rej';c.className='fnd';c.setAttribute('aria-hidden','true');document.body.prepend(c)}
+addEventListener('resize',rjSize);document.addEventListener('visibilitychange',rjGo);if(RM.addEventListener)RM.addEventListener('change',rjGo);
+rjSize();rjGo();
+/* ===== paso entre pantallas: holograma =====
+   Lo que había en la pantalla queda un momento encima (copia que no se toca), se desenfoca y pasa de largo; lo nuevo llega desde el fondo,
+   pieza a pieza. La rejilla no se corta: sigue detrás y acelera. La pantalla nueva responde desde el primer instante.
+   Diego lo quiere así, con su desenfoque y su profundidad: no simplificarlo para aligerar. */
+let mvG=null;
+function mvEnd(){if(mvG){mvG.remove();mvG=null}}
+function mvCopy(){
+ mvEnd();if(NOFX||calm()||view==='loading'||!$('view').firstElementChild)return null;
+ const g=document.createElement('div'),y=scrollY,src=$('view').parentElement,c=src.cloneNode(true);
+ const a=src.querySelectorAll('canvas'),b=c.querySelectorAll('canvas');a.forEach((x,i)=>{try{b[i].getContext('2d').drawImage(x,0,0)}catch(e){}});
+ const p=src.querySelectorAll('input,textarea,select'),q=c.querySelectorAll('input,textarea,select');p.forEach((x,i)=>{if(x.type!=='file')q[i].value=x.value});
+ c.querySelectorAll('[id]').forEach(e=>{if(!e.closest('svg'))e.removeAttribute('id')});c.querySelectorAll('video,iframe').forEach(e=>e.remove());
+ g.className='mvg';g.setAttribute('aria-hidden','true');g.inert=true;g.appendChild(c);document.body.appendChild(g);g.scrollTop=y;return mvG=g;
+}
+const mvSee=s=>[...document.querySelectorAll(s)].filter(e=>{const r=e.getBoundingClientRect();return r.height&&r.top<innerHeight&&r.bottom>50});
+function mvPlay(g,dir){
+ const d=dir<0?-1:1,a=fx(g,[{opacity:1,transform:'none',filter:'blur(0)'},{opacity:0,transform:`scale(${d>0?1.22:.82})`,filter:'blur(9px)'}],{duration:270,easing:'cubic-bezier(.4,0,.7,1)',fill:'forwards'});
+ if(!a)return mvEnd();a.onfinish=()=>{if(mvG===g)mvEnd()};
+ REJ.v=d*9;rjGo();
+ [g.querySelector('.top.hide')&&$('top'),...mvSee('#status,#view .cred')].forEach(e=>fx(e,[{opacity:0},{opacity:1}],{duration:200,delay:110,fill:'backwards'}));
+ mvSee('#view .who>h2,#view .tile,#view .manage,#view .me,#view .plus,#view .sec,#view .rt,#view .ex,#view .dh,#view .rbox,#view .rsec,#view .agh,#view .agwk,#view .agstrip,#view .agday,#view .cform,#view .crow,#view .vex').filter(e=>!e.matches('.sec')||!e.querySelector('.plus,.rt')).slice(0,14).forEach((e,i)=>
+  fx(e,[{opacity:0,transform:`perspective(700px) translateY(${d>0?26:-14}px) translateZ(${d>0?-160:110}px) rotateX(${d>0?-14:8}deg)`},{opacity:1,transform:'perspective(700px) translateY(0) translateZ(0) rotateX(0)'}],{duration:330,delay:80+i*24,easing:'cubic-bezier(.2,.75,.2,1)',fill:'backwards'}));
+}
+function go(v,back){blur();const mg=DEPTH[v]!==DEPTH[view]?mvCopy():null;const dir=Math.sign((DEPTH[v]??1)-(DEPTH[view]??1));if(dir>0)SCR[view]=scrollY;view=v;render();window.scrollTo(0,back&&SCR[v]||0);
+ rjGo();if(mg)mvPlay(mg,dir);else fx($('view'),[{opacity:0,transform:`translateX(${dir*14}px)`},{opacity:1,transform:'none'}],{duration:220,easing:'cubic-bezier(.2,.7,.3,1)'})}
 /* ejercicio terminado: su anillo da un pequeño salto y el siguiente pendiente se ilumina un momento */
 function exDone(i,d){
  const r=document.querySelector(`.ex[data-ei="${i}"] .pring`);fx(r,[{transform:'scale(1)'},{transform:'scale(1.2)'},{transform:'scale(1)'}],{duration:320,easing:'ease-out'});
