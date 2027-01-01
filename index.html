@@ -672,7 +672,7 @@ html .glist{font-size:15px;line-height:1.6;color:var(--mute);padding-top:6px}
 .gpocket button.dn{background:#4a463d}
 /* ===== rejilla de fondo y paso entre pantallas ===== */
 .fnd{position:fixed;left:0;top:0;width:100%;height:100vh;height:100lvh;z-index:-1;pointer-events:none}
-.mvg{position:fixed;inset:0;overflow:hidden;z-index:45;pointer-events:none;will-change:transform,opacity}
+.mvg{position:fixed;inset:0;overflow:hidden;z-index:45;pointer-events:none;will-change:transform,opacity,filter}
 /* con el fondo en movimiento, el desenfoque de las barras se recalcularía en cada imagen: fondos casi opacos y sin desenfoque */
 html.cy .top,html.cy .timer{background:rgba(52,8,17,.97);backdrop-filter:none;-webkit-backdrop-filter:none}
 html.cy .sheet{background:rgba(20,2,6,.78);backdrop-filter:none;-webkit-backdrop-filter:none}
@@ -2059,8 +2059,9 @@ function rjGo(){if(!REJ.raf&&!rjStill()){REJ.last=performance.now();REJ.raf=requ
 addEventListener('resize',rjSize);document.addEventListener('visibilitychange',rjGo);if(RM.addEventListener)RM.addEventListener('change',rjGo);
 rjSize();rjGo();
 /* ===== paso entre pantallas: holograma =====
-   Lo que había en la pantalla (una copia que no se toca) crece un poco y se apaga enseguida; lo nuevo sube pieza a pieza mientras la rejilla acelera.
-   Sin desenfoques ni perspectiva a propósito: gastan más y se ven borrosos. La pantalla nueva responde desde el primer instante. */
+   Lo que había en la pantalla queda un momento encima (copia que no se toca), se desenfoca y pasa de largo; lo nuevo llega desde el fondo,
+   pieza a pieza. La rejilla no se corta: sigue detrás y acelera. La pantalla nueva responde desde el primer instante.
+   Diego lo quiere así, con su desenfoque y su profundidad: no simplificarlo para aligerar. */
 let mvG=null;
 function mvEnd(){if(mvG){mvG.remove();mvG=null}}
 function mvCopy(){
@@ -2073,12 +2074,12 @@ function mvCopy(){
 }
 const mvSee=s=>[...document.querySelectorAll(s)].filter(e=>{const r=e.getBoundingClientRect();return r.height&&r.top<innerHeight&&r.bottom>50});
 function mvPlay(g,dir){
- const d=dir<0?-1:1,a=fx(g,[{opacity:1,transform:'none'},{opacity:0,transform:`scale(${d>0?1.06:.95})`}],{duration:150,easing:'cubic-bezier(.3,0,.8,1)',fill:'forwards'});
+ const d=dir<0?-1:1,a=fx(g,[{opacity:1,transform:'none',filter:'blur(0)'},{opacity:0,transform:`scale(${d>0?1.22:.82})`,filter:'blur(9px)'}],{duration:270,easing:'cubic-bezier(.4,0,.7,1)',fill:'forwards'});
  if(!a)return mvEnd();a.onfinish=()=>{if(mvG===g)mvEnd()};
  REJ.v=d*9;rjGo();
- [g.querySelector('.top.hide')&&$('top'),...mvSee('#status,#view .cred')].forEach(e=>fx(e,[{opacity:0},{opacity:1}],{duration:170,delay:100,fill:'backwards'}));
- mvSee('#view .who>h2,#view .tile,#view .manage,#view .me,#view .plus,#view .sec,#view .rt,#view .ex,#view .dh,#view .rbox,#view .rsec,#view .agh,#view .agwk,#view .agstrip,#view .agday,#view .cform,#view .crow,#view .vex').filter(e=>!e.matches('.sec')||!e.querySelector('.plus,.rt')).slice(0,10).forEach((e,i)=>
-  fx(e,[{opacity:0,transform:`translateY(${d>0?34:-22}px)`},{opacity:1,transform:'none'}],{duration:280,delay:90+i*24,easing:'cubic-bezier(.2,.75,.2,1)',fill:'backwards'}));
+ [g.querySelector('.top.hide')&&$('top'),...mvSee('#status,#view .cred')].forEach(e=>fx(e,[{opacity:0},{opacity:1}],{duration:200,delay:110,fill:'backwards'}));
+ mvSee('#view .who>h2,#view .tile,#view .manage,#view .me,#view .plus,#view .sec,#view .rt,#view .ex,#view .dh,#view .rbox,#view .rsec,#view .agh,#view .agwk,#view .agstrip,#view .agday,#view .cform,#view .crow,#view .vex').filter(e=>!e.matches('.sec')||!e.querySelector('.plus,.rt')).slice(0,14).forEach((e,i)=>
+  fx(e,[{opacity:0,transform:`perspective(700px) translateY(${d>0?26:-14}px) translateZ(${d>0?-160:110}px) rotateX(${d>0?-14:8}deg)`},{opacity:1,transform:'perspective(700px) translateY(0) translateZ(0) rotateX(0)'}],{duration:330,delay:80+i*24,easing:'cubic-bezier(.2,.75,.2,1)',fill:'backwards'}));
 }
 function go(v,back){blur();const mg=DEPTH[v]!==DEPTH[view]?mvCopy():null;const dir=Math.sign((DEPTH[v]??1)-(DEPTH[view]??1));if(dir>0)SCR[view]=scrollY;view=v;render();window.scrollTo(0,back&&SCR[v]||0);
  rjGo();if(mg)mvPlay(mg,dir);else fx($('view'),[{opacity:0,transform:`translateX(${dir*14}px)`},{opacity:1,transform:'none'}],{duration:220,easing:'cubic-bezier(.2,.7,.3,1)'})}
