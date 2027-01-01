@@ -1265,9 +1265,13 @@ const howto=e=>FOTO[e.id]?fotos(e):`<details class="how"><summary>Ver cómo se h
 const INTRO=(()=>{
  const apk=!!window.EntrenoAndroid,root=document.documentElement;
  let on=root.classList.contains('intro');
- let cv=null,raf=0,luego=[],empezada=false;
- const fin=()=>{if(!on)return;on=false;cancelAnimationFrame(raf);root.classList.remove('intro');if(cv)cv.remove();luego.forEach(f=>f());luego=[]};
- const I={get on(){return on},fin,alAcabar:f=>on?luego.push(f):f(),MS:1080};
+ let cv=null,raf=0,luego=[],quieto=[],empezada=false;
+ const fin=()=>{if(!on)return;on=false;cancelAnimationFrame(raf);root.classList.remove('intro');if(cv)cv.remove();[...quieto,...luego].forEach(f=>f());quieto=[];luego=[]};
+ /* ya montada, la mancuerna se queda un momento quieta: es cuando se hace el trabajo pesado (Firebase), porque así no se nota ningún tirón.
+    Medio segundo largo como poco y 1,4 s como mucho; lo que pidan en alMontar puede devolver una promesa */
+ const reposo=()=>{const q=quieto;quieto=[];const ms=t=>new Promise(r=>setTimeout(r,t));
+  requestAnimationFrame(()=>setTimeout(()=>Promise.race([Promise.all([ms(600),...q.map(f=>f())]),ms(1400)]).then(fin,fin)))};
+ const I={get on(){return on},fin,alAcabar:f=>on?luego.push(f):f(),alMontar:f=>on?quieto.push(f):f(),MS:1080};
  if(!on)return I;
  const S=160,B=4,img=document.querySelector('.splash img');
  const empezar=async()=>{
@@ -1297,16 +1301,17 @@ const INTRO=(()=>{
    }
    c.globalAlpha=1;
   };
-  let t0=0;const paso=t=>{if(!on)return;t0=t0||t;const ms=t-t0;I.pinta(ms);if(ms<I.MS+170)raf=requestAnimationFrame(paso);else fin()};
+  let t0=0;const paso=t=>{if(!on)return;t0=t0||t;const ms=t-t0;I.pinta(ms);if(ms<I.MS+170)raf=requestAnimationFrame(paso);else reposo()};
   raf=requestAnimationFrame(paso);
  };
  if(apk){window.__introYa=empezar;setTimeout(empezar,3500)}
  else requestAnimationFrame(()=>requestAnimationFrame(empezar)); // primero se ve el círculo vacío
- setTimeout(fin,apk?6000:3000); // pase lo que pase, no se queda aquí
+ setTimeout(fin,apk?7000:4500); // pase lo que pase, no se queda aquí
  return I;
 })();
-/* Firebase pesa: se ejecuta al acabar la animación para que no dé tirones */
-const cargarFB=()=>new Promise(r=>INTRO.alAcabar(()=>{if(window.FB)return r();const s=document.createElement('script');s.src='firebase.js';s.onload=r;s.onerror=()=>{s.remove();r()};document.head.appendChild(s)}));
+/* Firebase pesa: se ejecuta con la mancuerna ya montada y quieta, para que no dé tirones. Sin animación de carga, cuando la pantalla se ha asentado */
+const cargarFB=()=>{const espera=!INTRO.on;return new Promise(r=>INTRO.alMontar(async()=>{if(window.FB)return r();if(espera&&peopleReady)await new Promise(k=>setTimeout(k,700));
+ await new Promise(k=>{const s=document.createElement('script');s.src='firebase.js';s.onload=k;s.onerror=()=>{s.remove();k()};document.head.appendChild(s)});r()}))};
 const SPLASH=document.getElementById('view').innerHTML; // la pantalla de carga que ya trae la página
 const MASCOT=`<svg class="mascot" aria-hidden="true" viewBox="0 0 200 200">
 <defs><clipPath id="c"><rect width="200" height="200" rx="44"/></clipPath>
@@ -1957,6 +1962,7 @@ function restoreNav(){
 }
 window.appView=()=>view;
 function saveNav(){if(navWant)return;ls.set(NKEY,JSON.stringify({view,cur,detailId,ed,rec:recId,vid:vidId,ag:[AGW,AGD],t:Date.now()}));histSync()}
+let SOLO_DATOS=false,VISTO=null;
 function render(){
  closeBub();
  restoreNav();
@@ -1976,10 +1982,12 @@ function render(){
  $('more').style.visibility=view==='detail'?'visible':'hidden';
  $('menu').classList.add('hide');
  const a=document.activeElement;
- if(lsNow()&&a&&a.id==='lsT'&&$('lsList')){$('lsList').innerHTML=lsListHtml(lsNow());FX=[];return} // mientras se escribe solo se rehace la lista
+ if(lsNow()&&a&&a.id==='lsT'&&$('lsList')){$('lsList').innerHTML=lsListHtml(lsNow());VISTO=null;FX=[];return} // mientras se escribe solo se rehace la lista
  if(a&&a.tagName==='INPUT'&&a.closest('#view')&&a.id!=='recFind'){FX=[];return} // no rehacer mientras alguien escribe
  const old={};document.querySelectorAll('#view [data-pk]').forEach(e=>old[e.dataset.pk]=e.getAttribute('style'));
  const html={profiles:vProfiles,hub:vHub,detail:vDetail,edit:vEdit,menu:vMenu,recs:vRecs,rec:vRec,vids:vVids,vid:vVid,agenda:vAgenda,agday:vAgDay,compra:vList,tareas:vList}[view]();
+ if(SOLO_DATOS&&html===VISTO){FX=[];prCheck();mapasPinta();vidPinta();return} // han llegado datos, pero esta pantalla queda igual
+ VISTO=html;
  if(html!==SPLASH||!$('view').querySelector('.splash'))$('view').innerHTML=html; // la carga no se vuelve a pintar encima de sí misma
  /* las barras se rehacen al redibujar: se ponen en su valor anterior y luego en el nuevo, y la transición CSS hace el resto */
  const ch=[...document.querySelectorAll('#view [data-pk]')].filter(e=>old[e.dataset.pk]!=null&&old[e.dataset.pk]!==e.getAttribute('style'));
@@ -2033,7 +2041,7 @@ const SCR={}; // altura a la que se dejó cada pantalla, para volver al mismo si
    una vez en REJ.base y se copia en cada imagen. OJO: no dibujar las rayas en un lienzo estrecho estirado con CSS (en el Android de Diego todo se veía borroso con esa versión).
    Va a 30 imágenes por segundo como mucho y se para al salir de la app, al anotar un entreno, al ver un vídeo y con «reducir movimiento».
    Al cambiar de pantalla acelera un momento (hacia atrás al volver). */
-const REJ={f:0,v:1,last:0,raf:0,c:null,x:null,base:null,W:0,H:0,q:1};
+const REJ={hold:true,f:0,v:0,last:0,raf:0,c:null,x:null,base:null,W:0,H:0,q:1};
 const rjGold=a=>`rgba(226,182,90,${a*.55})`;
 function rjSize(){
  const c=REJ.c,W=c.clientWidth,H=c.clientHeight;if(!W||!H||W===REJ.W&&Math.abs(H-REJ.H)<2)return;
@@ -2048,7 +2056,7 @@ function rjDraw(){
  const{x,W,H,q}=REJ,h=H*.42,N=16;if(!x)return;x.setTransform(1,0,0,1,0,0);x.drawImage(REJ.base,0,0);x.setTransform(q,0,0,q,0,0);
  for(let i=0;i<N;i++){const z=(i+REJ.f)/N;x.fillStyle=rjGold(.12+z*.62);x.fillRect(0,h+(H-h)*z*z*z-.65,W,1.3)}
 }
-const rjStill=()=>calm()||document.hidden||((view==='edit'||view==='vid')&&Math.abs(REJ.v)<1.2);
+const rjStill=()=>REJ.hold||calm()||document.hidden||((view==='edit'||view==='vid')&&Math.abs(REJ.v)<1.2);
 function rjLoop(t){
  REJ.raf=0;const dt=t-REJ.last;
  if(dt>=(Math.abs(REJ.v)>1.5?14:30)){REJ.last=t;const d=Math.min(60,dt)/1000;REJ.v+=(1-REJ.v)*Math.min(1,d*4.5);REJ.f=((REJ.f+d*.55*REJ.v)%1+1)%1;rjDraw()}
@@ -2057,7 +2065,9 @@ function rjLoop(t){
 function rjGo(){if(!REJ.raf&&!rjStill()){REJ.last=performance.now();REJ.raf=requestAnimationFrame(rjLoop)}}
 {const c=REJ.c=document.createElement('canvas');c.id='rej';c.className='fnd';c.setAttribute('aria-hidden','true');document.body.prepend(c)}
 addEventListener('resize',rjSize);document.addEventListener('visibilitychange',rjGo);if(RM.addEventListener)RM.addEventListener('change',rjGo);
-rjSize();rjGo();
+rjSize();
+// quieta durante la carga y la conexión; después echa a andar poco a poco (o en cuanto se cambia de pantalla)
+INTRO.alAcabar(()=>setTimeout(()=>{REJ.hold=false;rjGo()},2000));
 /* ===== paso entre pantallas: holograma =====
    Lo que había en la pantalla queda un momento encima (copia que no se toca), se desenfoca y pasa de largo; lo nuevo llega desde el fondo,
    pieza a pieza. La rejilla no se corta: sigue detrás y acelera. La pantalla nueva responde desde el primer instante.
@@ -2076,7 +2086,7 @@ const mvSee=s=>[...document.querySelectorAll(s)].filter(e=>{const r=e.getBoundin
 function mvPlay(g,dir){
  const d=dir<0?-1:1,a=fx(g,[{opacity:1,transform:'none',filter:'blur(0)'},{opacity:0,transform:`scale(${d>0?1.22:.82})`,filter:'blur(9px)'}],{duration:270,easing:'cubic-bezier(.4,0,.7,1)',fill:'forwards'});
  if(!a)return mvEnd();a.onfinish=()=>{if(mvG===g)mvEnd()};
- REJ.v=d*9;rjGo();
+ REJ.hold=false;REJ.v=d*9;rjGo();
  [g.querySelector('.top.hide')&&$('top'),...mvSee('#status,#view .cred')].forEach(e=>fx(e,[{opacity:0},{opacity:1}],{duration:200,delay:110,fill:'backwards'}));
  mvSee('#view .who>h2,#view .tile,#view .manage,#view .me,#view .plus,#view .sec,#view .rt,#view .ex,#view .dh,#view .rbox,#view .rsec,#view .agh,#view .agwk,#view .agstrip,#view .agday,#view .cform,#view .crow,#view .vex').filter(e=>!e.matches('.sec')||!e.querySelector('.plus,.rt')).slice(0,14).forEach((e,i)=>
   fx(e,[{opacity:0,transform:`perspective(700px) translateY(${d>0?26:-14}px) translateZ(${d>0?-160:110}px) rotateX(${d>0?-14:8}deg)`},{opacity:1,transform:'perspective(700px) translateY(0) translateZ(0) rotateX(0)'}],{duration:330,delay:80+i*24,easing:'cubic-bezier(.2,.75,.2,1)',fill:'backwards'}));
@@ -3480,6 +3490,11 @@ if(INTRO.on)INTRO.alAcabar(()=>{render();if(!$('view').querySelector('.splash'))
  db=d;mode='db';
  showSync();flush();if(!IOS)avPedir();avListo();avMandar();
  const LISTO=new Set(); // lo que ya ha llegado del servidor
+ // las colecciones llegan de una en una: se pinta una vez por tanda (y solo si cambia algo) y se guarda la copia una vez, sin prisa
+ let tP=0,tG=0;
+ const guarda=()=>{clearTimeout(tG);if(tG){tG=0;cacheSave()}};
+ const pinta=()=>{clearTimeout(tP);tP=setTimeout(()=>{SOLO_DATOS=true;try{render()}finally{SOLO_DATOS=false}},LISTO.size<Object.keys(COL).length?120:16);clearTimeout(tG);tG=setTimeout(guarda,1500)};
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)guarda()});addEventListener('pagehide',guarda);
  const listen=key=>{
   let seen=false; // ¿ha contestado ya el servidor?
   db.collection(COL[key]).onSnapshot(snap=>{
@@ -3487,9 +3502,9 @@ if(INTRO.on)INTRO.alAcabar(()=>{render();if(!$('view').querySelector('.splash'))
    if(!snap.metadata.fromCache){seen=true;if(!LISTO.has(key)){LISTO.add(key);if(LISTO.has('wos')&&LISTO.has('maps')&&(key==='wos'||key==='maps'))setTimeout(()=>mapaUltima().catch(e=>console.warn('mapa',e)),1500)}}
    else if(key==='people'&&!snap.docs.length)return;
    else if(!seen){const ids=new Set(snap.docs.map(x=>x.id));if(S[key].some(o=>!ids.has(o.id)))return}
-   S[key]=snap.docs.map(x=>Object.assign({},x.data(),{id:x.id}));applyOB(key);if(key==='people')peopleReady=true;cacheSave();
+   S[key]=snap.docs.map(x=>Object.assign({},x.data(),{id:x.id}));applyOB(key);if(key==='people')peopleReady=true;
    if(!snap.metadata.fromCache){clearTimeout(timer);$('status').textContent=''}
-   render();
+   pinta();
   },()=>{clearTimeout(timer);$('status').textContent='No se pueden cargar los datos ahora mismo.';waitRetry(5000).then(()=>listen(key))});
  };
  Object.keys(COL).forEach(listen);
