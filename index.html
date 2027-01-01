@@ -1265,9 +1265,13 @@ const howto=e=>FOTO[e.id]?fotos(e):`<details class="how"><summary>Ver cómo se h
 const INTRO=(()=>{
  const apk=!!window.EntrenoAndroid,root=document.documentElement;
  let on=root.classList.contains('intro');
- let cv=null,raf=0,luego=[],empezada=false;
- const fin=()=>{if(!on)return;on=false;cancelAnimationFrame(raf);root.classList.remove('intro');if(cv)cv.remove();luego.forEach(f=>f());luego=[]};
- const I={get on(){return on},fin,alAcabar:f=>on?luego.push(f):f(),MS:1080};
+ let cv=null,raf=0,luego=[],quieto=[],empezada=false;
+ const fin=()=>{if(!on)return;on=false;cancelAnimationFrame(raf);root.classList.remove('intro');if(cv)cv.remove();[...quieto,...luego].forEach(f=>f());quieto=[];luego=[]};
+ /* ya montada, la mancuerna se queda un momento quieta: es cuando se hace el trabajo pesado (Firebase), porque así no se nota ningún tirón.
+    Medio segundo largo como poco y 1,4 s como mucho; lo que pidan en alMontar puede devolver una promesa */
+ const reposo=()=>{const q=quieto;quieto=[];const ms=t=>new Promise(r=>setTimeout(r,t));
+  requestAnimationFrame(()=>setTimeout(()=>Promise.race([Promise.all([ms(600),...q.map(f=>f())]),ms(1400)]).then(fin,fin)))};
+ const I={get on(){return on},fin,alAcabar:f=>on?luego.push(f):f(),alMontar:f=>on?quieto.push(f):f(),MS:1080};
  if(!on)return I;
  const S=160,B=4,img=document.querySelector('.splash img');
  const empezar=async()=>{
@@ -1297,16 +1301,17 @@ const INTRO=(()=>{
    }
    c.globalAlpha=1;
   };
-  let t0=0;const paso=t=>{if(!on)return;t0=t0||t;const ms=t-t0;I.pinta(ms);if(ms<I.MS+170)raf=requestAnimationFrame(paso);else fin()};
+  let t0=0;const paso=t=>{if(!on)return;t0=t0||t;const ms=t-t0;I.pinta(ms);if(ms<I.MS+170)raf=requestAnimationFrame(paso);else reposo()};
   raf=requestAnimationFrame(paso);
  };
  if(apk){window.__introYa=empezar;setTimeout(empezar,3500)}
  else requestAnimationFrame(()=>requestAnimationFrame(empezar)); // primero se ve el círculo vacío
- setTimeout(fin,apk?6000:3000); // pase lo que pase, no se queda aquí
+ setTimeout(fin,apk?7000:4500); // pase lo que pase, no se queda aquí
  return I;
 })();
-/* Firebase pesa: se ejecuta al acabar la animación para que no dé tirones y, si ya se ve la copia guardada, cuando la pantalla de entrada se ha asentado */
-const cargarFB=()=>new Promise(r=>INTRO.alAcabar(async()=>{if(window.FB)return r();if(peopleReady)await new Promise(k=>setTimeout(k,700));const s=document.createElement('script');s.src='firebase.js';s.onload=r;s.onerror=()=>{s.remove();r()};document.head.appendChild(s)}));
+/* Firebase pesa: se ejecuta con la mancuerna ya montada y quieta, para que no dé tirones. Sin animación de carga, cuando la pantalla se ha asentado */
+const cargarFB=()=>{const espera=!INTRO.on;return new Promise(r=>INTRO.alMontar(async()=>{if(window.FB)return r();if(espera&&peopleReady)await new Promise(k=>setTimeout(k,700));
+ await new Promise(k=>{const s=document.createElement('script');s.src='firebase.js';s.onload=k;s.onerror=()=>{s.remove();k()};document.head.appendChild(s)});r()}))};
 const SPLASH=document.getElementById('view').innerHTML; // la pantalla de carga que ya trae la página
 const MASCOT=`<svg class="mascot" aria-hidden="true" viewBox="0 0 200 200">
 <defs><clipPath id="c"><rect width="200" height="200" rx="44"/></clipPath>
