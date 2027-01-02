@@ -228,6 +228,8 @@ input,select{font-size:17px}
 .splash canvas{position:absolute;left:-3.5px;top:-3.5px;width:160px;height:160px}
 .splash span{position:absolute;left:0;right:0;top:calc(50% + var(--dy,0px) + 98px)}
 .intro .splash{visibility:hidden}
+.prep #view,.prep #status{opacity:.001;pointer-events:none}
+.vuela #view .tile{will-change:transform,opacity}
 #carga{position:fixed;inset:0;z-index:40;pointer-events:none;contain:strict}
 #carga svg{position:absolute;left:0;top:0;fill:none;stroke:#f2c46d;stroke-width:1.6}
 #carga circle{fill:#fff3d6;stroke:rgba(242,196,109,.32);stroke-width:11}
@@ -1289,7 +1291,9 @@ const FOTO_T={1:['Postura'],2:['Inicio','Final'],3:['Inicio','Medio','Final']};
 const fotos=e=>{const n=FOTO[e.id],zs=zonesOf(e).map(z=>ZN[z]).join(', ');return `<details class="how"><summary>Ver cómo se hace</summary><div class="howin ft n${n}">${FOTO_T[n].map((t,i)=>`<figure><img src="img/ej/${e.id}-${i+1}.webp" alt="${esc(e.name)}: ${t.toLowerCase()}" loading="lazy"><figcaption>${t}</figcaption></figure>`).join('')}</div>${zs?`<p class="cred zs">Trabaja: ${esc(zs)}</p>`:''}<p class="cred">Imágenes hechas con IA: <a href="https://github.com/hitmanrepo/open-exercise-illustrations">Open Exercise Illustrations</a>.</p></details>`};
 const howto=e=>FOTO[e.id]?fotos(e):`<details class="how"><summary>Ver cómo se hace</summary><div class="howin">${PIC.has(e.id)?`<figure><img src="img/${e.id}-1.png" alt="Posición inicial" loading="lazy"><figcaption>Inicio</figcaption></figure><figure><img src="img/${e.id}-2.png" alt="Posición final" loading="lazy"><figcaption>Final</figcaption></figure>`:''}<figure class="bm">${body(zonesOf(e))}<figcaption>${esc(zonesOf(e).map(z=>ZN[z]).join(', ')||'Zona sin indicar')}</figcaption></figure></div>${PIC.has(e.id)?'<p class="cred">Ilustraciones: <a href="https://github.com/everkinetic/data">Everkinetic</a>, licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es">CC BY-SA 4.0</a>, reducidas de tamaño.</p>':''}</details>`;
 /* ---------- carga y entrada ----------
-   Carga: una línea crece con lo que de verdad va quedando listo (letras, caras, Firebase) y lleva el tanto por ciento en la punta.
+   Carga: una línea crece, sin prisa (unos 3 s como poco), con lo que de verdad va quedando listo: letras, caras, Firebase y los datos del
+   servidor. Lleva el tanto por ciento en la punta. En el último tramo se pinta la pantalla de perfiles sin enseñarla, para que al 100 % ya no
+   quede nada por hacer y la entrada vaya fluida (Diego: «asegúrate de que esté 100 % cargado»). Sin cobertura no se espera a los datos.
    Entrada: la línea sale corriendo y rodea cada cara, y los perfiles suben girando en espiral hasta encajar en su contorno.
    La pantalla de perfiles ya es la de verdad desde que empieza la entrada: al primer toque la animación se corta.
    Solo si se entra en perfiles; si la app vuelve a un entreno a medias, no se espera.
@@ -1298,11 +1302,14 @@ const INTRO=(()=>{
  const apk=!!window.EntrenoAndroid,root=document.documentElement,NS='http://www.w3.org/2000/svg';
  const lim=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),tramo=(t,a,b)=>lim((t-a)/(b-a)),suave=t=>t*t*(3-2*t),frena=t=>1-Math.pow(1-t,3);
  const ms=t=>new Promise(r=>setTimeout(r,t));
- let on=root.classList.contains('intro'),luego=[],quieto=[],empezada=false,raf=0,capa=null,entrada=null,conEntrada=false,espera=null;
- const quitar=()=>{cancelAnimationFrame(raf);if(capa)capa.remove();capa=null};
+ let on=root.classList.contains('intro'),luego=[],quieto=[],empezada=false,raf=0,capa=null,entrada=null,conEntrada=false,espera=null,monta=false,montado=false;
+ const quitar=()=>{cancelAnimationFrame(raf);root.classList.remove('vuela');if(capa)capa.remove();capa=null};
  /* fin: se acabó la carga. Con entra=true sigue la animación de entrada; si no, se pasa a la pantalla sin más */
- const fin=entra=>{if(!on)return;on=false;conEntrada=entra===true;root.classList.remove('intro');if(entra!==true)quitar();[...quieto,...luego].forEach(f=>f());quieto=[];luego=[];if(entra===true)entrar()};
- const I={get on(){return on},get entrando(){return !!entrada},fin,get conEntrada(){return conEntrada},corta:()=>{if(entrada)entrada()},alEntrar:f=>{espera=f},alAcabar:f=>on?luego.push(f):f(),alMontar:f=>on?quieto.push(f):f()};
+ const fin=entra=>{if(!on)return;on=false;conEntrada=entra===true;root.classList.remove('intro','prep');if(entra!==true)quitar();[...quieto,...luego].forEach(f=>f());quieto=[];luego=[];if(entra===true)entrar();if(!entrada&&espera){const f=espera;espera=null;f()}};
+ /* pinta los perfiles sin enseñarlos y espera a que sus caras y sus capas estén listas */
+ const preparar=async()=>{root.classList.add('prep','vuela');conEntrada=monta=true;const l=luego;luego=[];try{l.forEach(f=>f())}finally{monta=false;montado=true}
+  await Promise.race([Promise.all([...document.querySelectorAll('#view .tile img')].map(i=>i.decode().catch(()=>{}))),ms(1500)]);for(let i=0;i<3;i++)await new Promise(k=>requestAnimationFrame(k))};
+ const I={get on(){return on},get entrando(){return !!entrada},fin,get conEntrada(){return conEntrada},get monta(){return monta},get montado(){return montado},corta:()=>{if(entrada)entrada()},alEntrar:f=>{espera=f},alAcabar:f=>on?luego.push(f):f(),alMontar:f=>on?quieto.push(f):f()};
  if(!on)return I;
  let W,H,m,a,b,svg,guia,punto,num;
  const trazo=()=>{const p=document.createElementNS(NS,'path');svg.insertBefore(p,punto);return p};
@@ -1318,14 +1325,18 @@ const INTRO=(()=>{
   /* pasos de la carga, con su peso; cada uno tiene su tope para que la línea no se quede parada */
   let listo=0,total=0;const paso=(peso,p,tope)=>{total+=peso;Promise.race([Promise.resolve(p).catch(()=>{}),ms(tope)]).then(()=>{listo+=peso})};
   const gente=(async()=>{while(on&&!(peopleReady||mode==='local'))await ms(40)})();
-  paso(2,document.fonts&&document.fonts.ready,1500);
-  paso(3,gente.then(()=>Promise.all(people().map(p=>{const s=/src="([^"]+)/.exec(AVATARS[p.av]||'');if(!s)return;const i=new Image();i.src=s[1];return i.decode().catch(()=>{})}))),2600);
+  paso(2,(async()=>{const l=document.querySelector('link[href*="fonts.googleapis"]');while(on&&l&&l.media==='print')await ms(40);
+   await Promise.all(['500 13px "JetBrains Mono"','700 13px "JetBrains Mono"','500 17px "Chakra Petch"','600 17px "Chakra Petch"','700 30px "Chakra Petch"','400 17px Figtree'].map(f=>document.fonts.load(f)))})(),3000);
+  paso(3,gente.then(()=>Promise.all(people().map(p=>{const s=/src="([^"]+)/.exec(AVATARS[p.av]||'');if(!s)return;const i=new Image();i.src=s[1];return i.decode().catch(()=>{})}))),10000);
   /* Firebase pesa: se ejecuta cuando la línea llega al 60 %, donde un parón parece parte de la carga */
-  let suelta;paso(4,new Promise(r=>suelta=r).then(()=>{const q=quieto;quieto=[];return Promise.all(q.map(f=>f()))}),2400);
-  let v=0,ant=0,hecho=0;
+  let suelta;const sale=new Promise(r=>suelta=r);paso(3,sale.then(()=>{const q=quieto;quieto=[];return Promise.race([Promise.all(q.map(f=>f())),ms(5000)])}),9000);
+  /* y los datos de todos los apartados: si llegaran durante la entrada, darían tirones */
+  paso(3,sale.then(()=>navigator.onLine===false?0:Promise.race([datosListos,ms(5000)])),9000);
+  let v=0,ant=0,hecho=0,prep=0;
   const cuadro=t=>{
    if(!on)return;const dt=Math.min(50,t-(ant||t))/1000;ant=t;
-   v=Math.min(suelta?.6:.6+.4*listo/total,v+dt*1.15);
+   v=Math.min(suelta?.6:prep===2?1:.6+.33*listo/total,v+dt*.36);
+   if(v>=.93-1e-6&&listo>=total&&!prep){prep=1;preparar().catch(()=>{}).then(()=>prep=2)}
    if(v>=.6&&suelta){suelta();suelta=null}
    const x=a+(b-a)*v;guia.setAttribute('d',`M${a} ${m}H${x.toFixed(1)}`);punta(x,m);
    num.textContent=Math.round(v*100)+'%';num.style.transform=`translate(${(x-14).toFixed(1)}px,${m-28}px)`;
@@ -1384,9 +1395,12 @@ const INTRO=(()=>{
  };
  if(apk){window.__introYa=empezar;setTimeout(empezar,3500)}
  else requestAnimationFrame(()=>requestAnimationFrame(empezar)); // primero se ve el fondo
- setTimeout(fin,apk?8000:5500); // pase lo que pase, no se queda aquí
+ setTimeout(fin,apk?16000:13000); // pase lo que pase, no se queda aquí
  return I;
 })();
+let datosYa;const datosListos=new Promise(r=>datosYa=r); // todos los apartados han contestado (o no van a contestar)
+/* lo que puede esperar (guardar la copia, mapas, bajar imágenes) se hace cuando ya ha acabado la entrada */
+const tras=window.tras=f=>INTRO.on||INTRO.entrando?void setTimeout(()=>tras(f),300):f();
 /* Firebase pesa: se ejecuta con la línea de carga a medias, para que el tirón no se note. Sin animación de carga, cuando la pantalla se ha asentado */
 const cargarFB=()=>{const espera=!INTRO.on;return new Promise(r=>INTRO.alMontar(async()=>{if(window.FB)return r();if(espera&&peopleReady)await new Promise(k=>setTimeout(k,700));
  await new Promise(k=>{const s=document.createElement('script');s.src='firebase.js';s.onload=k;s.onerror=()=>{s.remove();k()};document.head.appendChild(s)});r()}))};
@@ -2154,7 +2168,7 @@ function render(){
  restoreNav();
  if(view!=='profiles'&&!person())view='profiles';
  saveNav();
- if(INTRO.on){if(view==='profiles')return;INTRO.fin()}
+ if(INTRO.on){if(view!=='profiles')INTRO.fin();else if(!INTRO.monta){if(INTRO.montado)INTRO.alEntrar(()=>{SOLO_DATOS=true;try{render()}finally{SOLO_DATOS=false}});return}}
  if(INTRO.entrando){if(view==='profiles'&&SOLO_DATOS){INTRO.alEntrar(()=>{SOLO_DATOS=true;try{render()}finally{SOLO_DATOS=false}});return}INTRO.corta()} // los datos que llegan durante la entrada esperan a que acabe
  const top=view!=='profiles';
  $('top').classList.toggle('hide',!top);
@@ -3679,26 +3693,26 @@ if(INTRO.on)INTRO.alAcabar(()=>{render();if(!INTRO.conEntrada&&!$('view').queryS
   }else if(window.FB)try{d=await FB.connect(cfg)}catch(e){console.error(e)}
   if(!d)await waitRetry(Math.min(30000,2000*2**Math.min(n,4)));
  }
- if(!d){clearTimeout(timer);mode='local';loadLocal();$('status').textContent='Guardado solo en este navegador.';render();return}
+ if(!d){clearTimeout(timer);mode='local';loadLocal();datosYa();$('status').textContent='Guardado solo en este navegador.';render();return}
  db=d;mode='db';
  showSync();flush();if(!IOS)avPedir();avListo();avMandar();
  const LISTO=new Set(); // lo que ya ha llegado del servidor
  // las colecciones llegan de una en una: se pinta una vez por tanda (y solo si cambia algo) y se guarda la copia una vez, sin prisa
  let tP=0,tG=0;
  const guarda=()=>{clearTimeout(tG);if(tG){tG=0;cacheSave()}};
- const pinta=()=>{clearTimeout(tP);tP=setTimeout(()=>{SOLO_DATOS=true;try{render()}finally{SOLO_DATOS=false}},LISTO.size<Object.keys(COL).length?120:16);clearTimeout(tG);tG=setTimeout(guarda,1500)};
+ const pinta=()=>{clearTimeout(tP);tP=setTimeout(()=>{SOLO_DATOS=true;try{render()}finally{SOLO_DATOS=false}},LISTO.size<Object.keys(COL).length?120:16);clearTimeout(tG);tG=setTimeout(()=>tras(guarda),1500)};
  document.addEventListener('visibilitychange',()=>{if(document.hidden)guarda()});addEventListener('pagehide',guarda);
  const listen=key=>{
   let seen=false; // ¿ha contestado ya el servidor?
   db.collection(COL[key]).onSnapshot(snap=>{
    // sin haber hablado con el servidor, Firebase puede dar una lista vacía o a medias: no se borra lo que ya hay
-   if(!snap.metadata.fromCache){seen=true;if(!LISTO.has(key)){LISTO.add(key);if(LISTO.has('wos')&&LISTO.has('maps')&&(key==='wos'||key==='maps'))setTimeout(()=>mapaUltima().catch(e=>console.warn('mapa',e)),1500)}}
+   if(!snap.metadata.fromCache){seen=true;if(!LISTO.has(key)){LISTO.add(key);if(LISTO.has('wos')&&LISTO.has('maps')&&(key==='wos'||key==='maps'))setTimeout(()=>tras(()=>mapaUltima().catch(e=>console.warn('mapa',e))),1500);if(LISTO.size===Object.keys(COL).length)datosYa()}}
    else if(key==='people'&&!snap.docs.length)return;
    else if(!seen){const ids=new Set(snap.docs.map(x=>x.id));if(S[key].some(o=>!ids.has(o.id)))return}
    S[key]=snap.docs.map(x=>Object.assign({},x.data(),{id:x.id}));applyOB(key);if(key==='people')peopleReady=true;
    if(!snap.metadata.fromCache){clearTimeout(timer);$('status').textContent=''}
    pinta();
-  },()=>{clearTimeout(timer);$('status').textContent='No se pueden cargar los datos ahora mismo.';waitRetry(5000).then(()=>listen(key))});
+  },()=>{clearTimeout(timer);$('status').textContent='No se pueden cargar los datos ahora mismo.';datosYa();waitRetry(5000).then(()=>listen(key))});
  };
  Object.keys(COL).forEach(listen);
 })();
@@ -3713,11 +3727,11 @@ if('serviceWorker' in navigator){
  let pend=false,start=false;const apply=()=>{if(pend&&!reloaded&&!(window.gpsOn&&gpsOn())&&(document.hidden||(!start&&window.appView&&appView()==='profiles'))){reloaded=true;location.reload()}};
  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had){pend=true;start=performance.now()<20000;apply()}});
  document.addEventListener('visibilitychange',apply);setInterval(apply,5000);
- addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{
+ addEventListener('load',()=>(window.tras||(f=>f()))(()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{
   const up=()=>reg.update().catch(()=>{});
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});
   setInterval(up,30*60*1000);
- }).catch(()=>{}));
+ }).catch(()=>{})));
 }
 </script>
 </body>
