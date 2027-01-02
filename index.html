@@ -1842,7 +1842,7 @@ function esLay(){
 }
 function esStep(t){
  ES.raf=0;if(view!=='menu'||!$('es'))return;
- const dt=Math.min(50,t-ES.last)/1000;ES.last=t;
+ const pas=t-ES.last,dt=Math.min(50,pas)/1000;ES.last=t;if(ES.t0&&t>ES.t0&&pas>34)ES.t0+=pas-34; // si el móvil se atasca, la subida sigue desde donde iba en vez de saltar
  if(ES.t0){const q=(t-ES.t0)/1250;if(q>=0)ES.sube=q>=1?0:ES.de*Math.pow(1-q,4);if(q>=1)ES.t0=0}
  ES.p+=(ES.g-ES.p)*(1-Math.exp(-dt/(ES.drag?.045:.13)));if(Math.abs(ES.g-ES.p)<.002&&!ES.drag)ES.p=ES.g;
  const i=esIdx(ES.g),llega=Math.abs(ES.sube)<.25,quieto=ES.p===ES.g&&!ES.t0&&!ES.drag,cap=document.querySelector('#es .esc');
@@ -1854,8 +1854,9 @@ function esStep(t){
 }
 function esPinta(cap){const e=1-Math.pow(1-ES.k,3),q=1-e;if(cap){cap.style.opacity=e.toFixed(3);cap.style.transform=q>.001?`skewX(${(-13*q).toFixed(2)}deg) scaleX(${(1+.2*q).toFixed(3)})`:''}}
 function esGo(){if(calm()){ES.p=ES.g;ES.sube=ES.t0=0;ES.k=ES.con=1;ES.cap=esIdx(ES.g);esCap();esLay();return esPinta(document.querySelector('#es .esc'))}if(!ES.raf){ES.last=performance.now();ES.raf=requestAnimationFrame(esStep)}}
-/* tras pintar la pantalla; de = vueltas desde las que sube la espiral (0 = ya en su sitio) */
-function esMonta(){ES.drag=null;ES.k=ES.k||0;if(ES.cap!==-1)esCap();esLay();esPinta(document.querySelector('#es .esc'));esGo()}
+/* El nombre se escribe antes de medir, también la primera vez: con él vacío, los bloques salían más grandes y a media subida encogían de golpe.
+   tras pintar la pantalla; de = vueltas desde las que sube la espiral (0 = ya en su sitio) */
+function esMonta(){ES.drag=null;ES.k=ES.k||0;if(ES.cap===-1)ES.cap=esIdx(ES.g);esCap();esLay();esPinta(document.querySelector('#es .esc'));esGo()}
 function esSube(de,espera){if(calm())return;ES.de=ES.sube=de;ES.t0=performance.now()+espera;ES.k=ES.con=0;ES.p=ES.g;esMonta()}
 function esMueve(n){const g=esIdx(ES.g+n);if(!n||g===ES.g)return;ES.g=g;esGo()}
 document.addEventListener('pointerdown',e=>{ES.mov=0;if(view!=='menu'||!e.isPrimary||e.button||!e.target.closest('#es'))return;ES.drag={id:e.pointerId,y:e.clientY,g:ES.g,ly:e.clientY,lt:e.timeStamp,v:0,on:false}});
