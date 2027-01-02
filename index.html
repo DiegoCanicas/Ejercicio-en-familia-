@@ -707,7 +707,13 @@ html.cy .agleg,html.cy .status,html.cy .empty,html.cy .who .cred{text-shadow:0 0
 /* copias que pasan de largo desenfocadas: sin canto ni resplandores, que ahí no se ven y cuestan */
 .mvg .esb>i,body>.esb>i,.mvg .esg,body>.esb .esg{display:none}.mvg .esv{perspective:none}.mvg .esb,.mvg .esb *{transform-style:flat;will-change:auto}body>.esb{transform-style:flat;will-change:transform,opacity}
 .esl{position:absolute;left:0;top:0;width:1px;height:1px;background:var(--gold);transform-origin:0 0;pointer-events:none;opacity:0}
-.esl.v{height:100px;background:linear-gradient(var(--gold),rgba(242,196,109,.1))}
+.esl.h{height:2px}.esl.v{width:2px;height:100px;background:linear-gradient(var(--gold),rgba(242,196,109,.1))}
+/* marcas doradas del apartado elegido: esquinas alrededor del bloque, rombo donde nace la línea y guía de posición a la derecha */
+.esm{--o:linear-gradient(#ffdc8c,#ffdc8c);position:absolute;left:0;top:0;width:calc(var(--s)*1.15);height:calc(var(--s)*1.15);z-index:21;pointer-events:none;opacity:0;will-change:transform,opacity;
+ background:var(--o) 0 0/26px 3px,var(--o) 0 0/3px 26px,var(--o) 100% 0/26px 3px,var(--o) 100% 0/3px 26px,var(--o) 0 100%/26px 3px,var(--o) 0 100%/3px 26px,var(--o) 100% 100%/26px 3px,var(--o) 100% 100%/3px 26px;background-repeat:no-repeat}
+.esd{position:absolute;left:-5px;top:-4px;width:10px;height:10px;background:#ffdc8c;pointer-events:none;opacity:0;z-index:22}
+.esr{position:absolute;right:10px;top:40%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:flex-end;gap:13px;pointer-events:none}
+.esr i{width:10px;height:3px;background:var(--gold);opacity:.45}.esr i.on{width:24px;height:5px;background:#ffdc8c;opacity:1}
 .esc{position:absolute;left:0;right:0;bottom:0;z-index:25;padding:10px 22px 14px;text-align:left;background:none;border:0;color:var(--cream);cursor:pointer;transform-origin:0 60%;text-shadow:0 0 4px #2a060d,0 0 10px #2a060d,0 1px 2px #2a060d}
 .esc small{display:block;font:500 14px/1.3 'JetBrains Mono',ui-monospace,monospace;letter-spacing:.06em;color:var(--gold)}
 .esc b{display:block;font-size:min(14vw,64px);line-height:1.08;font-weight:600;letter-spacing:-.03em;white-space:nowrap}
@@ -1766,12 +1772,12 @@ function vMenu(){
  if(ES.q!==p.id){ES.q=p.id;ES.p=ES.g=cs[1].live?1:0}
  return `<div class="me esme"><span class="av" style="background:${faceBg(p)}">${face(p)}</span><h2>${esc(p.name)}</h2></div>
  <div class="es" id="es"><div class="esv">${cs.map((c,i)=>`<div class="esb" data-i="${i}"><i></i><i></i><button id="${c.id}" aria-label="${c.n}: ${esc(c.s)}"><img src="${esFoto(c.id)}" alt="" decoding="sync" draggable="false">${c.live?'<em class="lv"></em>':c.num?`<em>${c.num>99?'99+':c.num}</em>`:''}<u></u><span class="esg"></span></button></div>`).join('')}</div>
- <i class="esl h"></i><i class="esl v"></i>
+ <i class="esl h"></i><i class="esl v"></i><i class="esm"></i><i class="esd"></i><span class="esr" aria-hidden="true">${'<i></i>'.repeat(6)}</span>
  <button class="esc" data-esc aria-live="polite"><small></small><b></b><span></span></button></div>`;
 }
 const esTope=v=>Math.max(0,Math.min(5,v)),esIdx=v=>esTope(Math.round(v));
 function esCap(){const i=esIdx(ES.g),c=ES.cs&&ES.cs[i],b=document.querySelector('#es .esc');if(!c||!b)return;const q=b.children;
- q[0].textContent=`0${i+1} / 06`;q[1].textContent=c.n;q[2].textContent=c.s;ES.med=null}
+ q[0].textContent=`0${i+1} / 06`;q[1].textContent=c.n;q[2].textContent=c.s;document.querySelectorAll('#es .esr i').forEach((e,n)=>e.classList.toggle('on',n===i));ES.med=null}
 /* coloca los bloques: alrededor de un eje vertical, con profundidad; solo transformaciones y opacidad */
 /* Cara de un bloque: fondo, cuadrícula, borde, resplandores e icono se dibujan una vez y se guardan como imagen.
    Así, al volver al menú o al girar, el móvil solo mueve una imagen ya hecha. El número va aparte, que es lo único que cambia.
@@ -1814,7 +1820,7 @@ const ESF={}; // se guardan para que el navegador no las tire
 function esLay(){
  const B=$('es');if(!B)return;
  /* se mide una vez por pantalla: hacerlo en cada imagen obliga a recolocar la página entera */
- if(ES.B!==B||!ES.med){ES.B=B;ES.med=[B.clientWidth,B.querySelector('.esc').offsetTop];ES.els=[...B.querySelectorAll('.esb')];ES.par=ES.els.map(e=>[e.querySelector('u'),e.querySelector('.esg')]);ES.lin=[B.querySelector('.esl.h'),B.querySelector('.esl.v')];ES.oy=B.firstElementChild.offsetHeight*.45-72;ES.s=0}
+ if(ES.B!==B||!ES.med){ES.B=B;ES.med=[B.clientWidth,B.querySelector('.esc').offsetTop];ES.els=[...B.querySelectorAll('.esb')];ES.par=ES.els.map(e=>[e.querySelector('u'),e.querySelector('.esg')]);ES.lin=['.esl.h','.esl.v','.esm','.esd'].map(q=>B.querySelector(q));B.querySelector('.esr').style.top=ES.med[1]*.45+'px';ES.oy=B.firstElementChild.offsetHeight*.45-72;ES.s=0}
  const[W,U]=ES.med,s0=ES.s,s=ES.s=Math.round(Math.min(W*.47,U*.38,230)),k=s/240,cx=W/2-s*.06,cy=U*.45,R=s*.7,paso=s*1.0;
  if(s!==s0)B.style.setProperty('--s',s+'px');
  const pos=ES.p-ES.sube;
@@ -1830,8 +1836,10 @@ function esLay(){
   e.classList.toggle('on',l<.5);e.querySelector('button').tabIndex=l<.5?0:-1;
  });
  /* línea del bloque al nombre */
- const[h,v]=ES.lin,c=ES.con,x0=cx+s*.5+6,an=Math.max(8,Math.min(W*.13,W-x0-16)),al=Math.max(0,U+18-cy),q=c*(an+al);
- h.style.transform=`translate(${x0}px,${cy}px) scaleX(${Math.min(an,q)})`;v.style.transform=`translate(${x0+an}px,${cy}px) scaleY(${Math.max(0,q-an)/100})`;h.style.opacity=v.style.opacity=c?1:0;
+ const[h,v,m,r]=ES.lin,c=ES.con,x0=cx+s*.5+6,an=Math.max(8,Math.min(W*.13,W-x0-16)),al=Math.max(0,U+18-cy),q=c*(an+al);
+ h.style.transform=`translate(${x0}px,${cy}px) scaleX(${Math.min(an,q)})`;v.style.transform=`translate(${x0+an}px,${cy}px) scaleY(${Math.max(0,q-an)/100})`;h.style.opacity=v.style.opacity=r.style.opacity=c?1:0;
+ /* las esquinas se cierran sobre el bloque al quedar elegido */
+ m.style.transform=`translate3d(${cx-s*.575}px,${cy-s*.575}px,0) scale(${1.16-.16*c})`;m.style.opacity=c;r.style.transform=`translate(${x0}px,${cy}px) rotate(45deg)`;
 }
 function esStep(t){
  ES.raf=0;if(view!=='menu'||!$('es'))return;
