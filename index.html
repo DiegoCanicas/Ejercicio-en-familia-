@@ -706,14 +706,9 @@ html.cy .agleg,html.cy .status,html.cy .empty,html.cy .who .cred{text-shadow:0 0
 .esb button:focus-visible{outline:3px solid var(--cream);outline-offset:-8px}
 /* copias que pasan de largo desenfocadas: sin canto ni resplandores, que ahí no se ven y cuestan */
 .mvg .esb>i,body>.esb>i,.mvg .esg,body>.esb .esg{display:none}.mvg .esv{perspective:none}.mvg .esb,.mvg .esb *{transform-style:flat;will-change:auto}body>.esb{transform-style:flat;will-change:transform,opacity}
-.esl{position:absolute;left:0;top:0;width:1px;height:1px;background:var(--gold);transform-origin:0 0;pointer-events:none;opacity:0}
-.esl.h{height:2px}.esl.v{width:2px;height:100px;background:linear-gradient(var(--gold),rgba(242,196,109,.1))}
-/* marcas doradas del apartado elegido: esquinas alrededor del bloque, rombo donde nace la línea y guía de posición a la derecha */
-.esm{--o:linear-gradient(#ffdc8c,#ffdc8c);position:absolute;left:0;top:0;width:calc(var(--s)*1.15);height:calc(var(--s)*1.15);z-index:21;pointer-events:none;opacity:0;will-change:transform,opacity;
- background:var(--o) 0 0/26px 3px,var(--o) 0 0/3px 26px,var(--o) 100% 0/26px 3px,var(--o) 100% 0/3px 26px,var(--o) 0 100%/26px 3px,var(--o) 0 100%/3px 26px,var(--o) 100% 100%/26px 3px,var(--o) 100% 100%/3px 26px;background-repeat:no-repeat}
-.esd{position:absolute;left:-5px;top:-4px;width:10px;height:10px;background:#ffdc8c;pointer-events:none;opacity:0;z-index:22}
-.esr{position:absolute;right:10px;top:40%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:flex-end;gap:13px;pointer-events:none}
-.esr i{width:10px;height:3px;background:var(--gold);opacity:.45}.esr i.on{width:24px;height:5px;background:#ffdc8c;opacity:1}
+/* dos rayas gemelas: del bloque elegido a la cara (arriba a la izquierda) y del bloque al nombre. Cada una es un solo trazo, para que el codo cuadre */
+.esl{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none;opacity:0;will-change:opacity}
+.esl path{fill:none;stroke-width:2;stroke-dasharray:1 1}
 .esc{position:absolute;left:0;right:0;bottom:0;z-index:25;padding:10px 22px 14px;text-align:left;background:none;border:0;color:var(--cream);cursor:pointer;transform-origin:0 60%;text-shadow:0 0 4px #2a060d,0 0 10px #2a060d,0 1px 2px #2a060d}
 .esc small{display:block;font:500 14px/1.3 'JetBrains Mono',ui-monospace,monospace;letter-spacing:.06em;color:var(--gold)}
 .esc b{display:block;font-size:min(14vw,64px);line-height:1.08;font-weight:600;letter-spacing:-.03em;white-space:nowrap}
@@ -1772,12 +1767,12 @@ function vMenu(){
  if(ES.q!==p.id){ES.q=p.id;ES.p=ES.g=cs[1].live?1:0}
  return `<div class="me esme"><span class="av" style="background:${faceBg(p)}">${face(p)}</span><h2>${esc(p.name)}</h2></div>
  <div class="es" id="es"><div class="esv">${cs.map((c,i)=>`<div class="esb" data-i="${i}"><i></i><i></i><button id="${c.id}" aria-label="${c.n}: ${esc(c.s)}"><img src="${esFoto(c.id)}" alt="" decoding="sync" draggable="false">${c.live?'<em class="lv"></em>':c.num?`<em>${c.num>99?'99+':c.num}</em>`:''}<u></u><span class="esg"></span></button></div>`).join('')}</div>
- <i class="esl h"></i><i class="esl v"></i><i class="esm"></i><i class="esd"></i><span class="esr" aria-hidden="true">${'<i></i>'.repeat(6)}</span>
+ <svg class="esl" aria-hidden="true"><defs><linearGradient id="esl0" gradientUnits="userSpaceOnUse" x1="0" x2="0"><stop stop-color="#f2c46d"/><stop offset="1" stop-color="#f2c46d" stop-opacity=".12"/></linearGradient></defs><path pathLength="1" stroke="url(#esl0)"/></svg><svg class="esl" aria-hidden="true"><defs><linearGradient id="esl1" gradientUnits="userSpaceOnUse" x1="0" x2="0"><stop stop-color="#f2c46d"/><stop offset="1" stop-color="#f2c46d" stop-opacity=".12"/></linearGradient></defs><path pathLength="1" stroke="url(#esl1)"/></svg>
  <button class="esc" data-esc aria-live="polite"><small></small><b></b><span></span></button></div>`;
 }
 const esTope=v=>Math.max(0,Math.min(5,v)),esIdx=v=>esTope(Math.round(v));
 function esCap(){const i=esIdx(ES.g),c=ES.cs&&ES.cs[i],b=document.querySelector('#es .esc');if(!c||!b)return;const q=b.children;
- q[0].textContent=`0${i+1} / 06`;q[1].textContent=c.n;q[2].textContent=c.s;document.querySelectorAll('#es .esr i').forEach((e,n)=>e.classList.toggle('on',n===i));ES.med=null}
+ q[0].textContent=`0${i+1} / 06`;q[1].textContent=c.n;q[2].textContent=c.s;ES.med=null}
 /* coloca los bloques: alrededor de un eje vertical, con profundidad; solo transformaciones y opacidad */
 /* Cara de un bloque: fondo, cuadrícula, borde, resplandores e icono se dibujan una vez y se guardan como imagen.
    Así, al volver al menú o al girar, el móvil solo mueve una imagen ya hecha. El número va aparte, que es lo único que cambia.
@@ -1820,7 +1815,7 @@ const ESF={}; // se guardan para que el navegador no las tire
 function esLay(){
  const B=$('es');if(!B)return;
  /* se mide una vez por pantalla: hacerlo en cada imagen obliga a recolocar la página entera */
- if(ES.B!==B||!ES.med){ES.B=B;ES.med=[B.clientWidth,B.querySelector('.esc').offsetTop];ES.els=[...B.querySelectorAll('.esb')];ES.par=ES.els.map(e=>[e.querySelector('u'),e.querySelector('.esg')]);ES.lin=['.esl.h','.esl.v','.esm','.esd'].map(q=>B.querySelector(q));B.querySelector('.esr').style.top=ES.med[1]*.45+'px';ES.oy=B.firstElementChild.offsetHeight*.45-72;ES.s=0}
+ if(ES.B!==B||!ES.med){ES.B=B;ES.med=[B.clientWidth,B.querySelector('.esc').offsetTop];ES.els=[...B.querySelectorAll('.esb')];ES.par=ES.els.map(e=>[e.querySelector('u'),e.querySelector('.esg')]);ES.lin=[...B.querySelectorAll('.esl')];ES.ld='';ES.oy=B.firstElementChild.offsetHeight*.45-72;ES.s=0}
  const[W,U]=ES.med,s0=ES.s,s=ES.s=Math.round(Math.min(W*.47,U*.38,230)),k=s/240,cx=W/2-s*.06,cy=U*.45,R=s*.7,paso=s*1.0;
  if(s!==s0)B.style.setProperty('--s',s+'px');
  const pos=ES.p-ES.sube;
@@ -1835,11 +1830,11 @@ function esLay(){
   const[u,g]=ES.par[i],bx=-.43+1.52*d;u.style.opacity=Math.min(.62,l*.42).toFixed(3);g.style.opacity=Math.max(0,Math.min(1,(bx-.14)/.14,(.86-bx)/.14)).toFixed(3);g.style.transform=`translateX(${((bx-.5)*100).toFixed(1)}%)`;
   e.classList.toggle('on',l<.5);e.querySelector('button').tabIndex=l<.5?0:-1;
  });
- /* línea del bloque al nombre */
- const[h,v,m,r]=ES.lin,c=ES.con,x0=cx+s*.5+6,an=Math.max(8,Math.min(W*.13,W-x0-16)),al=Math.max(0,U+18-cy),q=c*(an+al);
- h.style.transform=`translate(${x0}px,${cy}px) scaleX(${Math.min(an,q)})`;v.style.transform=`translate(${x0+an}px,${cy}px) scaleY(${Math.max(0,q-an)/100})`;h.style.opacity=v.style.opacity=r.style.opacity=c?1:0;
- /* las esquinas se cierran sobre el bloque al quedar elegido */
- m.style.transform=`translate3d(${cx-s*.575}px,${cy-s*.575}px,0) scale(${1.16-.16*c})`;m.style.opacity=c;r.style.transform=`translate(${x0}px,${cy}px) rotate(45deg)`;
+ /* rayas: la forma se calcula una vez por medida; en marcha solo se van dibujando desde el bloque */
+ const c=ES.con,x0=Math.round(cx+s*.5+6),x1=Math.round(x0+Math.max(18,Math.min(W*.13,W-x0-16))),x2=Math.round(cx-s*.5-4),y0=Math.round(cy),ld=[x0,x1,x2,y0,U].join();
+ if(ES.ld!==ld){ES.ld=ld;[[x0,x1,1,U+18],[x2,Math.min(40,x2-18),-1,8]].forEach(([a,b,d,y],i)=>{const l=ES.lin[i],g=l.querySelector('linearGradient'),q=Math.sign(b-a)*10;
+  l.lastChild.setAttribute('d',`M${a} ${y0}H${b-q}Q${b} ${y0} ${b} ${y0+d*10}V${y}`);g.setAttribute('y1',y0);g.setAttribute('y2',y)})}
+ ES.lin.forEach(l=>{l.style.opacity=c?1:0;l.lastChild.style.strokeDashoffset=1-c});
 }
 function esStep(t){
  ES.raf=0;if(view!=='menu'||!$('es'))return;
