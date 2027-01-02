@@ -1409,7 +1409,12 @@ const INTRO=(()=>{
 })();
 let datosYa;const datosListos=new Promise(r=>datosYa=r); // todos los apartados han contestado (o no van a contestar)
 /* lo que puede esperar (guardar la copia, mapas, bajar imágenes) se hace cuando ya ha acabado la entrada */
-const tras=window.tras=f=>INTRO.on||INTRO.entrando?void setTimeout(()=>tras(f),300):f();
+/* Los recados (guardar la copia, mirar si hay versión nueva, el mapa pendiente…) esperan a que la app lleve un rato quieta, y salen de uno en uno.
+   Antes salían nada más acabar la entrada, justo cuando se elige el primer perfil, y por eso solo esa primera vez daba tirones */
+let MOV=0;const mueve=()=>{MOV=performance.now()};
+const RECADOS=[],QUIETA=2500;let tRec=0;
+const recados=()=>{tRec=0;if(INTRO.on||INTRO.entrando)mueve();const f=QUIETA-(performance.now()-MOV);if(f<=0&&RECADOS.length){try{RECADOS.shift()()}catch(e){console.warn(e)}}if(RECADOS.length)tRec=setTimeout(recados,f>0?Math.max(f,50):250)};
+const tras=window.tras=f=>{if(!INTRO.on&&!INTRO.entrando&&!MOV)return void f();RECADOS.push(f);if(!tRec)tRec=setTimeout(recados,300)};
 /* Firebase pesa: se ejecuta con la línea de carga a medias, para que el tirón no se note. Sin animación de carga, cuando la pantalla se ha asentado */
 const cargarFB=()=>{const espera=!INTRO.on;return new Promise(r=>INTRO.alMontar(async()=>{if(window.FB)return r();if(espera&&peopleReady)await new Promise(k=>setTimeout(k,700));
  await new Promise(k=>{const s=document.createElement('script');s.src='firebase.js';s.onload=k;s.onerror=()=>{s.remove();k()};document.head.appendChild(s)});r()}))};
@@ -1900,11 +1905,11 @@ function esGo(){if(calm()){ES.p=ES.g;ES.sube=ES.t0=0;ES.k=ES.con=1;ES.cap=esIdx(
    tras pintar la pantalla; de = vueltas desde las que sube la espiral (0 = ya en su sitio) */
 function esMonta(){enFin();ES.drag=null;ES.k=ES.k||0;if(ES.cap===-1)ES.cap=esIdx(ES.g);esCap();esLay();esPinta(document.querySelector('#es .esc'));esGo()}
 function esSube(de,espera){if(calm())return;ES.de=ES.sube=de;ES.t0=performance.now()+espera;ES.k=ES.con=0;ES.p=ES.g;esMonta();esAnima(espera)}
-function esMueve(n){const g=esIdx(ES.g+n);if(!n||g===ES.g)return;ES.g=g;esGo()}
+function esMueve(n){const g=esIdx(ES.g+n);if(!n||g===ES.g)return;ES.g=g;mueve();esGo()}
 document.addEventListener('pointerdown',e=>{ES.mov=0;if(view!=='menu'||!e.isPrimary||e.button||!e.target.closest('#es'))return;ES.drag={id:e.pointerId,y:e.clientY,g:ES.g,ly:e.clientY,lt:e.timeStamp,v:0,on:false}});
 document.addEventListener('pointermove',e=>{const D=ES.drag;if(!D||e.pointerId!==D.id)return;if(view!=='menu'||!$('es')){ES.drag=null;return}
  if(!D.on){if(Math.abs(e.clientY-D.y)<8)return;D.on=true;D.y=D.ly=e.clientY;D.lt=e.timeStamp;ES.mov=1;return}
- const dt=Math.max(1,e.timeStamp-D.lt),u=ES.s||180;D.v=D.v*.6-(e.clientY-D.ly)/u/dt*.4;D.ly=e.clientY;D.lt=e.timeStamp;{const g=D.g-(e.clientY-D.y)/u,t=esTope(g);ES.g=t+(g-t)*.28}esGo()});
+ const dt=Math.max(1,e.timeStamp-D.lt),u=ES.s||180;D.v=D.v*.6-(e.clientY-D.ly)/u/dt*.4;D.ly=e.clientY;D.lt=e.timeStamp;{const g=D.g-(e.clientY-D.y)/u,t=esTope(g);ES.g=t+(g-t)*.28}mueve();esGo()});
 function esSuelta(e){const D=ES.drag;if(!D||e.pointerId!==D.id)return;ES.drag=null;if(!D.on)return;const v=e.timeStamp-D.lt>80?0:D.v;ES.g=esIdx(ES.g+Math.max(-1.6,Math.min(1.6,v*190)));esGo()}
 document.addEventListener('pointerup',esSuelta);document.addEventListener('pointercancel',esSuelta);
 document.addEventListener('click',e=>{if(ES.mov&&e.isTrusted&&e.target.closest('#es')){e.stopPropagation();e.preventDefault()}ES.mov=0},true); // soltar tras arrastrar no abre nada
@@ -2190,13 +2195,13 @@ const MAPA_HASTA='2026-12-29';
 async function mapaUltima(){
  const K='fam-mapa-ult';if(ls.get(K)||G||!(GA&&GA.gpsPuntos))return;
  const dia=t=>{const d=new Date(t);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
- const t0=+String(GA.gpsPuntos(0)||'').split(',')[0];if(!t0||dia(t0)>MAPA_HASTA)return;
+ const t0=+String(GA.gpsPuntos(0)||'').split(',')[0];if(!t0||dia(t0)>MAPA_HASTA||ls.get(K+'-visto')===String(t0))return;
  const s=gNew('snowboard');let off=0;
  for(let n=0;n<2000;n++){const t=GA.gpsPuntos(off);if(!t)break;off+=t.length;
   for(const l of t.split('\n')){if(!l)continue;const [ti,la,lo,al,ac,sp]=l.split(',');gpsAdd(s,{t:+ti,lat:+la,lon:+lo,alt:al===''?null:+al,acc:+ac,spd:sp===''?null:+sp})}}
  const x=gTot(s,'snowboard',true),L=[];
  for(const w of S.wos)if(w.date===dia(t0))for(const it of w.items||[])if(mapaNieve(it.ex))for(const q of it.sets||[])if(q.gps&&!q.gps.r&&Math.abs(q.gps.max-x.max)<=.2&&Math.abs(q.gps.bajadas-x.bajadas)<=1&&Math.abs(num(q.km)-x.km)<=Math.max(.3,x.km*.1))L.push([w,q]);
- if(L.length!==1)return; // ninguna o varias: que lo elija la persona con el botón
+ if(L.length!==1){ls.set(K+'-visto',String(t0));return} // no se vuelve a leer todo el recorrido cada vez que se abre la app. Ninguna o varias: que lo elija la persona con el botón
  const [w,q]=L[0];if(!mapaDoc(w.id)){const r=gRuta(s);if(!r)return;await put('maps',{id:w.id,ts:Date.now(),x:{[q.gps.max+'/'+q.gps.bajadas]:r}});toast('Mapa de tu última actividad guardado')}
  ls.set(K,'1');
 }
@@ -2380,7 +2385,7 @@ function mvPlay(g,dir){
  mvSee('#view .who>h2,#view .tile,#view .manage,#view .me,#view .plus,#view .sec,#view .rt,#view .ex,#view .dh,#view .rbox,#view .rsec,#view .agh,#view .agwk,#view .agstrip,#view .agday,#view .cform,#view .crow,#view .vex').filter(e=>!e.matches('.sec')||!e.querySelector('.plus,.rt')).slice(0,14).forEach((e,i)=>
   fx(e,[{opacity:0,transform:`perspective(700px) translateY(${d>0?26:-14}px) translateZ(${d>0?-160:110}px) rotateX(${d>0?-14:8}deg)`},{opacity:1,transform:'perspective(700px) translateY(0) translateZ(0) rotateX(0)'}],{duration:330,delay:80+i*24,easing:'cubic-bezier(.2,.75,.2,1)',fill:'backwards'}));
 }
-function go(v,back){blur();enFin();vuFin();if(ES.an){esCorta();esLay()}
+function go(v,back){mueve();blur();enFin();vuFin();if(ES.an){esCorta();esLay()}
  const de=view,elige=de==='profiles'&&v==='menu',bl=de==='menu'&&!back&&DEPTH[v]>1,el=elige?document.querySelector(`#view .tile[data-p="${cur}"] .face`):bl?esDe(v):null,o=vuCopia(el);if(o)el.style.visibility='hidden';
  const mg=DEPTH[v]!==DEPTH[view]?mvCopy():null;const dir=Math.sign((DEPTH[v]??1)-(DEPTH[view]??1));if(dir>0)SCR[view]=scrollY;view=v;render();window.scrollTo(0,back&&SCR[v]||0);
  if(mg)mvPlay(mg,dir);else fx($('view'),[{opacity:0,transform:`translateX(${dir*14}px)`},{opacity:1,transform:'none'}],{duration:220,easing:'cubic-bezier(.2,.7,.3,1)'});
@@ -3788,7 +3793,9 @@ if(INTRO.on)INTRO.alAcabar(()=>{render();if(!INTRO.conEntrada&&!$('view').queryS
  // las colecciones llegan de una en una: se pinta una vez por tanda (y solo si cambia algo) y se guarda la copia una vez, sin prisa
  let tP=0,tG=0;
  const guarda=()=>{clearTimeout(tG);if(tG){tG=0;cacheSave()}};
- const pinta=()=>{clearTimeout(tP);tP=setTimeout(()=>{SOLO_DATOS=true;try{render()}finally{SOLO_DATOS=false}},LISTO.size<Object.keys(COL).length?120:16);clearTimeout(tG);tG=setTimeout(()=>tras(guarda),1500)};
+ /* lo que llega del servidor mientras algo se mueve se pinta al acabar: repintar el menú a media subida la cortaba */
+ const pintaYa=()=>{const f=MOV?1700-(performance.now()-MOV):0;if(f>0&&!INTRO.on&&!INTRO.entrando){tP=setTimeout(pintaYa,f+20);return}SOLO_DATOS=true;try{render()}finally{SOLO_DATOS=false}};
+ const pinta=()=>{clearTimeout(tP);tP=setTimeout(pintaYa,LISTO.size<Object.keys(COL).length?120:16);clearTimeout(tG);tG=setTimeout(()=>tras(guarda),1500)};
  document.addEventListener('visibilitychange',()=>{if(document.hidden)guarda()});addEventListener('pagehide',guarda);
  const listen=key=>{
   let seen=false; // ¿ha contestado ya el servidor?
@@ -3799,7 +3806,7 @@ if(INTRO.on)INTRO.alAcabar(()=>{render();if(!INTRO.conEntrada&&!$('view').queryS
    else if(!seen){const ids=new Set(snap.docs.map(x=>x.id));if(S[key].some(o=>!ids.has(o.id)))return}
    S[key]=snap.docs.map(x=>Object.assign({},x.data(),{id:x.id}));applyOB(key);if(key==='people')peopleReady=true;
    if(!snap.metadata.fromCache){clearTimeout(timer);$('status').textContent=''}
-   pinta();
+   pinta();if(INTRO.on&&LISTO.size===Object.keys(COL).length)setTimeout(guarda,0); // la copia se guarda dentro de la carga
   },()=>{clearTimeout(timer);$('status').textContent='No se pueden cargar los datos ahora mismo.';datosYa();waitRetry(5000).then(()=>listen(key))});
  };
  Object.keys(COL).forEach(listen);
