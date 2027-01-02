@@ -678,6 +678,10 @@ html .glist{font-size:15px;line-height:1.6;color:var(--mute);padding-top:6px}
 .gpocket button.dn{background:#4a463d}
 /* ===== rejilla de fondo y paso entre pantallas ===== */
 .fnd{position:fixed;left:0;top:0;width:100%;height:100vh;height:100lvh;z-index:-1;pointer-events:none}
+#rejM{overflow:hidden;contain:strict}
+#rejM i{position:absolute;left:0;top:0;width:100%;height:4px;background:linear-gradient(transparent 1.2px,rgb(226,182,90) 1.5px 2.5px,transparent 2.8px);opacity:0;will-change:transform,opacity}
+.vul{position:fixed;inset:0;z-index:45;pointer-events:none;overflow:hidden}
+.vul i{position:absolute;left:0;top:-1px;width:40px;height:2px;background:#f2c46d;transform-origin:0 50%;will-change:transform,opacity}
 .mvg{position:fixed;inset:0;overflow:hidden;z-index:45;pointer-events:none;will-change:transform,opacity,filter}
 /* con el fondo en movimiento, el desenfoque de las barras se recalcularía en cada imagen: fondos casi opacos y sin desenfoque */
 html.cy .top,html.cy .timer{background:rgba(52,8,17,.97);backdrop-filter:none;-webkit-backdrop-filter:none}
@@ -697,8 +701,8 @@ html.cy .agleg,html.cy .status,html.cy .empty,html.cy .who .cred{text-shadow:0 0
 .esb>button{position:absolute;inset:0;width:100%;height:100%;padding:0;border:2px solid rgba(255,226,160,.85);border-radius:13%;overflow:hidden;color:#f6d79a;cursor:pointer;-webkit-touch-callout:none;
  background:radial-gradient(circle at 50% 42%,rgba(242,196,109,.34),transparent 58%),repeating-linear-gradient(0deg,rgba(242,196,109,.07) 0 1px,transparent 1px 15px),repeating-linear-gradient(90deg,rgba(242,196,109,.07) 0 1px,transparent 1px 15px),linear-gradient(150deg,#7d1c30,#3d0912 60%,#26040a);box-shadow:inset 0 0 0 5px rgba(61,9,18,.55),inset 0 0 26px rgba(255,214,130,.38)}
 .esb svg{position:absolute;left:22%;top:21%;width:56%;height:56%;filter:drop-shadow(0 0 7px rgba(242,196,109,.55))}
-.esb .esg{position:absolute;inset:-30%;background:linear-gradient(115deg,transparent 42%,rgba(255,240,205,.34) 49%,rgba(255,240,205,.08) 54%,transparent 60%);transform:translateX(var(--b,0%))}
-.esb u{position:absolute;inset:0;background:#1d0207;opacity:var(--v,0)}
+.esb .esg{position:absolute;inset:-30%;background:linear-gradient(115deg,transparent 42%,rgba(255,240,205,.34) 49%,rgba(255,240,205,.08) 54%,transparent 60%);will-change:transform}
+.esb u{position:absolute;inset:0;background:#1d0207;opacity:0;will-change:opacity}
 .esb em{position:absolute;right:9%;top:9%;min-width:28px;height:28px;padding:0 7px;box-sizing:border-box;border-radius:14px;background:var(--cream);color:#3d0912;font:700 15px/28px 'JetBrains Mono',ui-monospace,monospace;text-align:center}
 .esb em.lv{min-width:18px;width:18px;height:18px;padding:0;background:#2fbf55;border:3px solid #2a060d;border-radius:50%}
 .esb button:focus-visible{outline:3px solid var(--cream);outline-offset:-8px}
@@ -1767,13 +1771,16 @@ function vMenu(){
 }
 const esTope=v=>Math.max(0,Math.min(5,v)),esIdx=v=>esTope(Math.round(v));
 function esCap(){const i=esIdx(ES.g),c=ES.cs&&ES.cs[i],b=document.querySelector('#es .esc');if(!c||!b)return;const q=b.children;
- q[0].textContent=`0${i+1} / 06`;q[1].textContent=c.n;q[2].textContent=c.s}
+ q[0].textContent=`0${i+1} / 06`;q[1].textContent=c.n;q[2].textContent=c.s;ES.med=null}
 /* coloca los bloques: alrededor de un eje vertical, con profundidad; solo transformaciones y opacidad */
 function esLay(){
- const B=$('es');if(!B)return;const W=B.clientWidth,U=B.querySelector('.esc').offsetTop,s=ES.s=Math.round(Math.min(W*.47,U*.38,230)),k=s/240,cx=W/2-s*.06,cy=U*.45,R=s*.7,paso=s*1.0;
- B.style.setProperty('--s',s+'px');
+ const B=$('es');if(!B)return;
+ /* se mide una vez por pantalla: hacerlo en cada imagen obliga a recolocar la página entera */
+ if(ES.B!==B||!ES.med){ES.B=B;ES.med=[B.clientWidth,B.querySelector('.esc').offsetTop];ES.els=[...B.querySelectorAll('.esb')];ES.lin=[B.querySelector('.esl.h'),B.querySelector('.esl.v')];ES.s=0}
+ const[W,U]=ES.med,s0=ES.s,s=ES.s=Math.round(Math.min(W*.47,U*.38,230)),k=s/240,cx=W/2-s*.06,cy=U*.45,R=s*.7,paso=s*1.0;
+ if(s!==s0)B.style.setProperty('--s',s+'px');
  const pos=ES.p-ES.sube;
- B.querySelectorAll('.esb').forEach((e,i)=>{
+ ES.els.forEach((e,i)=>{
   const d=i-pos,a=-d*.47,l=Math.abs(d);
   if(l>2.7){e.style.visibility='hidden';return}e.style.visibility='';
   const z=-350*k*(Math.sqrt(d*d+.3)-.5477),f=1-z/1100;
@@ -1781,11 +1788,11 @@ function esLay(){
   /* abajo se apagan antes de llegar al nombre */
   const y=cy+d*paso,o=Math.min(1,Math.max(0,(U+s*.15-y)/(s*.5)),Math.max(0,2.7-l)*2);
   e.style.opacity=o>=.995?'':o.toFixed(3);e.style.zIndex=Math.round(20-l*4);
-  e.style.setProperty('--v',Math.min(.62,l*.42).toFixed(3));e.style.setProperty('--b',`${(-60+d*95).toFixed(1)}%`);
+  const bt=e.lastElementChild;bt.lastElementChild.style.opacity=Math.min(.62,l*.42).toFixed(3);bt.firstElementChild.style.transform=`translateX(${(-60+d*95).toFixed(1)}%)`;
   e.classList.toggle('on',l<.5);e.querySelector('button').tabIndex=l<.5?0:-1;
  });
  /* línea del bloque al nombre */
- const h=B.querySelector('.esl.h'),v=B.querySelector('.esl.v'),c=ES.con,x0=cx+s*.5+6,an=Math.max(8,Math.min(W*.13,W-x0-16)),al=Math.max(0,U+18-cy),q=c*(an+al);
+ const[h,v]=ES.lin,c=ES.con,x0=cx+s*.5+6,an=Math.max(8,Math.min(W*.13,W-x0-16)),al=Math.max(0,U+18-cy),q=c*(an+al);
  h.style.transform=`translate(${x0}px,${cy}px) scaleX(${Math.min(an,q)})`;v.style.transform=`translate(${x0+an}px,${cy}px) scaleY(${Math.max(0,q-an)/100})`;h.style.opacity=v.style.opacity=c?1:0;
 }
 function esStep(t){
@@ -1805,19 +1812,19 @@ function esGo(){if(calm()){ES.p=ES.g;ES.sube=ES.t0=0;ES.k=ES.con=1;ES.cap=esIdx(
 /* tras pintar la pantalla; de = vueltas desde las que sube la espiral (0 = ya en su sitio) */
 function esMonta(){ES.drag=null;ES.k=ES.k||0;if(ES.cap!==-1)esCap();esLay();esPinta(document.querySelector('#es .esc'));esGo()}
 function esSube(de,espera){if(calm())return;ES.de=ES.sube=de;ES.t0=performance.now()+espera;ES.k=ES.con=0;ES.p=ES.g;esMonta()}
-function esMueve(n){const g=esIdx(ES.g+n);if(!n||g===ES.g)return;ES.g=g;if(!calm()){REJ.v=3.5;rjGo()}esGo()}
+function esMueve(n){const g=esIdx(ES.g+n);if(!n||g===ES.g)return;ES.g=g;rjAcel(3.5);esGo()}
 document.addEventListener('pointerdown',e=>{ES.mov=0;if(view!=='menu'||!e.isPrimary||e.button||!e.target.closest('#es'))return;ES.drag={id:e.pointerId,y:e.clientY,g:ES.g,ly:e.clientY,lt:e.timeStamp,v:0,on:false}});
 document.addEventListener('pointermove',e=>{const D=ES.drag;if(!D||e.pointerId!==D.id)return;if(view!=='menu'||!$('es')){ES.drag=null;return}
  if(!D.on){if(Math.abs(e.clientY-D.y)<8)return;D.on=true;D.y=D.ly=e.clientY;D.lt=e.timeStamp;ES.mov=1;return}
  const dt=Math.max(1,e.timeStamp-D.lt),u=ES.s||180;D.v=D.v*.6-(e.clientY-D.ly)/u/dt*.4;D.ly=e.clientY;D.lt=e.timeStamp;{const g=D.g-(e.clientY-D.y)/u,t=esTope(g);ES.g=t+(g-t)*.28}esGo()});
-function esSuelta(e){const D=ES.drag;if(!D||e.pointerId!==D.id)return;ES.drag=null;if(!D.on)return;const v=e.timeStamp-D.lt>80?0:D.v;ES.g=esIdx(ES.g+Math.max(-1.6,Math.min(1.6,v*190)));if(!calm()){REJ.v=3;rjGo()}esGo()}
+function esSuelta(e){const D=ES.drag;if(!D||e.pointerId!==D.id)return;ES.drag=null;if(!D.on)return;const v=e.timeStamp-D.lt>80?0:D.v;ES.g=esIdx(ES.g+Math.max(-1.6,Math.min(1.6,v*190)));rjAcel(3);esGo()}
 document.addEventListener('pointerup',esSuelta);document.addEventListener('pointercancel',esSuelta);
 document.addEventListener('click',e=>{if(ES.mov&&e.isTrusted&&e.target.closest('#es')){e.stopPropagation();e.preventDefault()}ES.mov=0},true); // soltar tras arrastrar no abre nada
 let esW=0,esA=0;document.addEventListener('wheel',e=>{if(view!=='menu'||e.ctrlKey||!e.target.closest('#es'))return;e.preventDefault();const n=Date.now();if(n-esW>250)esA=0;esA+=e.deltaY;if(Math.abs(esA)>=40&&n-esW>140){esW=n;esMueve(Math.sign(esA));esA=0}else if(n-esW>250)esW=n-141},{passive:false});
 document.addEventListener('keydown',e=>{if(view!=='menu'||e.altKey||e.ctrlKey||e.metaKey||document.querySelector('.sheet'))return;
  const n={ArrowDown:1,ArrowRight:1,ArrowUp:-1,ArrowLeft:-1}[e.key];if(n){e.preventDefault();blur();esMueve(n)}
  else if(e.key==='Enter'&&!(document.activeElement&&document.activeElement.closest('button'))){e.preventDefault();document.querySelector('#es .esc').click()}});
-addEventListener('resize',()=>{if(view==='menu')esLay()});
+addEventListener('resize',()=>{ES.med=null;if(view==='menu')esLay()});
 /* el bloque del apartado que se abre */
 const esDe=v=>{const b=document.getElementById({agenda:'goAg',hub:'goEj',compra:'goCmp',tareas:'goTar',recs:'goRec',vids:'goVid'}[v]);return b&&b.parentElement.style.visibility!=='hidden'&&b.parentElement.style.opacity===''?b.parentElement:null};
 /* ===== el elegido vuela =====
@@ -1835,24 +1842,28 @@ function vuCrece(o,ms,tope=9){document.body.appendChild(o.c);const W=innerWidth,
 function vuBloque(o){vuFin();const a=o&&vuCrece(o,430,2.7);if(!a){if(o)o.c.remove();return}const v=VU={els:[o.c],raf:0};a.onfinish=()=>{if(VU===v)vuFin()}}
 function vuCara(o,av){
  vuFin();if(!o)return;if(!av)return;const r={left:0,top:-scrollY,width:av.offsetWidth,height:av.offsetHeight};for(let e=av;e;e=e.offsetParent){r.left+=e.offsetLeft;r.top+=e.offsetTop} // sitio final: la cabecera aún se está moviendo
- 
- const W=innerWidth,H=innerHeight,ms=1060,X=W/2-o.w/2,Y=H*.44-o.w/2,S=Math.min(2,W*.62/o.w),X2=r.left+r.width/2-o.w/2,Y2=r.top+r.height/2-o.w/2,S2=r.width/o.w,su=t=>t*t*(3-2*t),k=[];
- for(let n=0;n<=36;n++){const t=n/36,a=1-Math.pow(1-Math.min(1,t/.36),3),q=Math.max(0,(t-.4)/.6),b=su(q)*(1-.35*(1-q)*q),l=1-b;
-  /* el arco se abre hacia la derecha y por encima: la vuelta es de 360 grados y acaba de frente */
-  const x=(o.x+(X-o.x)*a)*l+X2*b+Math.sin(b*Math.PI)*W*.1,y=(o.y+(Y-o.y)*a)*l+Y2*b-Math.sin(b*Math.PI)*H*.03,z=Math.exp(Math.log(o.s*Math.pow(S/o.s,a))*l+Math.log(S2)*b);
-  k.push({offset:t,transform:`translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) scale(${z.toFixed(4)}) perspective(600px) rotateY(${(b*360-Math.sin(a*Math.PI)*16).toFixed(1)}deg)`})}
+ const W=innerWidth,H=innerHeight,ms=1150,fin=1500,X=W/2-o.w/2,Y=H*.44-o.w/2,S=Math.min(2,W*.62/o.w),X2=r.left+r.width/2-o.w/2,Y2=r.top+r.height/2-o.w/2,S2=r.width/o.w,lim=t=>Math.min(1,Math.max(0,t)),su=t=>t*t*(3-2*t),mas=t=>t*t*t*(t*(6*t-15)+10),k=[];
+ for(let n=0;n<=48;n++){const t=n/48,a=mas(lim((t+.12)/.56)),a0=mas(.12/.56),u=(a-a0)/(1-a0),b=mas(lim((t-.24)/.76)),l=1-b;
+  /* adelantarse y volar se funden en un solo gesto, sin pararse en medio; la vuelta es de 360 grados y acaba de frente */
+  const x=(o.x+(X-o.x)*u)*l+X2*b+Math.sin(b*Math.PI)*W*.1,y=(o.y+(Y-o.y)*u)*l+Y2*b-Math.sin(b*Math.PI)*H*.03,z=Math.exp(Math.log(o.s*Math.pow(S/o.s,u))*l+Math.log(S2)*b);
+  k.push({transform:`translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) scale(${z.toFixed(4)}) perspective(600px) rotateY(${(b*360-Math.sin(u*Math.PI)*12*l).toFixed(1)}deg)`})}
  document.body.appendChild(o.c);const an=fx(o.c,k,{duration:ms,fill:'forwards'});if(!an){o.c.remove();return}
  const c={x:r.left+r.width/2,y:r.top+r.height/2,r:r.width/2+5},x0=W/2,y0=H*.44,R=o.w*S/2+7,L=document.createElement('div');
- /* la línea: una vuelta a la cara en el centro, el vuelo y una vuelta al avatar */
- L.style.cssText='position:fixed;inset:0;z-index:45;pointer-events:none';L.setAttribute('aria-hidden','true');
- L.innerHTML=`<svg width="${W}" height="${H}" fill="none" stroke="#f2c46d" stroke-width="1.8"><path d="M${x0+R} ${y0}A${R} ${R} 0 1 0 ${x0-R} ${y0}A${R} ${R} 0 1 0 ${x0+R} ${y0}C${x0+R} ${y0-R*1.9} ${c.x+W*.42} ${c.y-c.r} ${c.x} ${c.y-c.r}A${c.r} ${c.r} 0 1 0 ${c.x} ${c.y+c.r}A${c.r} ${c.r} 0 1 0 ${c.x} ${c.y-c.r}"/></svg>`;
- document.body.appendChild(L);const v=VU={els:[o.c,L],raf:0,av};av.style.opacity=0;
- const p=L.querySelector('path'),T=p.getTotalLength(),v1=R*6.283,v2=c.r*6.283;let t0=0;
- const cuadro=t=>{if(VU!==v)return;t0=t0||t;const q=t-t0,g=(a,b)=>su(Math.min(1,Math.max(0,(q-a)/(b-a)))),cab=v1*g(150,470)+(T-v1)*g(450,1080),cola=v1*.9*g(330,620)+(T-v2-v1*.9)*g(560,1120);
-  p.style.strokeDasharray=`0 ${cola.toFixed(1)} ${Math.max(0,cab-cola).toFixed(1)} ${T.toFixed(1)}`;L.style.opacity=1-g(1180,1420);
-  if(q>=ms&&o.c.isConnected){av.style.opacity='';o.c.remove()}
-  if(q>1430)return vuFin();v.raf=requestAnimationFrame(cuadro)};
- v.raf=requestAnimationFrame(cuadro);
+ /* la línea: una vuelta a la cara en el centro, el vuelo y una vuelta al avatar. Va en trocitos que solo se mueven, giran y se estiran:
+    redibujar un trazo a pantalla completa en cada imagen daba tirones en el móvil */
+ const pt=[],arco=(x,y,q,a,n)=>{for(let i=0;i<=n;i++){const t=a-6.2832*i/n;pt.push([x+Math.cos(t)*q,y+Math.sin(t)*q])}};
+ arco(x0,y0,R,0,90);{const A=[x0+R,y0],B=[x0+R,y0-R*1.9],C=[c.x+W*.42,c.y-c.r],D=[c.x,c.y-c.r];for(let i=1;i<60;i++){const t=i/60,u=1-t,f=k=>u*u*u*A[k]+3*u*u*t*B[k]+3*u*t*t*C[k]+t*t*t*D[k];pt.push([f(0),f(1)])}}arco(c.x,c.y,c.r,-1.5708,50);
+ const lg=[0];for(let i=1;i<pt.length;i++)lg.push(lg[i-1]+Math.hypot(pt[i][0]-pt[i-1][0],pt[i][1]-pt[i-1][1]));
+ const T=lg[lg.length-1],v1=R*6.283,v2=c.r*6.283,en=d=>{let a=0,b=lg.length-1;while(b-a>1){const m=a+b>>1;lg[m]<=d?a=m:b=m}const q=lim((d-lg[a])/(lg[b]-lg[a]||1));return[pt[a][0]+(pt[b][0]-pt[a][0])*q,pt[a][1]+(pt[b][1]-pt[a][1])*q]};
+ const Z=22,F=60,ks=Array.from({length:Z},()=>[]),gi=Array(Z).fill(null);
+ for(let n=0;n<=F;n++){const q=n/F*fin,g=(a,b)=>su(lim((q-a)/(b-a))),cab=v1*g(110,460)+(T-v1)*g(400,1130),cola=v1*.9*g(300,640)+(T-v2-v1*.9)*g(530,1180),op=+(1-g(1250,fin)).toFixed(3);
+  let A=en(cola);for(let i=0;i<Z;i++){const B=en(cola+(cab-cola)*(i+1)/Z),dx=B[0]-A[0],dy=B[1]-A[1],la=Math.hypot(dx,dy);
+   let an=la>.05?Math.atan2(dy,dx)*57.2958:gi[i]??-90;if(gi[i]!==null)an+=360*Math.round((gi[i]-an)/360);gi[i]=an; // sin dar la vuelta larga
+   ks[i].push({transform:`translate3d(${A[0].toFixed(1)}px,${A[1].toFixed(1)}px,0) rotate(${an.toFixed(1)}deg) scaleX(${(la<.05?0:(la+.6)/40).toFixed(4)})`,opacity:op});A=B}}
+ L.className='vul';L.setAttribute('aria-hidden','true');L.innerHTML='<i></i>'.repeat(Z);document.body.appendChild(L);
+ const v=VU={els:[o.c,L],raf:0,av};av.style.opacity=0;
+ const ls=[...L.children].map((e,i)=>fx(e,ks[i],{duration:fin,fill:'forwards'}));
+ an.onfinish=()=>{if(VU===v){av.style.opacity='';o.c.remove()}};if(ls[0])ls[0].onfinish=()=>{if(VU===v)vuFin()};
 }
 /* ===== agenda semanal =====
    Cada perfil tiene su agenda (colección «agenda»): bloques {p, t nombre, cat, d fecha, s/e minutos de inicio y fin, rep cada semana, skip días quitados}.
@@ -2239,36 +2250,37 @@ function prAnim(row){
 const DEPTH={profiles:0,menu:1,hub:2,recs:2,vids:2,vid:3,agenda:2,compra:2,tareas:2,detail:3,edit:3,rec:3,agday:3};
 const SCR={}; // altura a la que se dejó cada pantalla, para volver al mismo sitio
 /* ===== rejilla de fondo =====
-   Suelo de líneas en perspectiva que avanza despacio detrás de todo. Dos lienzos: #rejF, opaco y a pantalla completa, con lo que no se
-   mueve (se dibuja una vez), y #rejM encima, del horizonte abajo y a todo lo ancho, donde solo se repintan las rayas que avanzan. OJO: no dibujar las rayas en un lienzo estrecho estirado con CSS (en el Android de Diego todo se veía borroso con esa versión).
-   Va a 30 imágenes por segundo como mucho y no se para nunca mientras la app está a la vista (Diego lo quiere así); solo con «reducir movimiento».
-   Al cambiar de pantalla o de apartado acelera un momento, siempre hacia delante: si cambiara de sentido, al frenar parecería parada. */
-const REJ={f:0,v:1,last:0,raf:0,c:null,m:null,x:null,W:0,H:0,q:1};
+   Suelo de líneas en perspectiva que avanza despacio detrás de todo. #rejF es un lienzo opaco con lo que no se mueve (se dibuja una vez).
+   Encima, #rejM: cada raya es una pieza suelta con su animación (bajar y aclararse), que mueve la pantalla por su cuenta, sin pasar por el
+   hilo de la app. Así no se queda pillada mientras se pinta un apartado o gira la espiral: dibujándolas a mano en un lienzo, en el Android
+   de Diego se paraban en cada cambio. OJO: no dibujar las rayas en un lienzo estrecho estirado con CSS (ahí se veía todo borroso).
+   No se para nunca con la app a la vista; solo con «reducir movimiento». Al cambiar de pantalla o de apartado acelera un momento, siempre
+   hacia delante. */
+const REJ={c:null,m:null,an:[],W:0,H:0,t:[]},RJN=16,RJT=29090; // rayas y lo que tarda una en recorrer el suelo
 const rjGold=a=>`rgba(226,182,90,${a*.55})`;
 function rjSize(){
  const c=REJ.c,W=c.clientWidth,H=c.clientHeight;if(!W||!H||W===REJ.W&&Math.abs(H-REJ.H)<2)return;
- const q=REJ.q=Math.min(2,devicePixelRatio||1),h=Math.round(H*.42),x=c.getContext('2d',{alpha:false}),m=REJ.m;REJ.W=W;REJ.H=H;REJ.h=h;
- c.width=m.width=Math.round(W*q);c.height=Math.round(H*q);m.height=Math.round((H-h)*q);m.style.top=h+'px';m.style.height=H-h+'px';x.scale(q,q);
+ const q=Math.min(2,devicePixelRatio||1),h=Math.round(H*.42),x=c.getContext('2d',{alpha:false}),m=REJ.m,pas=REJ.an[0]?REJ.an[0].currentTime||0:0;REJ.W=W;REJ.H=H;
+ c.width=Math.round(W*q);c.height=Math.round(H*q);m.style.top=h+'px';m.style.height=H-h+'px';x.scale(q,q);
  let g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#6b1424');g.addColorStop(1,'#2a060d');x.fillStyle=g;x.fillRect(0,0,W,H);
  g=x.createRadialGradient(W/2,h,0,W/2,h,W*.75);g.addColorStop(0,rjGold(.5));g.addColorStop(1,rjGold(0));x.fillStyle=g;x.fillRect(0,0,W,h);
  x.lineWidth=1.2;x.strokeStyle=rjGold(.4);x.beginPath();for(let i=-20;i<=20;i++){x.moveTo(W/2+i*W*.028,h);x.lineTo(W/2+i*W*.21,H)}x.stroke();
- REJ.x=m.getContext('2d');rjDraw();
+ const en=(z,o)=>({offset:Math.min(1,Math.max(0,o)),transform:`translate3d(0,${((H-h)*z*z*z-2).toFixed(2)}px,0)`,opacity:+((.12+z*.62)*.55).toFixed(4)});
+ /* cada raya empieza en su sitio porque sus pasos ya van girados: con iterationStart, Safari las pinta todas juntas */
+ const ks=i=>{const a=i/RJN,k=[];for(let n=0;n<=32;n++){const o=n/32,z=a+o;if(z<1)k.push(en(z,o));else{if(!k.corte){k.corte=1;k.push(en(1,1-a),en(0,1-a))}if(z>1)k.push(en(z-1,o))}}return k};
+ REJ.an.forEach(a=>a.cancel());REJ.an=[...m.children].map((e,i)=>{const a=e.animate(ks(i),{duration:RJT,iterations:Infinity});a.currentTime=pas;return a});rjGo();
 }
-function rjDraw(){
- const{x,W,H,h,q}=REJ,N=16;if(!x)return;x.setTransform(q,0,0,q,0,0);x.clearRect(0,0,W,H);
- for(let i=0;i<N;i++){const z=(i+REJ.f)/N;x.fillStyle=rjGold(.12+z*.62);x.fillRect(0,(H-h)*z*z*z-.65,W,1.3)}
+/* en marcha; con «reducir movimiento», quieta donde esté */
+function rjGo(){const q=calm();REJ.an.forEach(a=>{if(q)a.pause();else if(a.playState!=='running')a.play()})}
+/* acelerón: sube de golpe y vuelve a su paso en unos pocos escalones */
+function rjAcel(v){
+ REJ.t.forEach(clearTimeout);REJ.t=[];if(calm())return;
+ [[0,v],[130,1+(v-1)*.6],[270,1+(v-1)*.33],[430,1+(v-1)*.16],[640,1]].forEach(([t,x])=>{const f=()=>REJ.an.forEach(a=>a.updatePlaybackRate?a.updatePlaybackRate(x):a.playbackRate=x);t?REJ.t.push(setTimeout(f,t)):f()});
 }
-const rjStill=()=>calm()||document.hidden;
-function rjLoop(t){
- REJ.raf=0;const dt=t-REJ.last;
- if(dt>=(Math.abs(REJ.v)>1.5?14:30)){REJ.last=t;const d=Math.min(60,dt)/1000;REJ.v+=(1-REJ.v)*Math.min(1,d*4.5);REJ.f=((REJ.f+d*.55*REJ.v)%1+1)%1;rjDraw()}
- if(!rjStill())REJ.raf=requestAnimationFrame(rjLoop);
-}
-function rjGo(){if(!REJ.raf&&!rjStill()){REJ.last=performance.now();REJ.raf=requestAnimationFrame(rjLoop)}}
-for(const[k,id]of[['m','rejM'],['c','rejF']]){const c=REJ[k]=document.createElement('canvas');c.id=id;c.className='fnd';c.setAttribute('aria-hidden','true');document.body.prepend(c)}
-addEventListener('resize',rjSize);document.addEventListener('visibilitychange',rjGo);if(RM.addEventListener)RM.addEventListener('change',rjGo);
-rjSize();
-rjGo(); // en marcha desde la pantalla de carga
+for(const[k,id,n]of[['m','rejM','div'],['c','rejF','canvas']]){const c=REJ[k]=document.createElement(n);c.id=id;c.className='fnd';c.setAttribute('aria-hidden','true');document.body.prepend(c)}
+REJ.m.innerHTML='<i></i>'.repeat(RJN);
+addEventListener('resize',rjSize);if(RM.addEventListener)RM.addEventListener('change',rjGo);
+rjSize(); // en marcha desde la pantalla de carga
 /* ===== paso entre pantallas: holograma =====
    Lo que había en la pantalla queda un momento encima (copia que no se toca), se desenfoca y pasa de largo; lo nuevo llega desde el fondo,
    pieza a pieza. La rejilla no se corta: sigue detrás y acelera. La pantalla nueva responde desde el primer instante.
@@ -2287,7 +2299,7 @@ const mvSee=s=>[...document.querySelectorAll(s)].filter(e=>{const r=e.getBoundin
 function mvPlay(g,dir){
  const d=dir<0?-1:1,a=fx(g,[{opacity:1,transform:'none',filter:'blur(0)'},{opacity:0,transform:`scale(${d>0?1.22:.82})`,filter:'blur(9px)'}],{duration:270,easing:'cubic-bezier(.4,0,.7,1)',fill:'forwards'});
  if(!a)return mvEnd();a.onfinish=()=>{if(mvG===g)mvEnd()};
- REJ.v=9;rjGo();
+ rjAcel(7);
  [g.querySelector('.top.hide')&&$('top'),...mvSee('#status,#view .cred')].forEach(e=>fx(e,[{opacity:0},{opacity:1}],{duration:200,delay:110,fill:'backwards'}));
  mvSee('#view .who>h2,#view .tile,#view .manage,#view .me,#view .plus,#view .sec,#view .rt,#view .ex,#view .dh,#view .rbox,#view .rsec,#view .agh,#view .agwk,#view .agstrip,#view .agday,#view .cform,#view .crow,#view .vex').filter(e=>!e.matches('.sec')||!e.querySelector('.plus,.rt')).slice(0,14).forEach((e,i)=>
   fx(e,[{opacity:0,transform:`perspective(700px) translateY(${d>0?26:-14}px) translateZ(${d>0?-160:110}px) rotateX(${d>0?-14:8}deg)`},{opacity:1,transform:'perspective(700px) translateY(0) translateZ(0) rotateX(0)'}],{duration:330,delay:80+i*24,easing:'cubic-bezier(.2,.75,.2,1)',fill:'backwards'}));
@@ -2295,7 +2307,7 @@ function mvPlay(g,dir){
 function go(v,back){blur();vuFin();
  const de=view,elige=de==='profiles'&&v==='menu',bl=de==='menu'&&!back&&DEPTH[v]>1,el=elige?document.querySelector(`#view .tile[data-p="${cur}"] .face`):bl?esDe(v):null,o=vuCopia(el);if(o)el.style.visibility='hidden';
  const mg=DEPTH[v]!==DEPTH[view]?mvCopy():null;const dir=Math.sign((DEPTH[v]??1)-(DEPTH[view]??1));if(dir>0)SCR[view]=scrollY;view=v;render();window.scrollTo(0,back&&SCR[v]||0);
- rjGo();if(mg)mvPlay(mg,dir);else fx($('view'),[{opacity:0,transform:`translateX(${dir*14}px)`},{opacity:1,transform:'none'}],{duration:220,easing:'cubic-bezier(.2,.7,.3,1)'});
+ if(mg)mvPlay(mg,dir);else fx($('view'),[{opacity:0,transform:`translateX(${dir*14}px)`},{opacity:1,transform:'none'}],{duration:220,easing:'cubic-bezier(.2,.7,.3,1)'});
  if(o&&elige)vuCara(o,document.querySelector('#view .me .av'));else if(o)vuBloque(o);
  if(v==='menu'&&mg){elige?esSube(2.6,330):esSube(-.9,60);fx(document.querySelector('#es .esv'),[{opacity:0},{opacity:1}],{duration:elige?320:200,delay:elige?260:60,fill:'backwards'})}}
 /* ejercicio terminado: su anillo da un pequeño salto y el siguiente pendiente se ilumina un momento */
