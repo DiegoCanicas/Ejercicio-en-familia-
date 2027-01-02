@@ -1,5 +1,5 @@
 // Guarda la app en el móvil para que abra sin cobertura.
-const V = 'entreno-v79';
+const V = 'entreno-v80';
 // Las imágenes van en su propia caja y se conservan entre versiones: así, al actualizar, no se vuelven a bajar cientos de archivos
 // justo al abrir la app. Si se cambia una imagen sin cambiarle el nombre, hay que subir este número.
 const VI = 'nerve-img-1';
