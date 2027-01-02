@@ -1836,22 +1836,44 @@ async function esEnsayo(){
  }catch(e){}finally{if(ENS===yo)enFin()}
 }
 const ESF={}; // se guardan para que el navegador no las tire
+/* cómo queda un bloque a d puestos del elegido; null si no se ve */
+function esPose(d){
+ const{s,k,cx,cy,R,paso,U}=ES.geo,a=-d*.47,l=Math.abs(d),y=cy+d*paso,o=Math.min(1,Math.max(0,(U+s*.15-y)/(s*.5)),Math.max(0,d+1.75)/.6); // abajo se apagan antes de llegar al nombre, y arriba, antes de la cabecera
+ if(l>2.7||o<=0)return null;
+ const z=-350*k*(Math.sqrt(d*d+.3)-.5477),f=1-z/1100,bx=-.43+1.52*d;
+ return{o,t:`translate3d(${(cx+Math.sin(a)*R*f-s/2).toFixed(1)}px,${(cy+d*paso*f-s/2).toFixed(1)}px,${z.toFixed(1)}px) rotateX(${(-d*3).toFixed(2)}deg) rotateY(${(a*46-8).toFixed(2)}deg) rotateZ(${(-d*3.6).toFixed(2)}deg)`,
+  u:Math.min(.62,l*.42).toFixed(3),go:Math.max(0,Math.min(1,(bx-.14)/.14,(.86-bx)/.14)).toFixed(3),g:`translateX(${((bx-.5)*100).toFixed(1)}%)`};
+}
+/* La subida se calcula entera antes de empezar y la mueve la pantalla por su cuenta: aunque la app esté ocupada pintando el perfil, no da tirones.
+   Si a media subida se arrastra, se gira, se abre un bloque o se vuelve a pintar, esCorta la deja donde va y sigue esStep a mano. */
+const ESM=1250;
+function esAnima(espera){
+ esCorta();const N=60,L=[],op={duration:ESM,delay:espera,fill:'both'};
+ ES.els.forEach((e,i)=>{
+  const P=[];let ve=null;for(let n=0;n<=N;n++){const q=esPose(i-ES.p+ES.de*Math.pow(1-n/N,4));P.push(q);ve=ve||q}
+  if(!ve)return;let ult=ve;for(let n=0;n<=N;n++){if(P[n])ult=P[n];else P[n]={...ult,o:0}} // mientras no se ve, espera apagado en el sitio por el que asoma
+  const l=Math.abs(i-ES.p),[u,g]=ES.par[i];e.style.visibility='';e.style.zIndex=Math.round(20-l*4);
+  /* la opacidad va en cada pieza: animada en el bloque, el navegador lo aplana y se pierde el canto */
+  const ve1=P.map(q=>({opacity:+q.o.toFixed(3)}));e.style.opacity='';
+  L.push(e.animate(P.map(q=>({transform:q.t})),op),...[...e.children].map(x=>x.animate(ve1,op)),u.animate(P.map(q=>({opacity:q.u})),op),g.animate(P.map(q=>({transform:q.g,opacity:q.go})),op));
+ });
+ if(L.length){ES.an=L;ES.esp=espera;ES.gan=ES.g}
+}
+const esVa=()=>(ES.an[0].currentTime||0)-ES.esp; // milésimas de subida
+function esCorta(){if(!ES.an)return;const v=esVa();ES.an.forEach(a=>a.cancel());ES.an=null;ES.t0=v>=ESM?0:performance.now()-v;ES.sube=v>=ESM?0:ES.de*Math.pow(1-Math.max(0,v)/ESM,4)}
 function esLay(){
- const B=$('es');if(!B)return;
+ const B=$('es');if(!B)return esCorta();
  /* se mide una vez por pantalla: hacerlo en cada imagen obliga a recolocar la página entera */
  if(ES.B!==B||!ES.med){ES.B=B;ES.med=[B.clientWidth,B.querySelector('.esc').offsetTop];ES.els=[...B.querySelectorAll('.esb')];ES.par=ES.els.map(e=>[e.querySelector('u'),e.querySelector('.esg')]);ES.lin=[...B.querySelectorAll('.esl')];ES.ld='';ES.oy=B.firstElementChild.offsetHeight*.45-72;ES.s=0}
  const[W,U]=ES.med,s0=ES.s,s=ES.s=Math.round(Math.min(W*.47,U*.38,230)),k=s/240,cx=W/2-s*.06,cy=U*.45,R=s*.7,paso=s*1.0;
  if(s!==s0)B.style.setProperty('--s',s+'px');
+ if(ES.an&&(!B.contains(ES.an[0].effect.target)||s!==s0))esCorta();
  const pos=ES.p-ES.sube;
- ES.els.forEach((e,i)=>{
-  const d=i-pos,a=-d*.47,l=Math.abs(d);
-  const y=cy+d*paso,o=Math.min(1,Math.max(0,(U+s*.15-y)/(s*.5)),Math.max(0,d+1.75)/.6);
-  if(l>2.7||o<=0){e.style.visibility='hidden';return}e.style.visibility='';
-  const z=-350*k*(Math.sqrt(d*d+.3)-.5477),f=1-z/1100;
-  e.style.transform=`translate3d(${(cx+Math.sin(a)*R*f-s/2).toFixed(1)}px,${(cy+d*paso*f-s/2).toFixed(1)}px,${z.toFixed(1)}px) rotateX(${(-d*3).toFixed(2)}deg) rotateY(${(a*46-8).toFixed(2)}deg) rotateZ(${(-d*3.6).toFixed(2)}deg)`;
-  /* abajo se apagan antes de llegar al nombre, y arriba, antes de la cabecera */
-  e.style.opacity=o>=.995?'':o.toFixed(3);e.style.zIndex=Math.round(20-l*4);
-  const[u,g]=ES.par[i],bx=-.43+1.52*d;u.style.opacity=Math.min(.62,l*.42).toFixed(3);g.style.opacity=Math.max(0,Math.min(1,(bx-.14)/.14,(.86-bx)/.14)).toFixed(3);g.style.transform=`translateX(${((bx-.5)*100).toFixed(1)}%)`;
+ ES.geo={s,k,cx,cy,R,paso,U};
+ if(!ES.an)ES.els.forEach((e,i)=>{
+  const l=Math.abs(i-pos),q=esPose(i-pos);if(!q){e.style.visibility='hidden';return}e.style.visibility='';
+  e.style.transform=q.t;e.style.opacity=q.o>=.995?'':q.o.toFixed(3);e.style.zIndex=Math.round(20-l*4);
+  const[u,g]=ES.par[i];u.style.opacity=q.u;g.style.opacity=q.go;g.style.transform=q.g;
   e.classList.toggle('on',l<.5);e.querySelector('button').tabIndex=l<.5?0:-1;
  });
  /* rayas: la forma se calcula una vez por medida; en marcha solo se van dibujando desde el bloque */
@@ -1862,8 +1884,8 @@ function esLay(){
 }
 function esStep(t){
  ES.raf=0;if(view!=='menu'||!$('es'))return;
- const pas=t-ES.last,dt=Math.min(50,pas)/1000;ES.last=t;if(ES.t0&&t>ES.t0&&pas>34)ES.t0+=pas-34; // si el móvil se atasca, la subida sigue desde donde iba en vez de saltar
- if(ES.t0){const q=(t-ES.t0)/1250;if(q>=0)ES.sube=q>=1?0:ES.de*Math.pow(1-q,4);if(q>=1)ES.t0=0}
+ const pas=t-ES.last,dt=Math.min(50,pas)/1000;ES.last=t;if(ES.an&&(ES.g!==ES.gan||ES.drag&&ES.drag.on||esVa()>=ESM))esCorta();if(!ES.an&&ES.t0&&t>ES.t0&&pas>34)ES.t0+=pas-34; // si el móvil se atasca, la subida sigue desde donde iba en vez de saltar
+ if(ES.an)ES.sube=ES.de*Math.pow(1-Math.max(0,esVa())/ESM,4);else if(ES.t0){const q=(t-ES.t0)/ESM;if(q>=0)ES.sube=q>=1?0:ES.de*Math.pow(1-q,4);if(q>=1)ES.t0=0}
  ES.p+=(ES.g-ES.p)*(1-Math.exp(-dt/(ES.drag?.045:.13)));if(Math.abs(ES.g-ES.p)<.002&&!ES.drag)ES.p=ES.g;
  const i=esIdx(ES.g),llega=Math.abs(ES.sube)<.25,quieto=ES.p===ES.g&&!ES.t0&&!ES.drag,cap=document.querySelector('#es .esc');
  /* el nombre se va estirándose e inclinándose, y el nuevo entra al revés */
@@ -1877,7 +1899,7 @@ function esGo(){if(calm()){ES.p=ES.g;ES.sube=ES.t0=0;ES.k=ES.con=1;ES.cap=esIdx(
 /* El nombre se escribe antes de medir, también la primera vez: con él vacío, los bloques salían más grandes y a media subida encogían de golpe.
    tras pintar la pantalla; de = vueltas desde las que sube la espiral (0 = ya en su sitio) */
 function esMonta(){enFin();ES.drag=null;ES.k=ES.k||0;if(ES.cap===-1)ES.cap=esIdx(ES.g);esCap();esLay();esPinta(document.querySelector('#es .esc'));esGo()}
-function esSube(de,espera){if(calm())return;ES.de=ES.sube=de;ES.t0=performance.now()+espera;ES.k=ES.con=0;ES.p=ES.g;esMonta()}
+function esSube(de,espera){if(calm())return;ES.de=ES.sube=de;ES.t0=performance.now()+espera;ES.k=ES.con=0;ES.p=ES.g;esMonta();esAnima(espera)}
 function esMueve(n){const g=esIdx(ES.g+n);if(!n||g===ES.g)return;ES.g=g;esGo()}
 document.addEventListener('pointerdown',e=>{ES.mov=0;if(view!=='menu'||!e.isPrimary||e.button||!e.target.closest('#es'))return;ES.drag={id:e.pointerId,y:e.clientY,g:ES.g,ly:e.clientY,lt:e.timeStamp,v:0,on:false}});
 document.addEventListener('pointermove',e=>{const D=ES.drag;if(!D||e.pointerId!==D.id)return;if(view!=='menu'||!$('es')){ES.drag=null;return}
@@ -2358,7 +2380,7 @@ function mvPlay(g,dir){
  mvSee('#view .who>h2,#view .tile,#view .manage,#view .me,#view .plus,#view .sec,#view .rt,#view .ex,#view .dh,#view .rbox,#view .rsec,#view .agh,#view .agwk,#view .agstrip,#view .agday,#view .cform,#view .crow,#view .vex').filter(e=>!e.matches('.sec')||!e.querySelector('.plus,.rt')).slice(0,14).forEach((e,i)=>
   fx(e,[{opacity:0,transform:`perspective(700px) translateY(${d>0?26:-14}px) translateZ(${d>0?-160:110}px) rotateX(${d>0?-14:8}deg)`},{opacity:1,transform:'perspective(700px) translateY(0) translateZ(0) rotateX(0)'}],{duration:330,delay:80+i*24,easing:'cubic-bezier(.2,.75,.2,1)',fill:'backwards'}));
 }
-function go(v,back){blur();enFin();vuFin();
+function go(v,back){blur();enFin();vuFin();if(ES.an){esCorta();esLay()}
  const de=view,elige=de==='profiles'&&v==='menu',bl=de==='menu'&&!back&&DEPTH[v]>1,el=elige?document.querySelector(`#view .tile[data-p="${cur}"] .face`):bl?esDe(v):null,o=vuCopia(el);if(o)el.style.visibility='hidden';
  const mg=DEPTH[v]!==DEPTH[view]?mvCopy():null;const dir=Math.sign((DEPTH[v]??1)-(DEPTH[view]??1));if(dir>0)SCR[view]=scrollY;view=v;render();window.scrollTo(0,back&&SCR[v]||0);
  if(mg)mvPlay(mg,dir);else fx($('view'),[{opacity:0,transform:`translateX(${dir*14}px)`},{opacity:1,transform:'none'}],{duration:220,easing:'cubic-bezier(.2,.7,.3,1)'});
