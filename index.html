@@ -1339,8 +1339,8 @@ const INTRO=(()=>{
   let suelta;const sale=new Promise(r=>suelta=r);paso(3,sale.then(()=>{const q=quieto;quieto=[];return Promise.race([Promise.all(q.map(f=>f())),ms(5000)])}),9000);
   /* y los datos de todos los apartados: si llegaran durante la entrada, darían tirones */
   paso(3,sale.then(()=>navigator.onLine===false?0:Promise.race([datosListos,ms(5000)])),9000);
-  /* las caras de los bloques del menú, para que al elegir perfil ya estén dibujadas */
-  paso(1,gente.then(()=>ms(0)).then(()=>esPrepara()),9000);
+  /* las caras de los bloques del menú, ya dibujadas, y un ensayo a escondidas de la entrada al perfil */
+  paso(1,gente.then(()=>ms(0)).then(()=>esPrepara()).then(()=>esEnsayo()),9000);
   let v=0,ant=0,hecho=0,prep=0;
   const cuadro=t=>{
    if(!on)return;const dt=Math.min(50,t-(ant||t))/1000;ant=t;
@@ -1769,6 +1769,9 @@ function vMenu(){
  const p=person();if(!p)return vProfiles();
  const cs=ES.cs=esCats(p);
  if(ES.q!==p.id){ES.q=p.id;ES.p=ES.g=cs[1].live?1:0}
+ return esHtml(p,cs);
+}
+function esHtml(p,cs){
  return `<div class="me esme"><span class="av" style="background:${faceBg(p)}">${face(p)}</span><h2>${esc(p.name)}</h2></div>
  <div class="es" id="es"><div class="esv">${cs.map((c,i)=>`<div class="esb" data-i="${i}"><i></i><i></i><button id="${c.id}" aria-label="${c.n}: ${esc(c.s)}"><img src="${esFoto(c.id)}" alt="" decoding="sync" draggable="false">${c.live?'<em class="lv"></em>':c.num?`<em>${c.num>99?'99+':c.num}</em>`:''}<u></u><span class="esg"></span></button></div>`).join('')}</div>
  <svg class="esl" aria-hidden="true"><defs><linearGradient id="esl0" gradientUnits="userSpaceOnUse" x1="0" x2="0"><stop stop-color="#f2c46d"/><stop offset="1" stop-color="#f2c46d" stop-opacity=".12"/></linearGradient></defs><path pathLength="1" stroke="url(#esl0)"/></svg><svg class="esl" aria-hidden="true"><defs><linearGradient id="esl1" gradientUnits="userSpaceOnUse" x1="0" x2="0"><stop stop-color="#f2c46d"/><stop offset="1" stop-color="#f2c46d" stop-opacity=".12"/></linearGradient></defs><path pathLength="1" stroke="url(#esl1)"/></svg>
@@ -1815,6 +1818,23 @@ async function esPrepara(){
  esBrillo();for(const id in ESI){if(ESB[id])continue;const c=esBase(id,...esMed()),b=await new Promise(r=>c.toBlob(r)).catch(()=>null);if(!b||ESB[id])continue;
   const u=URL.createObjectURL(b),i=ESF[id]=new Image();i.src=u;try{await i.decode();ESB[id]=u}catch(e){}await new Promise(r=>setTimeout(r,16))}
 }
+/* Ensayo: durante la carga se hace una vez, casi transparente, lo mismo que al elegir perfil (la pantalla que pasa, la cara que vuela y la
+   espiral que sube). La primera vez el móvil tiene que preparar cada imagen y cada efecto, y eso daba tirones justo al entrar; así ya llega hecho. */
+let ENS=null;
+function enFin(){if(!ENS)return;ENS=null;vuFin();const a=$('aire');a.textContent='';a.style.opacity='';Object.assign(ES,{B:null,med:null,cap:-1,k:0,con:0,sube:0,p:0,g:0,q:null,cs:null})}
+async function esEnsayo(){
+ const p=people()[0],a=$('aire');if(!p||!INTRO.on||calm()||NOFX||view==='menu'||a.firstChild)return;
+ const yo=ENS={},cara=document.createElement('div'),menu=document.createElement('div'),sigue=()=>ENS===yo&&INTRO.on;
+ try{
+  a.style.opacity='.006';menu.className='app';menu.style.cssText='position:absolute;inset:0;padding-top:60px';menu.innerHTML=esHtml(p,ES.cs=esCats(p));
+  cara.className='mvg';cara.innerHTML=`<div class="app">${vProfiles()}</div>`;cara.querySelectorAll('[id]').forEach(e=>{if(!e.closest('svg'))e.removeAttribute('id')});
+  a.append(menu,cara);Object.assign(ES,{B:null,med:null,p:0,g:0,k:1,con:0,sube:2.6,cap:0});esCap();esLay();
+  const o=vuCopia(cara.querySelector('.tile .face'));if(o)vuCara(o,menu.querySelector('.av'));
+  fx(cara,[{opacity:1,transform:'none',filter:'blur(0)'},{opacity:0,transform:'scale(1.22)',filter:'blur(9px)'}],{duration:400,fill:'forwards'});
+  const t0=performance.now();let t=0;
+  while(sigue()&&t<900){t=await new Promise(r=>requestAnimationFrame(()=>r(performance.now()-t0)));if(!sigue())break;const q=Math.min(1,t/800);ES.sube=2.6*Math.pow(1-q,2);ES.con=q;esLay()}
+ }catch(e){}finally{if(ENS===yo)enFin()}
+}
 const ESF={}; // se guardan para que el navegador no las tire
 function esLay(){
  const B=$('es');if(!B)return;
@@ -1856,7 +1876,7 @@ function esPinta(cap){const e=1-Math.pow(1-ES.k,3),q=1-e;if(cap){cap.style.opaci
 function esGo(){if(calm()){ES.p=ES.g;ES.sube=ES.t0=0;ES.k=ES.con=1;ES.cap=esIdx(ES.g);esCap();esLay();return esPinta(document.querySelector('#es .esc'))}if(!ES.raf){ES.last=performance.now();ES.raf=requestAnimationFrame(esStep)}}
 /* El nombre se escribe antes de medir, también la primera vez: con él vacío, los bloques salían más grandes y a media subida encogían de golpe.
    tras pintar la pantalla; de = vueltas desde las que sube la espiral (0 = ya en su sitio) */
-function esMonta(){ES.drag=null;ES.k=ES.k||0;if(ES.cap===-1)ES.cap=esIdx(ES.g);esCap();esLay();esPinta(document.querySelector('#es .esc'));esGo()}
+function esMonta(){enFin();ES.drag=null;ES.k=ES.k||0;if(ES.cap===-1)ES.cap=esIdx(ES.g);esCap();esLay();esPinta(document.querySelector('#es .esc'));esGo()}
 function esSube(de,espera){if(calm())return;ES.de=ES.sube=de;ES.t0=performance.now()+espera;ES.k=ES.con=0;ES.p=ES.g;esMonta()}
 function esMueve(n){const g=esIdx(ES.g+n);if(!n||g===ES.g)return;ES.g=g;esGo()}
 document.addEventListener('pointerdown',e=>{ES.mov=0;if(view!=='menu'||!e.isPrimary||e.button||!e.target.closest('#es'))return;ES.drag={id:e.pointerId,y:e.clientY,g:ES.g,ly:e.clientY,lt:e.timeStamp,v:0,on:false}});
@@ -2338,7 +2358,7 @@ function mvPlay(g,dir){
  mvSee('#view .who>h2,#view .tile,#view .manage,#view .me,#view .plus,#view .sec,#view .rt,#view .ex,#view .dh,#view .rbox,#view .rsec,#view .agh,#view .agwk,#view .agstrip,#view .agday,#view .cform,#view .crow,#view .vex').filter(e=>!e.matches('.sec')||!e.querySelector('.plus,.rt')).slice(0,14).forEach((e,i)=>
   fx(e,[{opacity:0,transform:`perspective(700px) translateY(${d>0?26:-14}px) translateZ(${d>0?-160:110}px) rotateX(${d>0?-14:8}deg)`},{opacity:1,transform:'perspective(700px) translateY(0) translateZ(0) rotateX(0)'}],{duration:330,delay:80+i*24,easing:'cubic-bezier(.2,.75,.2,1)',fill:'backwards'}));
 }
-function go(v,back){blur();vuFin();
+function go(v,back){blur();enFin();vuFin();
  const de=view,elige=de==='profiles'&&v==='menu',bl=de==='menu'&&!back&&DEPTH[v]>1,el=elige?document.querySelector(`#view .tile[data-p="${cur}"] .face`):bl?esDe(v):null,o=vuCopia(el);if(o)el.style.visibility='hidden';
  const mg=DEPTH[v]!==DEPTH[view]?mvCopy():null;const dir=Math.sign((DEPTH[v]??1)-(DEPTH[view]??1));if(dir>0)SCR[view]=scrollY;view=v;render();window.scrollTo(0,back&&SCR[v]||0);
  if(mg)mvPlay(mg,dir);else fx($('view'),[{opacity:0,transform:`translateX(${dir*14}px)`},{opacity:1,transform:'none'}],{duration:220,easing:'cubic-bezier(.2,.7,.3,1)'});
