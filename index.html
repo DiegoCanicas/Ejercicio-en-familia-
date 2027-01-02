@@ -2,7 +2,7 @@
 <html lang="es" class="cy">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1">
 <title>Nerve</title>
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -21,6 +21,7 @@ if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&(!window.EntrenoAndr
 <style>
 :root{color-scheme:light;--bg:#8fd3f4;--ink:#000;--mute:#1d3a4d;--card:#ffffff;--alt:#eaf6fd;--line:#c6e6f7;--btn:#000;--btnink:#fff;--gold:#e0a100;--red:#b3261e}
 *{box-sizing:border-box;min-width:0}
+html{overflow-x:clip} /* así el recorte de body actúa en body y nada que se salga por un lado ensancha la página */
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 Figtree,system-ui,sans-serif;overflow-x:clip;padding-bottom:40px}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer;background:none;border:0;padding:0}
@@ -678,9 +679,12 @@ html .glist{font-size:15px;line-height:1.6;color:var(--mute);padding-top:6px}
 .gpocket button.dn{background:#4a463d}
 /* ===== rejilla de fondo y paso entre pantallas ===== */
 .fnd{position:fixed;left:0;top:0;width:100%;height:100vh;height:100lvh;z-index:-1;pointer-events:none}
-.vul{position:fixed;inset:0;z-index:45;pointer-events:none;overflow:hidden}
+.vul{position:absolute;inset:0;z-index:45;pointer-events:none;overflow:hidden}
 .vul i{position:absolute;left:0;top:-1px;width:40px;height:2px;background:#f2c46d;transform-origin:0 50%;will-change:transform,opacity}
-.mvg{position:fixed;inset:0;overflow:hidden;z-index:45;pointer-events:none;will-change:transform,opacity,filter}
+/* Todo lo que vuela o crece va dentro de #aire, que recorta al tamaño de la pantalla. Suelto en la página, lo que se salía por un lado hacía que
+   Android ensanchase la página entera un momento: el fondo se estiraba y volvía a su sitio, y todo se recolocaba a mitad de la animación */
+#aire{position:fixed;inset:0;overflow:hidden;overflow:clip;contain:strict;z-index:45;pointer-events:none}#aire:empty{display:none}
+.mvg{position:absolute;inset:0;overflow:hidden;z-index:45;pointer-events:none;will-change:transform,opacity,filter}
 /* con el fondo en movimiento, el desenfoque de las barras se recalcularía en cada imagen: fondos casi opacos y sin desenfoque */
 html.cy .top,html.cy .timer{background:rgba(52,8,17,.97);backdrop-filter:none;-webkit-backdrop-filter:none}
 html.cy .sheet{background:rgba(20,2,6,.78);backdrop-filter:none;-webkit-backdrop-filter:none}
@@ -689,7 +693,7 @@ html.cy .plus.small{background:rgba(61,9,18,.92)}
 html.cy .agleg,html.cy .status,html.cy .empty,html.cy .who .cred{text-shadow:0 0 4px #2a060d,0 0 8px #2a060d,0 1px 2px #2a060d}
 /* ===== menú del perfil: espiral de bloques ===== */
 .esme .av{width:48px;height:48px;font-size:24px}.esme h2{font-size:24px}.esme{padding:12px 16px 0;position:relative;z-index:2}
-.es{position:relative;height:calc(100vh - 184px);height:calc(100svh - 184px - env(safe-area-inset-top));min-height:380px;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+.es{position:relative;overflow-x:clip;height:calc(100vh - 184px);height:calc(100svh - 184px - env(safe-area-inset-top));min-height:380px;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
 .es:active{cursor:grabbing}
 .esv{position:absolute;inset:-72px 0 0;padding-top:72px;box-sizing:border-box;perspective:1100px;perspective-origin:50% 45%;overflow:hidden;overflow:clip}
 .esb{position:absolute;left:0;top:72px;width:var(--s);height:var(--s);transform-style:preserve-3d;will-change:transform}
@@ -705,7 +709,7 @@ html.cy .agleg,html.cy .status,html.cy .empty,html.cy .who .cred{text-shadow:0 0
 .esb u{position:absolute;inset:2px;border-radius:12.5%;background:#1d0207;opacity:0;will-change:opacity;pointer-events:none}
 .esb button:focus-visible{outline:3px solid var(--cream);outline-offset:-8px}
 /* copias que pasan de largo desenfocadas: sin canto ni resplandores, que ahí no se ven y cuestan */
-.mvg .esb>i,body>.esb>i,.mvg .esg,body>.esb .esg{display:none}.mvg .esv{perspective:none}.mvg .esb,.mvg .esb *{transform-style:flat;will-change:auto}body>.esb{transform-style:flat;will-change:transform,opacity}
+.mvg .esb>i,#aire>.esb>i,.mvg .esg,#aire>.esb .esg{display:none}.mvg .esv{perspective:none}.mvg .esb,.mvg .esb *{transform-style:flat;will-change:auto}#aire>.esb{transform-style:flat;will-change:transform,opacity}
 /* dos rayas gemelas: del bloque elegido a la cara (arriba a la izquierda) y del bloque al nombre. Cada una es un solo trazo, para que el codo cuadre */
 .esl{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none;opacity:0;will-change:opacity}
 .esl path{fill:none;stroke-width:2;stroke-dasharray:1 1}
@@ -1874,9 +1878,9 @@ const esDe=v=>{const b=document.getElementById({agenda:'goAg',hub:'goEj',compra:
 let VU=null;
 function vuFin(){if(VU){const v=VU;VU=null;cancelAnimationFrame(v.raf);v.els.forEach(e=>e.remove());if(v.av)v.av.style.opacity=''}}
 function vuCopia(e){if(!e||NOFX||calm())return null;const r=e.getBoundingClientRect(),w=e.offsetWidth,c=e.cloneNode(true);c.removeAttribute('id');c.querySelectorAll('[id]').forEach(x=>x.removeAttribute('id'));
- c.style.cssText+=`;position:fixed;left:0;top:0;width:${w}px;height:${w}px;margin:0;z-index:46;pointer-events:none;transition:none;visibility:visible;opacity:1;transform-origin:50% 50%`;c.setAttribute('aria-hidden','true');c.inert=true;
+ c.style.cssText+=`;position:absolute;left:0;top:0;width:${w}px;height:${w}px;margin:0;z-index:46;pointer-events:none;transition:none;visibility:visible;opacity:1;transform-origin:50% 50%`;c.setAttribute('aria-hidden','true');c.inert=true;
  return{c,w,x:r.left+r.width/2-w/2,y:r.top+r.height/2-w/2,s:r.width/w}}
-function vuCrece(o,ms,tope=9){document.body.appendChild(o.c);const W=innerWidth,H=innerHeight,X=W/2-o.w/2,Y=H/2-o.w/2,S=Math.min(tope,Math.max(W,H)/o.w*1.15),k=[];
+function vuCrece(o,ms,tope=9){$('aire').appendChild(o.c);const W=innerWidth,H=innerHeight,X=W/2-o.w/2,Y=H/2-o.w/2,S=Math.min(tope,Math.max(W,H)/o.w*1.15),k=[];
  for(let n=0;n<=16;n++){const t=n/16,m=1-Math.pow(1-Math.min(1,t/.7),3),g=Math.pow(Math.max(0,(t-.12)/.88),1.8);
   k.push({offset:t,transform:`translate3d(${(o.x+(X-o.x)*m).toFixed(1)}px,${(o.y+(Y-o.y)*m).toFixed(1)}px,0) scale(${(o.s*Math.pow(S/o.s,g)).toFixed(3)}) rotate(${(Math.sin(m*Math.PI)*-5).toFixed(2)}deg)`,opacity:t<.5?1:Math.max(0,1-(t-.5)/.42)})}
  return fx(o.c,k,{duration:ms,fill:'forwards'})}
@@ -1888,7 +1892,7 @@ function vuCara(o,av){
   /* adelantarse y volar se funden en un solo gesto, sin pararse en medio; la vuelta es de 360 grados y acaba de frente */
   const x=(o.x+(X-o.x)*u)*l+X2*b+Math.sin(b*Math.PI)*W*.1,y=(o.y+(Y-o.y)*u)*l+Y2*b-Math.sin(b*Math.PI)*H*.03,z=Math.exp(Math.log(o.s*Math.pow(S/o.s,u))*l+Math.log(S2)*b);
   k.push({transform:`translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) scale(${z.toFixed(4)}) perspective(600px) rotateY(${(b*360-Math.sin(u*Math.PI)*12*l).toFixed(1)}deg)`})}
- document.body.appendChild(o.c);const an=fx(o.c,k,{duration:ms,fill:'forwards'});if(!an){o.c.remove();return}
+ $('aire').appendChild(o.c);const an=fx(o.c,k,{duration:ms,fill:'forwards'});if(!an){o.c.remove();return}
  const c={x:r.left+r.width/2,y:r.top+r.height/2,r:r.width/2+5},x0=W/2,y0=H*.44,R=o.w*S/2+7,L=document.createElement('div');
  /* la línea: una vuelta a la cara en el centro, el vuelo y una vuelta al avatar. Va en trocitos que solo se mueven, giran y se estiran:
     redibujar un trazo a pantalla completa en cada imagen daba tirones en el móvil */
@@ -1901,7 +1905,7 @@ function vuCara(o,av){
   let A=en(cola);for(let i=0;i<Z;i++){const B=en(cola+(cab-cola)*(i+1)/Z),dx=B[0]-A[0],dy=B[1]-A[1],la=Math.hypot(dx,dy);
    let an=la>.05?Math.atan2(dy,dx)*57.2958:gi[i]??-90;if(gi[i]!==null)an+=360*Math.round((gi[i]-an)/360);gi[i]=an; // sin dar la vuelta larga
    ks[i].push({transform:`translate3d(${A[0].toFixed(1)}px,${A[1].toFixed(1)}px,0) rotate(${an.toFixed(1)}deg) scaleX(${(la<.05?0:(la+.6)/40).toFixed(4)})`,opacity:op});A=B}}
- L.className='vul';L.setAttribute('aria-hidden','true');L.innerHTML='<i></i>'.repeat(Z);document.body.appendChild(L);
+ L.className='vul';L.setAttribute('aria-hidden','true');L.innerHTML='<i></i>'.repeat(Z);$('aire').appendChild(L);
  const v=VU={els:[o.c,L],raf:0,av};av.style.opacity=0;
  const ls=[...L.children].map((e,i)=>fx(e,ks[i],{duration:fin,fill:'forwards'}));
  an.onfinish=()=>{if(VU===v){av.style.opacity='';o.c.remove()}};if(ls[0])ls[0].onfinish=()=>{if(VU===v)vuFin()};
@@ -2305,6 +2309,7 @@ function rjSize(){
  for(let i=0;i<=RJN;i++){const z=i/RJN;x.fillStyle=rjGold(.12+z*.62);x.fillRect(0,h+(H-h)*z*z*z-.65,W,1.3)}
 }
 {const c=REJ.c=document.createElement('canvas');c.id='rejF';c.className='fnd';c.setAttribute('aria-hidden','true');document.body.prepend(c)}
+{const a=document.createElement('div');a.id='aire';a.setAttribute('aria-hidden','true');document.body.appendChild(a)}
 addEventListener('resize',rjSize);
 rjSize(); // desde la pantalla de carga
 if(!INTRO.on)setTimeout(esPrepara,1200);
@@ -2322,7 +2327,7 @@ function mvCopy(){
  c.querySelectorAll('[id]').forEach(e=>{if(!e.closest('svg'))e.removeAttribute('id')});c.querySelectorAll('video,iframe').forEach(e=>e.remove());
  /* la espiral de la copia va en plano: con giros en 3D, cada bloque sería otra capa que dibujar justo al cambiar de pantalla */
  c.querySelectorAll('.esb').forEach(e=>{const m=/translate3d\((.+?)px, ?(.+?)px, ?(.+?)px\).*rotateZ\((.+?)deg/.exec(e.style.transform);if(!m||e.style.visibility==='hidden')return e.remove();const[,x,Y,z,t]=m.map(Number),h=ES.s/2,f=1100/(1100-z),ox=ES.med?ES.med[0]/2:0,oy=ES.oy||0;e.style.transform=`translate(${(ox+(x+h-ox)*f-h).toFixed(1)}px,${(oy+(Y+h-oy)*f-h).toFixed(1)}px) rotate(${t}deg) scale(${f.toFixed(3)})`});
- g.className='mvg';g.setAttribute('aria-hidden','true');g.inert=true;g.appendChild(c);document.body.appendChild(g);g.scrollTop=y;return mvG=g;
+ g.className='mvg';g.setAttribute('aria-hidden','true');g.inert=true;g.appendChild(c);$('aire').appendChild(g);g.scrollTop=y;return mvG=g;
 }
 const mvSee=s=>[...document.querySelectorAll(s)].filter(e=>{const r=e.getBoundingClientRect();return r.height&&r.top<innerHeight&&r.bottom>50});
 function mvPlay(g,dir){
