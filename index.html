@@ -16,7 +16,7 @@
 <link rel="preload" as="script" href="firebase.js">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=Chakra+Petch:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<script>/* animación de carga (ver INTRO): se decide aquí para que el primer pintado ya salga con el círculo vacío */
+<script>/* animación de carga (ver INTRO): se decide aquí para que el primer pintado ya salga sin la mancuerna */
 if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&(!window.EntrenoAndroid||typeof EntrenoAndroid.centro==='function'))document.documentElement.classList.add('intro')</script>
 <style>
 :root{color-scheme:light;--bg:#8fd3f4;--ink:#000;--mute:#1d3a4d;--card:#ffffff;--alt:#eaf6fd;--line:#c6e6f7;--btn:#000;--btnink:#fff;--gold:#e0a100;--red:#b3261e}
@@ -227,7 +227,11 @@ input,select{font-size:17px}
 .splash img{position:absolute;left:50%;top:50%;width:112px;transform:translate(-50%,-50%)}
 .splash canvas{position:absolute;left:-3.5px;top:-3.5px;width:160px;height:160px}
 .splash span{position:absolute;left:0;right:0;top:calc(50% + var(--dy,0px) + 98px)}
-.intro .splash img,.intro .splash span{visibility:hidden}
+.intro .splash{visibility:hidden}
+#carga{position:fixed;inset:0;z-index:40;pointer-events:none;contain:strict}
+#carga svg{position:absolute;left:0;top:0;fill:none;stroke:#f2c46d;stroke-width:1.6;stroke-linecap:round}
+#carga circle{fill:#fff3d6;stroke:rgba(242,196,109,.32);stroke-width:11}
+#carga b{position:absolute;left:0;top:0;font:500 13px/1 'JetBrains Mono',ui-monospace,monospace;letter-spacing:.04em;color:var(--cream)}
 @keyframes entra{from{opacity:0}}
 .entra>*{animation:entra .28s ease-out}
 .status{color:var(--cream)}
@@ -1259,57 +1263,104 @@ const thumb=e=>SPORT_ICO[e.id]?`<span class="emo">${SPORT_ICO[e.id]}</span>`:FOT
 const FOTO_T={1:['Postura'],2:['Inicio','Final'],3:['Inicio','Medio','Final']};
 const fotos=e=>{const n=FOTO[e.id],zs=zonesOf(e).map(z=>ZN[z]).join(', ');return `<details class="how"><summary>Ver cómo se hace</summary><div class="howin ft n${n}">${FOTO_T[n].map((t,i)=>`<figure><img src="img/ej/${e.id}-${i+1}.webp" alt="${esc(e.name)}: ${t.toLowerCase()}" loading="lazy"><figcaption>${t}</figcaption></figure>`).join('')}</div>${zs?`<p class="cred zs">Trabaja: ${esc(zs)}</p>`:''}<p class="cred">Imágenes hechas con IA: <a href="https://github.com/hitmanrepo/open-exercise-illustrations">Open Exercise Illustrations</a>.</p></details>`};
 const howto=e=>FOTO[e.id]?fotos(e):`<details class="how"><summary>Ver cómo se hace</summary><div class="howin">${PIC.has(e.id)?`<figure><img src="img/${e.id}-1.png" alt="Posición inicial" loading="lazy"><figcaption>Inicio</figcaption></figure><figure><img src="img/${e.id}-2.png" alt="Posición final" loading="lazy"><figcaption>Final</figcaption></figure>`:''}<figure class="bm">${body(zonesOf(e))}<figcaption>${esc(zonesOf(e).map(z=>ZN[z]).join(', ')||'Zona sin indicar')}</figcaption></figure></div>${PIC.has(e.id)?'<p class="cred">Ilustraciones: <a href="https://github.com/everkinetic/data">Everkinetic</a>, licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es">CC BY-SA 4.0</a>, reducidas de tamaño.</p>':''}</details>`;
-/* ---------- carga: la mancuerna se monta píxel a píxel ----------
+/* ---------- carga y entrada ----------
+   Carga: una línea crece con lo que de verdad va quedando listo (letras, caras, Firebase) y lleva el tanto por ciento en la punta.
+   Entrada: la línea sale corriendo y rodea cada cara, y los perfiles suben girando en espiral hasta encajar en su contorno.
+   La pantalla de perfiles ya es la de verdad desde que empieza la entrada: al primer toque la animación se corta y el toque vale.
    Solo si se entra en perfiles; si la app vuelve a un entreno a medias, no se espera.
    En el APK empieza cuando Android retira su arranque (__introYa); los APK sin centro() no la enseñan. */
 const INTRO=(()=>{
- const apk=!!window.EntrenoAndroid,root=document.documentElement;
- let on=root.classList.contains('intro');
- let cv=null,raf=0,luego=[],quieto=[],empezada=false;
- const fin=()=>{if(!on)return;on=false;cancelAnimationFrame(raf);root.classList.remove('intro');if(cv)cv.remove();[...quieto,...luego].forEach(f=>f());quieto=[];luego=[]};
- /* ya montada, la mancuerna se queda un momento quieta: es cuando se hace el trabajo pesado (Firebase), porque así no se nota ningún tirón.
-    Medio segundo largo como poco y 1,4 s como mucho; lo que pidan en alMontar puede devolver una promesa */
- const reposo=()=>{const q=quieto;quieto=[];const ms=t=>new Promise(r=>setTimeout(r,t));
-  requestAnimationFrame(()=>setTimeout(()=>Promise.race([Promise.all([ms(600),...q.map(f=>f())]),ms(1400)]).then(fin,fin)))};
- const I={get on(){return on},fin,alAcabar:f=>on?luego.push(f):f(),alMontar:f=>on?quieto.push(f):f(),MS:1080};
+ const apk=!!window.EntrenoAndroid,root=document.documentElement,NS='http://www.w3.org/2000/svg';
+ const lim=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),tramo=(t,a,b)=>lim((t-a)/(b-a)),suave=t=>t*t*(3-2*t),frena=t=>1-Math.pow(1-t,3);
+ const ms=t=>new Promise(r=>setTimeout(r,t));
+ let on=root.classList.contains('intro'),luego=[],quieto=[],empezada=false,raf=0,capa=null,entrada=null,conEntrada=false,espera=null;
+ const quitar=()=>{cancelAnimationFrame(raf);if(capa)capa.remove();capa=null};
+ /* fin: se acabó la carga. Con entra=true sigue la animación de entrada; si no, se pasa a la pantalla sin más */
+ const fin=entra=>{if(!on)return;on=false;conEntrada=entra===true;root.classList.remove('intro');if(entra!==true)quitar();[...quieto,...luego].forEach(f=>f());quieto=[];luego=[];if(entra===true)entrar()};
+ const I={get on(){return on},get entrando(){return !!entrada},fin,get conEntrada(){return conEntrada},corta:()=>{if(entrada)entrada()},alEntrar:f=>{espera=f},alAcabar:f=>on?luego.push(f):f(),alMontar:f=>on?quieto.push(f):f()};
  if(!on)return I;
- const S=160,B=4,img=document.querySelector('.splash img');
- const empezar=async()=>{
-  if(empezada||!on)return;empezada=true;
-  try{await img.decode()}catch(e){fin();return}
-  if(!on)return;
-  const D=Math.min(3,Math.max(1,window.devicePixelRatio||1)),w=112,h=w*img.naturalHeight/img.naturalWidth;
-  const pic=document.createElement('canvas');pic.width=pic.height=S*D;
-  const p=pic.getContext('2d');p.drawImage(img,(S-w)/2*D,(S-h)/2*D,w*D,h*D);
-  const px=p.getImageData(0,0,S*D,S*D).data,bl=[];let sem=7;const rnd=()=>(sem=sem*16807%2147483647)/2147483647;
-  for(let y=0;y<S;y+=B)for(let x=0;x<S;x+=B){
-   let a=0;for(let v=0;v<B*D;v+=D)for(let u=0;u<B*D;u+=D)a=Math.max(a,px[(((y*D+v|0)*S*D+(x*D+u|0))*4+3)|0]);
-   if(a<40)continue;
-   const d=((x-S/2)-(y-S/2)+110)/220,ang=rnd()*6.283,far=26+rnd()*34; // de abajo a la izquierda a arriba a la derecha
-   bl.push({x,y,t:Math.max(0,d)*520+rnd()*180,dx:Math.cos(ang)*far,dy:Math.sin(ang)*far});
-  }
-  cv=document.createElement('canvas');cv.width=cv.height=S*D;img.parentNode.appendChild(cv);
-  const c=cv.getContext('2d');c.beginPath();c.arc(S/2*D,S/2*D,(S/2-3.5)*D,0,7);c.clip();
-  I.pinta=ms=>{
-   c.clearRect(0,0,S*D,S*D);
-   for(const b of bl){
-    const k=(ms-b.t)/260;if(k<=0)continue;
-    const e=k>=1?1:1-Math.pow(1-k,3),q=B*D,X=(b.x+b.dx*(1-e))*D,Y=(b.y+b.dy*(1-e))*D;
-    c.globalAlpha=Math.min(1,k*2.5);c.drawImage(pic,b.x*D,b.y*D,q,q,X,Y,q,q);
-    const g=k<1?0:1-(ms-b.t-260)/120;                                // destello dorado al encajar
-    if(g>0&&g<=1){c.globalAlpha=g*.55;c.fillStyle='#f2c46d';c.fillRect(X,Y,q,q)}
-   }
-   c.globalAlpha=1;
+ let W,H,m,a,b,svg,guia,punto,num;
+ const trazo=()=>{const p=document.createElementNS(NS,'path');svg.insertBefore(p,punto);return p};
+ const montar=()=>{
+  W=root.clientWidth;H=innerHeight;m=H/2;a=W*.3;b=W*.7;if(W>820){a=W*.39;b=W*.61}
+  capa=document.createElement('div');capa.id='carga';capa.setAttribute('aria-hidden','true');
+  capa.innerHTML=`<svg width="${W}" height="${H}"><circle r="3"/></svg><b>0%</b>`;
+  svg=capa.firstChild;punto=svg.firstChild;num=capa.lastChild;guia=trazo();document.body.appendChild(capa);
+ };
+ const punta=(x,y)=>{punto.setAttribute('cx',x);punto.setAttribute('cy',y)};
+ const empezar=()=>{
+  if(empezada||!on)return;empezada=true;montar();
+  /* pasos de la carga, con su peso; cada uno tiene su tope para que la línea no se quede parada */
+  let listo=0,total=0;const paso=(peso,p,tope)=>{total+=peso;Promise.race([Promise.resolve(p).catch(()=>{}),ms(tope)]).then(()=>{listo+=peso})};
+  const gente=(async()=>{while(on&&!(peopleReady||mode==='local'))await ms(40)})();
+  paso(2,document.fonts&&document.fonts.ready,1500);
+  paso(3,gente.then(()=>Promise.all(people().map(p=>{const s=/src="([^"]+)/.exec(AVATARS[p.av]||'');if(!s)return;const i=new Image();i.src=s[1];return i.decode().catch(()=>{})}))),2600);
+  /* Firebase pesa: se ejecuta cuando la línea llega al 60 %, donde un parón parece parte de la carga */
+  let suelta;paso(4,new Promise(r=>suelta=r).then(()=>{const q=quieto;quieto=[];return Promise.all(q.map(f=>f()))}),2400);
+  let v=0,ant=0,hecho=0;
+  const cuadro=t=>{
+   if(!on)return;const dt=Math.min(50,t-(ant||t))/1000;ant=t;
+   v=Math.min(suelta?.6:.6+.4*listo/total,v+dt*1.15);
+   if(v>=.6&&suelta){suelta();suelta=null}
+   const x=a+(b-a)*v;guia.setAttribute('d',`M${a} ${m}H${x.toFixed(1)}`);punta(x,m);
+   num.textContent=Math.round(v*100)+'%';num.style.transform=`translate(${(x-14).toFixed(1)}px,${m-28}px)`;
+   if(v>=1&&(hecho=hecho||t)&&t-hecho>140)return fin(true);
+   raf=requestAnimationFrame(cuadro);
   };
-  let t0=0;const paso=t=>{if(!on)return;t0=t0||t;const ms=t-t0;I.pinta(ms);if(ms<I.MS+170)raf=requestAnimationFrame(paso);else reposo()};
-  raf=requestAnimationFrame(paso);
+  raf=requestAnimationFrame(cuadro);
+ };
+ /* de la línea al contorno de una cara: curva hasta su punto más alto y una vuelta entera */
+ const camino=c=>{const d=c.x<W/2-4?-1:1,[p,q]=d>0?[a,b]:[b,a],R=Math.min(70,W*.14),f=d>0?0:1;
+  return `M${p} ${m}H${q}C${q+d*R*1.5} ${m} ${c.x+d*(c.r+R)} ${c.y-c.r} ${c.x} ${c.y-c.r}A${c.r} ${c.r} 0 1 ${f} ${c.x} ${c.y+c.r}A${c.r} ${c.r} 0 1 ${f} ${c.x} ${c.y-c.r}`};
+ const entrar=()=>{
+  const who=document.querySelector('#view .who'),caras=who?[...who.querySelectorAll('.tile')]:[];
+  if(!capa||!caras.length){quitar();return}
+  const an=[],mueve=(e,k,o)=>{try{an.push(e.animate(k,{fill:'backwards',...o}))}catch(x){}};
+  const T=1900,cs=caras.map(e=>{const r=e.querySelector('.face').getBoundingClientRect();return{e,x:r.left+r.width/2,y:r.top+r.height/2,r:r.width/2}});
+  /* los perfiles suben por una espiral alrededor del centro de la pantalla; las posiciones se calculan antes y las mueve el navegador */
+  cs.forEach((c,i)=>{
+   const N=26,k=[],lejos=2.5+i*.38,giro=Math.min(W*.3,190),alto=Math.min(H*.3,240);
+   for(let n=0;n<=N;n++){
+    const t=n/N,e=frena(t),d=lejos*(1-e),w=suave(lim(d/1.1)),an=d*1.15+i*.5;
+    const x=(W/2-c.x+Math.sin(an)*giro)*w,y=d*alto*.62+(H*.5-c.y)*w*.35,z=-260*w*(1-Math.cos(an)*.6);
+    k.push({offset:t,opacity:+suave(tramo(t,.04,.42)).toFixed(3),transform:`perspective(900px) translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,${z.toFixed(1)}px) rotateX(${(d*5).toFixed(2)}deg) rotateY(${(-Math.sin(an)*52*w).toFixed(2)}deg) rotateZ(${(-d*4.5*w).toFixed(2)}deg)`});
+   }
+   k[N].transform='perspective(900px) translate3d(0px,0px,0px) rotateX(0deg) rotateY(0deg) rotateZ(0deg)';
+   mueve(c.e,k,{duration:1450,delay:160+i*55});
+  });
+  const texto=(e,delay,o={})=>e&&mueve(e,[{opacity:0,transform:'translateX(-14px) skewX(-13deg) scaleX(1.14)'},{opacity:1,transform:'none'}],{duration:520,delay,easing:'cubic-bezier(.15,.8,.3,1)',...o});
+  texto(who,620,{pseudoElement:'::before'});texto(who.querySelector('h2'),720);
+  who.querySelectorAll('.manage,.cred').forEach(e=>mueve(e,[{opacity:0},{opacity:1}],{duration:400,delay:1350}));
+  guia.remove();
+  const ls=cs.slice(0,8).map(c=>{const p=trazo();p.setAttribute('d',camino(c));const L=p.getTotalLength();return{p,L,v:2*Math.PI*c.r}}),l0=b-a;
+  const x0=num.style.transform;let t0=0;
+  const cuadro=t=>{
+   t0=t0||t;const q=(t-t0)/1000;if(q*1000>T)return acaba();
+   const f=1-tramo(q,0,.32);num.style.opacity=f;num.style.transform=`${x0} skewX(${(-20*(1-f)).toFixed(1)}deg)`;
+   ls.forEach((o,i)=>{const s=i*.05,cab=l0+(o.L-l0)*suave(tramo(q,.12+s,1.12+s)),cola=(o.L-o.v)*suave(tramo(q,.02+s,.95+s));
+    o.p.style.strokeDasharray=`0 ${cola.toFixed(1)} ${Math.max(0,cab-cola).toFixed(1)} ${o.L.toFixed(1)}`;
+    if(!i){const z=o.p.getPointAtLength(cab);punta(z.x.toFixed(1),z.y.toFixed(1));punto.style.opacity=1-tramo(q,1,1.15)}});
+   svg.style.opacity=1-tramo(q,1.45,1.85);
+   raf=requestAnimationFrame(cuadro);
+  };
+  const acaba=ev=>{
+   if(!entrada)return;entrada=null;
+   /* al cortar, las caras saltan a su sitio: el toque cuenta para la que estaba debajo del dedo */
+   const c=ev&&ev.type==='pointerdown'&&ev.target.closest&&ev.target.closest('#view .tile'),t1=performance.now();
+   if(c)addEventListener('click',k=>{if(performance.now()-t1<600&&!c.contains(k.target)){k.stopPropagation();k.preventDefault();c.click()}},{capture:true,once:true});
+   quitar();an.forEach(x=>x.cancel());
+   ['pointerdown','keydown','wheel','resize'].forEach(n=>removeEventListener(n,acaba,true));document.removeEventListener('visibilitychange',acaba);
+   const f=espera;espera=null;if(f)f();
+  };
+  entrada=acaba;['pointerdown','keydown','wheel','resize'].forEach(n=>addEventListener(n,acaba,{capture:true,passive:true}));document.addEventListener('visibilitychange',acaba);
+  raf=requestAnimationFrame(cuadro);
  };
  if(apk){window.__introYa=empezar;setTimeout(empezar,3500)}
- else requestAnimationFrame(()=>requestAnimationFrame(empezar)); // primero se ve el círculo vacío
- setTimeout(fin,apk?7000:4500); // pase lo que pase, no se queda aquí
+ else requestAnimationFrame(()=>requestAnimationFrame(empezar)); // primero se ve el fondo
+ setTimeout(fin,apk?8000:5500); // pase lo que pase, no se queda aquí
  return I;
 })();
-/* Firebase pesa: se ejecuta con la mancuerna ya montada y quieta, para que no dé tirones. Sin animación de carga, cuando la pantalla se ha asentado */
+/* Firebase pesa: se ejecuta con la línea de carga a medias, para que el tirón no se note. Sin animación de carga, cuando la pantalla se ha asentado */
 const cargarFB=()=>{const espera=!INTRO.on;return new Promise(r=>INTRO.alMontar(async()=>{if(window.FB)return r();if(espera&&peopleReady)await new Promise(k=>setTimeout(k,700));
  await new Promise(k=>{const s=document.createElement('script');s.src='firebase.js';s.onload=k;s.onerror=()=>{s.remove();k()};document.head.appendChild(s)});r()}))};
 const SPLASH=document.getElementById('view').innerHTML; // la pantalla de carga que ya trae la página
@@ -1969,6 +2020,7 @@ function render(){
  if(view!=='profiles'&&!person())view='profiles';
  saveNav();
  if(INTRO.on){if(view==='profiles')return;INTRO.fin()}
+ if(INTRO.entrando){if(view==='profiles'&&SOLO_DATOS){INTRO.alEntrar(()=>{SOLO_DATOS=true;try{render()}finally{SOLO_DATOS=false}});return}INTRO.corta()} // los datos que llegan durante la entrada esperan a que acabe
  const top=view!=='profiles';
  $('top').classList.toggle('hide',!top);
  const d=draft();
@@ -3468,7 +3520,7 @@ const tick=setInterval(()=>{
  const ss=$('tSets')||$('hubSets');if(ss&&d){const t=doneTxt(d);if(ss.textContent!==t)ss.textContent=t}
 },500);
 
-if(INTRO.on)INTRO.alAcabar(()=>{render();if(!$('view').querySelector('.splash')){$('view').classList.add('entra');setTimeout(()=>$('view').classList.remove('entra'),400)}});
+if(INTRO.on)INTRO.alAcabar(()=>{render();if(!INTRO.conEntrada&&!$('view').querySelector('.splash')){$('view').classList.add('entra');setTimeout(()=>$('view').classList.remove('entra'),400)}});
 (async()=>{
  const timer=setTimeout(()=>{if(mode==='loading')$('status').textContent='Los datos tardan en llegar. Comprueba la conexión.'},10000);
  // enseñar al momento la última copia guardada en el móvil, sin esperar a Firebase
