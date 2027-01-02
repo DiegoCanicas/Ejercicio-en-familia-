@@ -1266,7 +1266,7 @@ const howto=e=>FOTO[e.id]?fotos(e):`<details class="how"><summary>Ver cómo se h
 /* ---------- carga y entrada ----------
    Carga: una línea crece con lo que de verdad va quedando listo (letras, caras, Firebase) y lleva el tanto por ciento en la punta.
    Entrada: la línea sale corriendo y rodea cada cara, y los perfiles suben girando en espiral hasta encajar en su contorno.
-   La pantalla de perfiles ya es la de verdad desde que empieza la entrada: al primer toque la animación se corta y el toque vale.
+   La pantalla de perfiles ya es la de verdad desde que empieza la entrada: al primer toque la animación se corta.
    Solo si se entra en perfiles; si la app vuelve a un entreno a medias, no se espera.
    En el APK empieza cuando Android retira su arranque (__introYa); los APK sin centro() no la enseñan. */
 const INTRO=(()=>{
@@ -1345,9 +1345,11 @@ const INTRO=(()=>{
   };
   const acaba=ev=>{
    if(!entrada)return;entrada=null;
-   /* al cortar, las caras saltan a su sitio: el toque cuenta para la que estaba debajo del dedo */
+   /* al cortar, las caras saltan a su sitio. El toque solo entra si la cara tocada es también la que queda en ese punto:
+      en pleno vuelo se cruzan y se podría entrar en el perfil de otro. Si no coincide, el toque solo acaba la animación */
    const c=ev&&ev.type==='pointerdown'&&ev.target.closest&&ev.target.closest('#view .tile'),t1=performance.now();
-   if(c)addEventListener('click',k=>{if(performance.now()-t1<600&&!c.contains(k.target)){k.stopPropagation();k.preventDefault();c.click()}},{capture:true,once:true});
+   if(ev&&ev.type==='pointerdown')addEventListener('click',k=>{if(performance.now()-t1>600)return;const f=document.elementFromPoint(k.clientX,k.clientY),d=f&&f.closest('#view .tile');
+    if((c||d)&&c!==d){k.stopPropagation();k.preventDefault()}},{capture:true,once:true});
    quitar();an.forEach(x=>x.cancel());
    ['pointerdown','keydown','wheel','resize'].forEach(n=>removeEventListener(n,acaba,true));document.removeEventListener('visibilitychange',acaba);
    const f=espera;espera=null;if(f)f();
